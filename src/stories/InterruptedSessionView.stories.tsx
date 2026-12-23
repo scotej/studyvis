@@ -32,6 +32,13 @@ export const WithoutTopic: Story = {
   args: { studyTopic: null },
 }
 
+export const LongTopic: Story = {
+  args: {
+    studyTopic:
+      'Chapter 14 reading questions, then the lab write-up and the slides for the thermodynamics group presentation',
+  },
+}
+
 export const StartedHoursAgo: Story = {
   args: { startedAt: NOW - 3 * 60 * 60_000 },
 }

@@ -22,7 +22,7 @@ function useScreenStream(label: string): MediaStream | null {
     const draw = () => {
       ctx.fillStyle = tokens.color.bg.sunk
       ctx.fillRect(0, 0, canvas.width, canvas.height)
-      ctx.fillStyle = tokens.color.accent.muted
+      ctx.fillStyle = tokens.color.sprite.blue
       ctx.fillRect(0, 0, canvas.width, 64)
       ctx.fillStyle = tokens.color.text.primary
       ctx.font = '40px sans-serif'

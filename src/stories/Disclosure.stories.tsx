@@ -1,6 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
 
 import { Disclosure } from '@/components/Disclosure'
+import { SettingsRow, SettingsSection } from '@/components/SettingsRow'
+
+import { SettingsPage } from './settingsPage'
+
+import { rowName } from './rowName'
 
 const meta = {
   title: 'Components/Disclosure',
@@ -10,46 +16,52 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-// The settings-row variant (Settings → Network → Advanced connection
-// settings): borderless summary inside a bordered row.
+// On a page with a dialogue box it is one of the page's rows: the cursor finds
+// it, the box says what is inside, and the value tells you something while it is
+// closed.
 export const SettingsRowVariant: Story = {
+  parameters: { layout: 'fullscreen' },
   args: {
-    className: 'border-b border-border-subtle py-4 last:border-b-0',
-    summaryClassName: 'rounded-md',
-    summary: (
-      <span className="flex flex-col gap-1">
-        <span className="text-sm font-medium text-text-primary">
-          Advanced connection settings
-        </span>
-        <span className="text-xs text-text-secondary">
-          Add your own relays. Most people never need these.
-        </span>
-      </span>
-    ),
-    children: (
-      <p className="mt-4 text-sm text-text-secondary">Revealed content.</p>
-    ),
+    summary: 'Signaling relays',
+    value: '7 of 9 connected',
+    help: 'StudyVis finds your friends through these relays.',
+    summaryClassName: 'min-h-12.5 text-base font-medium',
+    children: <SettingsRow label="Revealed row" help="Only here while open." />,
+  },
+  render: (args) => (
+    <SettingsPage page="network">
+      <SettingsSection heading="Network" hideHeading>
+        <SettingsRow label="Row above" help="The arrow keys move past it." />
+        <Disclosure {...args} />
+        <SettingsRow label="Row below" help="The arrow keys move past it." />
+      </SettingsSection>
+    </SettingsPage>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(canvas.queryByText('Revealed row')).toBeNull()
+
+    // Down from the row above, then right to open it, as with a switch.
+    rowName(canvasElement, 'Row above').focus()
+    await userEvent.keyboard('{ArrowDown}{ArrowRight}')
+    await expect(await canvas.findByText('Revealed row')).toBeVisible()
+    await userEvent.keyboard('{ArrowLeft}')
+    await waitFor(() => expect(canvas.queryByText('Revealed row')).toBeNull())
+    // Enter on the name opens it too, and only once.
+    await userEvent.keyboard('{Enter}')
+    await expect(await canvas.findByText('Revealed row')).toBeVisible()
   },
 }
 
-// The card variant (Settings → AI → model guide): the whole card is the
-// disclosure, summary carries the card padding.
-export const CardVariant: Story = {
+// Away from a dialogue box, the help sits under the name.
+export const Plain: Story = {
   args: {
-    className: 'rounded-lg border border-border-subtle bg-bg-surface',
-    summaryClassName: 'rounded-lg p-6',
-    summary: (
-      <span className="flex flex-col gap-2">
-        <span className="text-lg font-semibold tracking-tight text-text-primary">
-          What model should I pick?
-        </span>
-        <span className="text-sm text-text-secondary">
-          Smaller models run faster; bigger ones are more thorough.
-        </span>
-      </span>
-    ),
+    defaultOpen: true,
+    summary: 'Other addresses',
+    help: 'For a phone on a different network.',
+    summaryClassName: 'text-sm font-medium',
     children: (
-      <p className="p-6 pt-0 text-sm text-text-secondary">Revealed content.</p>
+      <p className="mt-3 text-sm text-text-secondary">Revealed content.</p>
     ),
   },
 }

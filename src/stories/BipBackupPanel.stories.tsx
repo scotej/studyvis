@@ -38,9 +38,9 @@ const meta = {
   args: { mnemonic: MOCK_MNEMONIC },
   decorators: [
     (Story) => (
-      <div className="mx-auto max-w-xl">
+      <div className="mx-auto max-w-4xl">
         <Story />
-        <Toaster position="bottom-right" />
+        <Toaster />
       </div>
     ),
   ],

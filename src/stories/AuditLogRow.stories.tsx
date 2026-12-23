@@ -55,14 +55,41 @@ export const StartedPomodoro: Story = {
   ),
 }
 
+// One row for each tone: only the off-task event has a tile of its own color.
+export const EveryTone: Story = {
+  render: () => (
+    <ul
+      className="m-0 list-none bg-bg-side p-0"
+      style={{ width: tokens.sizes.auditPanelWidth }}
+    >
+      {(
+        [
+          ['joined', 'joined'],
+          ['set the topic', 'topic_set'],
+          ['took a break', 'break_approved'],
+          ['got a self-warning', 'ai_warning'],
+          ['looking off-task', 'ai_alert'],
+        ] as const
+      ).map(([description, iconKind], index) => (
+        <AuditLogRow
+          key={iconKind}
+          name="Alice"
+          description={description}
+          iconKind={iconKind}
+          ts={NOW - (5 - index) * 60_000}
+          now={NOW}
+        />
+      ))}
+    </ul>
+  ),
+}
+
+// Without a kind the row falls back to initials.
 export const Stack: Story = {
   render: () => (
     <ul
-      className="m-0 list-none p-0"
-      style={{
-        width: tokens.sizes.auditPanelWidth,
-        background: 'var(--bg-surface)',
-      }}
+      className="m-0 list-none bg-bg-side p-0"
+      style={{ width: tokens.sizes.auditPanelWidth }}
     >
       <AuditLogRow
         name="You"

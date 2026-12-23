@@ -41,16 +41,13 @@ function SystemPermissionRow() {
 
   if (permission === 'unavailable') return null
   if (permission === 'checking') {
-    // Matches the granted row's silhouette exactly — h-4 = the text-xs
-    // help line box, h-5 = the text-sm badge — so on the common path
-    // (permission already granted) resolving the async read shifts
-    // nothing. The denied outcome is taller (stacked buttons); that
-    // first-run transition still moves the rows below, which is
-    // unavoidable without predicting the answer.
+    // The same height as the granted row, so on the common path (permission
+    // already granted) resolving the async read shifts nothing. The denied
+    // outcome is taller by its note; that first-run transition still moves
+    // the rows below, which is unavoidable without predicting the answer.
     return (
       <SettingsRow
         label={copy.label}
-        help={<Skeleton className="h-4 w-48 max-w-full" />}
         control={
           <div role="status" aria-label={copy.checkingAriaLabel}>
             <Skeleton className="h-5 w-16" />
@@ -88,9 +85,7 @@ function SystemPermissionRow() {
         label={copy.label}
         help={copy.grantedHelp}
         control={
-          <span className="text-sm text-text-secondary">
-            {copy.grantedBadge}
-          </span>
+          <span className="text-sm text-text-primary">{copy.grantedBadge}</span>
         }
       />
     )
@@ -99,25 +94,25 @@ function SystemPermissionRow() {
   return (
     <SettingsRow
       label={copy.label}
-      help={copy.deniedHelp}
-      stack
+      help={copy.deniedAction}
+      note={<span className="text-status-warning">{copy.deniedHelp}</span>}
       control={
         <span className="flex items-center gap-2">
           <Button
             type="button"
-            variant="ghost"
-            size="sm"
-            onClick={handleOpenSettings}
-          >
-            {copy.openSettingsCta}
-          </Button>
-          <Button
-            type="button"
-            variant="secondary"
+            variant="outline"
             size="sm"
             onClick={handleRequest}
           >
             {copy.requestCta}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={handleOpenSettings}
+          >
+            {copy.openSettingsCta}
           </Button>
         </span>
       }
@@ -151,73 +146,77 @@ export function NotificationsCategory() {
   const copy = strings.settings.notifications
 
   return (
-    <SettingsSection heading={copy.heading}>
-      <SystemPermissionRow />
-      <SettingsRow
-        label={copy.invites.label}
-        help={copy.invites.help}
-        control={
-          <Switch
-            checked={inviteNotify}
-            onCheckedChange={(checked) =>
-              void setInviteNotify(Boolean(checked))
-            }
-            aria-label={copy.invites.ariaLabel}
-          />
-        }
-      />
-      <SettingsRow
-        label={copy.pomodoro.label}
-        help={copy.pomodoro.help}
-        control={
-          <Switch
-            checked={pomodoroNotify}
-            onCheckedChange={(checked) =>
-              void setPomodoroNotify(Boolean(checked))
-            }
-            aria-label={copy.pomodoro.ariaLabel}
-          />
-        }
-      />
-      <SettingsRow
-        label={copy.pomodoroSound.label}
-        help={copy.pomodoroSound.help}
-        control={
-          <Switch
-            checked={pomodoroSound}
-            onCheckedChange={(checked) =>
-              void setPomodoroSound(Boolean(checked))
-            }
-            aria-label={copy.pomodoroSound.ariaLabel}
-          />
-        }
-      />
-      <SettingsRow
-        label={copy.friendOnline.label}
-        help={copy.friendOnline.help}
-        control={
-          <Switch
-            checked={friendOnlineNotify}
-            onCheckedChange={(checked) =>
-              void setFriendOnlineNotify(Boolean(checked))
-            }
-            aria-label={copy.friendOnline.ariaLabel}
-          />
-        }
-      />
-      <SettingsRow
-        label={copy.tray.label}
-        help={copy.tray.help}
-        control={
-          <Switch
-            checked={minimizeToTray}
-            onCheckedChange={(checked) =>
-              void setMinimizeToTray(Boolean(checked))
-            }
-            aria-label={copy.tray.ariaLabel}
-          />
-        }
-      />
-    </SettingsSection>
+    <>
+      <SettingsSection heading={copy.heading} hideHeading>
+        <SystemPermissionRow />
+        <SettingsRow
+          label={copy.invites.label}
+          help={copy.invites.help}
+          control={
+            <Switch
+              checked={inviteNotify}
+              onCheckedChange={(checked) =>
+                void setInviteNotify(Boolean(checked))
+              }
+              aria-label={copy.invites.ariaLabel}
+            />
+          }
+        />
+        <SettingsRow
+          label={copy.friendOnline.label}
+          help={copy.friendOnline.help}
+          control={
+            <Switch
+              checked={friendOnlineNotify}
+              onCheckedChange={(checked) =>
+                void setFriendOnlineNotify(Boolean(checked))
+              }
+              aria-label={copy.friendOnline.ariaLabel}
+            />
+          }
+        />
+        <SettingsRow
+          label={copy.tray.label}
+          help={copy.tray.help}
+          control={
+            <Switch
+              checked={minimizeToTray}
+              onCheckedChange={(checked) =>
+                void setMinimizeToTray(Boolean(checked))
+              }
+              aria-label={copy.tray.ariaLabel}
+            />
+          }
+        />
+      </SettingsSection>
+      <SettingsSection heading={copy.pomodoroHeading}>
+        <SettingsRow
+          label={copy.pomodoro.label}
+          help={copy.pomodoro.help}
+          control={
+            <Switch
+              checked={pomodoroNotify}
+              onCheckedChange={(checked) =>
+                void setPomodoroNotify(Boolean(checked))
+              }
+              aria-label={copy.pomodoro.ariaLabel}
+            />
+          }
+        />
+        <SettingsRow
+          label={copy.pomodoroSound.label}
+          help={copy.pomodoroSound.help}
+          control={
+            <Switch
+              checked={pomodoroSound}
+              onCheckedChange={(checked) =>
+                void setPomodoroSound(Boolean(checked))
+              }
+              aria-label={copy.pomodoroSound.ariaLabel}
+            />
+          }
+        />
+      </SettingsSection>
+    </>
   )
 }

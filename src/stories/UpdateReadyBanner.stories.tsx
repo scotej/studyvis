@@ -8,7 +8,7 @@ import {
 const meta = {
   title: 'Components/UpdateReadyBanner',
   component: UpdateReadyBannerView,
-  parameters: { layout: 'padded' },
+  parameters: { layout: 'fullscreen' },
   args: {
     version: '1.5.0',
     installing: false,

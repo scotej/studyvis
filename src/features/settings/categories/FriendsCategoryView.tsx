@@ -9,23 +9,29 @@
 // states this pane only reaches with real data behind it.
 
 import {
+  Fragment,
   useCallback,
   useEffect,
   useId,
   useRef,
   useState,
-  type ReactNode,
   type Ref,
 } from 'react'
-import { CheckIcon, ChevronRightIcon, CopyIcon, Trash2Icon } from 'lucide-react'
+import { CopyIcon } from 'lucide-react'
 import { toast } from 'sonner'
 
+import { CursorIdle } from '@/components/CursorScope'
+import { onRowClick } from '@/components/cursor'
 import {
-  SettingsRow,
-  SettingsSection,
-  settingsRowChrome,
-} from '@/components/SettingsRow'
+  RecordCell,
+  RecordGroup,
+  RecordRow,
+  RecordTable,
+} from '@/components/RecordTable'
+import { SettingsRow, SettingsSection } from '@/components/SettingsRow'
+import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
 import {
   formatLastTogether,
   presenceLabel,
@@ -53,8 +59,8 @@ export type StudyHistoryStatus = 'loading' | 'ready' | 'error'
 
 export type FriendsCategoryViewProps = {
   details: ReadonlyArray<FriendDetail>
-  // Only the "Studied together" / "Last together" rows depend on this; the
-  // rest of a panel renders immediately from the friends row itself.
+  // Only "Studied together" and "Last together" depend on this; everything else
+  // renders immediately from the friends row itself.
   studyStatus: StudyHistoryStatus
   onRemove: (friend: Friend, opener: HTMLButtonElement) => void
   now?: number
@@ -74,28 +80,67 @@ export function FriendsCategoryView({
   headingRef,
 }: FriendsCategoryViewProps) {
   const copy = strings.settings.friends
+  // Without a presence subscription there is nothing to put under Status, and
+  // an empty column would look like a fault.
+  const hasPresence = details.some((detail) => detail.presence !== null)
+  const columns = [
+    { label: copy.columns.name },
+    ...(hasPresence ? [{ label: copy.columns.status }] : []),
+    { label: copy.columns.studied, numeric: true },
+    { label: copy.columns.actions, numeric: true },
+  ]
   return (
-    <SettingsSection heading={copy.heading} headingRef={headingRef}>
-      {details.length === 0 ? (
-        <SettingsRow label={copy.emptyLabel} help={copy.emptyHelp} />
-      ) : (
-        details.map((detail) => (
-          <FriendEntry
-            key={detail.friend.ed_pubkey_hex}
-            detail={detail}
-            studyStatus={studyStatus}
-            onRemove={onRemove}
-            now={now}
-            defaultOpen={defaultExpanded === detail.friend.ed_pubkey_hex}
-          />
-        ))
-      )}
-    </SettingsSection>
+    // The page title already says "Friends", so the heading that takes the
+    // focus back can't be seen; the outline goes around its list instead.
+    <div className="relative outline-offset-2 outline-accent-cursor has-[h3:focus-visible]:outline-2">
+      <SettingsSection
+        heading={copy.heading}
+        headingRef={headingRef}
+        hideHeading
+      >
+        {details.length === 0 ? (
+          <>
+            <CursorIdle text={copy.emptyHelp} />
+            <SettingsRow label={copy.emptyLabel} help={copy.emptyHelp} />
+          </>
+        ) : (
+          <>
+            {studyStatus === 'error' ? (
+              <p className="pb-3 text-sm text-status-alerted">
+                {copy.detail.studiedError}
+              </p>
+            ) : null}
+            <RecordTable aria-label={copy.heading} columns={columns}>
+              <RecordGroup>
+                {details.map((detail, index) => (
+                  <FriendEntry
+                    key={detail.friend.ed_pubkey_hex}
+                    detail={detail}
+                    shaded={index % 2 === 1}
+                    columnCount={columns.length}
+                    studyStatus={studyStatus}
+                    onRemove={onRemove}
+                    now={now}
+                    defaultOpen={
+                      defaultExpanded === detail.friend.ed_pubkey_hex
+                    }
+                  />
+                ))}
+              </RecordGroup>
+            </RecordTable>
+          </>
+        )}
+      </SettingsSection>
+    </div>
   )
 }
 
 type FriendEntryProps = {
   detail: FriendDetail
+  // Every second friend. A friend's open details take a table row of their own,
+  // so counting rows would lose the pattern.
+  shaded: boolean
+  columnCount: number
   studyStatus: StudyHistoryStatus
   onRemove: (friend: Friend, opener: HTMLButtonElement) => void
   now?: number
@@ -104,6 +149,8 @@ type FriendEntryProps = {
 
 function FriendEntry({
   detail,
+  shaded,
+  columnCount,
   studyStatus,
   onRemove,
   now,
@@ -115,170 +162,218 @@ function FriendEntry({
   const { friend, presence } = detail
   const name = friend.display_name?.trim()
   const short = shortPubkey(friend.ed_pubkey_hex)
-  // Key material renders mono everywhere else in the app (Identity pane,
-  // pairing dialogs) — the fingerprint here should match.
-  const shortChip = <span className="font-mono">{short}</span>
-  const status = presence ? presenceLabel(presence, now) : null
-  // A nameless friend's label is already the fingerprint; repeating it in the
-  // help line would stack the same string twice.
-  const help = name ? (
-    status ? (
-      <>
-        {shortChip} · {status}
-      </>
-    ) : (
-      shortChip
-    )
-  ) : (
-    status
-  )
-
   return (
-    <div className={settingsRowChrome}>
-      <div className="flex flex-row items-center justify-between gap-6">
-        <div className="flex min-w-0 flex-col gap-1">
-          <span className="text-sm font-medium text-text-primary">
-            {name || shortChip}
-          </span>
-          {help ? (
-            <span className="text-xs break-words text-text-secondary">
-              {help}
+    <Fragment>
+      <RecordRow
+        onClick={onRowClick}
+        help={copy.rowHelp(name || short)}
+        className={
+          shaded ? 'bg-bg-band even:bg-bg-band' : 'even:bg-transparent'
+        }
+        name={
+          <span className="flex items-center gap-3">
+            <Avatar>
+              <AvatarFallback>{(name || short).slice(0, 1)}</AvatarFallback>
+            </Avatar>
+            <span className="flex min-w-0 flex-col">
+              {name ? (
+                <span className="max-w-44 truncate xl:max-w-72" title={name}>
+                  {name}
+                </span>
+              ) : null}
+              {/* Key material renders mono everywhere else in the app
+                  (Identity pane, pairing dialogs). Without a name it is the
+                  only thing to call them by. */}
+              <span
+                className={cn(
+                  'font-mono',
+                  name ? 'text-xs font-normal text-text-muted' : 'text-sm'
+                )}
+              >
+                {short}
+              </span>
             </span>
-          ) : null}
-        </div>
-        <div className="flex shrink-0 items-center gap-1">
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => setOpen((prev) => !prev)}
-            aria-expanded={open}
-            // Only while the panel is mounted — a dangling aria-controls id is
-            // invalid (same reason SettingsLayout drops its rail's).
-            aria-controls={open ? panelId : undefined}
-            // The visible row label must appear in the accessible name (WCAG
-            // 2.5.3) — for a nameless friend that's the fingerprint, which
-            // also keeps the buttons distinguishable to a screen reader.
-            aria-label={
-              open
-                ? copy.detail.hideAriaLabel(name || short)
-                : copy.detail.showAriaLabel(name || short)
-            }
-          >
-            {/* Instant rotation, no transition — DESIGN-SYSTEM §6 keeps
-                transform motion out of the app (same as Disclosure). */}
-            <ChevronRightIcon className={cn(open && 'rotate-90')} />
-            {copy.detail.toggleCta}
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={(event) => onRemove(friend, event.currentTarget)}
-            aria-label={copy.removeAriaLabel(name || short)}
-          >
-            <Trash2Icon /> {copy.removeCta}
-          </Button>
-        </div>
-      </div>
+          </span>
+        }
+      >
+        {presence ? (
+          <RecordCell className="align-middle">
+            {presenceLabel(presence, now)}
+          </RecordCell>
+        ) : null}
+        <RecordCell numeric className="align-middle whitespace-nowrap">
+          <StudiedTogether study={detail.study} status={studyStatus} />
+        </RecordCell>
+        <RecordCell className="align-middle">
+          <div className="flex items-center justify-end gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setOpen((prev) => !prev)}
+              aria-expanded={open}
+              // Only while the panel is mounted — a dangling aria-controls id is
+              // invalid (same reason SettingsLayout drops its rail's).
+              aria-controls={open ? panelId : undefined}
+              // The visible row label must appear in the accessible name (WCAG
+              // 2.5.3) — for a nameless friend that's the fingerprint, which
+              // also keeps the buttons distinguishable to a screen reader.
+              aria-label={
+                open
+                  ? copy.detail.hideAriaLabel(name || short)
+                  : copy.detail.showAriaLabel(name || short)
+              }
+            >
+              {copy.detail.toggleCta}
+              <span
+                aria-hidden="true"
+                className={cn('pixel-chevron', open && 'rotate-90')}
+              />
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              size="sm"
+              onClick={(event) => onRemove(friend, event.currentTarget)}
+              aria-label={copy.removeAriaLabel(name || short)}
+            >
+              {copy.removeCta}
+            </Button>
+          </div>
+        </RecordCell>
+      </RecordRow>
       {open ? (
-        <FriendPanel
-          id={panelId}
-          detail={detail}
-          studyStatus={studyStatus}
-          name={name || short}
-          now={now}
-        />
+        <tr className={shaded ? 'bg-bg-band' : undefined}>
+          {/* max-w-0 keeps the long key out of the column widths, so nothing
+              moves sideways when the details open. */}
+          <td
+            id={panelId}
+            colSpan={columnCount}
+            className="max-w-0 pr-3 pb-3 pl-14"
+          >
+            <FriendPanel
+              detail={detail}
+              studyStatus={studyStatus}
+              name={name || short}
+              now={now}
+            />
+          </td>
+        </tr>
       ) : null}
-    </div>
+    </Fragment>
   )
 }
 
+function StudiedTogether({
+  study,
+  status,
+}: {
+  study: PartnerStudyTotals
+  status: StudyHistoryStatus
+}) {
+  const copy = strings.settings.friends.detail
+  if (status === 'loading') {
+    return (
+      <span
+        role="status"
+        aria-label={copy.studiedLoading}
+        className="flex justify-end"
+      >
+        <Skeleton className="h-4 w-20 bg-bg-head" />
+      </span>
+    )
+  }
+  // The line above the table says why.
+  if (status === 'error') return copy.studiedUnknown
+  if (study.sessions === 0) {
+    return <span className="text-text-muted">{copy.studiedNone}</span>
+  }
+  return (
+    <>
+      {formatDuration(study.minutes)}
+      <span className="block text-xs text-text-muted">
+        {copy.studiedSessions(study.sessions)}
+      </span>
+    </>
+  )
+}
+
+// What the table has no room for. Each fact is a row of its own, so the gold
+// cursor and the dialogue box explain it.
 function FriendPanel({
-  id,
   detail,
   studyStatus,
   name,
   now,
 }: {
-  id: string
   detail: FriendDetail
   studyStatus: StudyHistoryStatus
   name: string
   now?: number
 }) {
   const copy = strings.settings.friends.detail
-  const { friend, presence, safetyNumber, study } = detail
+  const { friend, safetyNumber, study } = detail
   return (
-    <dl
-      id={id}
-      className="mt-4 flex flex-col gap-4 rounded-md border border-border-subtle bg-bg-sunk px-4 py-4"
-    >
-      {presence ? (
-        <PanelRow term={copy.statusLabel}>
-          {presenceLabel(presence, now)}
-        </PanelRow>
-      ) : null}
-      <PanelRow term={copy.safetyNumberLabel} help={copy.safetyNumberHelp}>
-        {safetyNumber ? (
-          <div className="flex items-start gap-2">
-            <code className="font-mono text-sm tracking-wide tabular-nums select-all">
-              {safetyNumber}
+    <>
+      <SettingsRow
+        label={copy.safetyNumberLabel}
+        help={copy.safetyNumberHelp(name)}
+        note={copy.safetyNumberNote}
+        control={
+          safetyNumber ? (
+            <div className="flex items-center gap-1">
+              <code className="font-mono text-base font-medium text-text-primary select-all">
+                {safetyNumber}
+              </code>
+              <CopyButton
+                value={safetyNumber}
+                ariaLabel={copy.safetyNumberCopyAriaLabel(name)}
+              />
+            </div>
+          ) : (
+            <span className="text-sm text-text-muted">
+              {copy.safetyNumberPending}
+            </span>
+          )
+        }
+      />
+      <SettingsRow
+        label={copy.publicKeyLabel}
+        note={copy.publicKeyNote}
+        help={copy.publicKeyHelp}
+        control={
+          <div className="flex items-center gap-1">
+            <code className="font-mono text-2xs break-all text-text-primary select-all">
+              {friend.ed_pubkey_hex}
             </code>
             <CopyButton
-              value={safetyNumber}
-              ariaLabel={copy.safetyNumberCopyAriaLabel(name)}
+              value={friend.ed_pubkey_hex}
+              ariaLabel={copy.publicKeyCopyAriaLabel(name)}
             />
           </div>
-        ) : (
-          copy.safetyNumberPending
-        )}
-      </PanelRow>
-      <PanelRow term={copy.publicKeyLabel} help={copy.publicKeyHelp}>
-        <div className="flex items-start gap-2">
-          <code className="min-w-0 font-mono text-xs break-all select-all">
-            {friend.ed_pubkey_hex}
-          </code>
-          <CopyButton
-            value={friend.ed_pubkey_hex}
-            ariaLabel={copy.publicKeyCopyAriaLabel(name)}
-          />
-        </div>
-      </PanelRow>
-      <PanelRow term={copy.addedLabel}>
-        {formatAdded(friend.paired_at)}
-      </PanelRow>
-      <PanelRow term={copy.studiedLabel}>
-        {studyStatus === 'loading' ? copy.studiedLoading : null}
-        {studyStatus === 'error' ? copy.studiedError : null}
-        {studyStatus === 'ready' ? formatStudied(study) : null}
-      </PanelRow>
+        }
+      />
+      <SettingsRow
+        label={copy.addedLabel}
+        help={copy.addedHelp}
+        control={
+          <span className="text-sm text-text-primary">
+            {formatAdded(friend.paired_at)}
+          </span>
+        }
+      />
       {studyStatus === 'ready' && study.sessions > 0 ? (
-        <PanelRow term={copy.lastTogetherLabel}>
-          {formatLastTogether(study.lastAt, now)}
-        </PanelRow>
+        <SettingsRow
+          label={copy.lastTogetherLabel}
+          help={copy.lastTogetherHelp}
+          control={
+            <span className="text-sm text-text-primary">
+              {formatLastTogether(study.lastAt, now)}
+            </span>
+          }
+        />
       ) : null}
-    </dl>
-  )
-}
-
-function PanelRow({
-  term,
-  help,
-  children,
-}: {
-  term: string
-  help?: string
-  children: ReactNode
-}) {
-  return (
-    <div className="flex flex-col gap-1 sm:grid sm:grid-cols-[9rem_1fr] sm:gap-x-4">
-      <dt className="text-xs font-medium text-text-secondary">{term}</dt>
-      <dd className="min-w-0 text-xs text-text-primary">
-        {children}
-        {help ? <p className="mt-1 text-text-secondary">{help}</p> : null}
-      </dd>
-    </div>
+    </>
   )
 }
 
@@ -314,11 +409,16 @@ function CopyButton({
       type="button"
       variant="ghost"
       size="icon-xs"
-      className="shrink-0"
+      // The glyph, not its hover area, lines up with the values under it.
+      className="-mr-1.5 shrink-0"
       onClick={() => void handleCopy()}
       aria-label={ariaLabel}
     >
-      {copied ? <CheckIcon /> : <CopyIcon />}
+      {copied ? (
+        <span aria-hidden="true" className="pixel-tick" />
+      ) : (
+        <CopyIcon />
+      )}
     </Button>
   )
 }
@@ -330,15 +430,6 @@ function formatAdded(ts: number | null): string {
     month: 'short',
     day: '2-digit',
   })
-}
-
-function formatStudied(study: PartnerStudyTotals): string {
-  const copy = strings.settings.friends.detail
-  if (study.sessions === 0) return copy.studiedNone
-  return copy.studiedSummary(
-    copy.studiedSessions(study.sessions),
-    formatDuration(study.minutes)
-  )
 }
 
 function formatDuration(minutes: number): string {

@@ -8,10 +8,10 @@
 // equivalent stable URL scheme.
 
 import { Fragment, useCallback, useState, type ReactNode } from 'react'
-import { ShieldAlertIcon, ExternalLinkIcon } from 'lucide-react'
 import { invoke } from '@tauri-apps/api/core'
 import { toast } from 'sonner'
 
+import { Sprite } from '@/components/Sprite'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -88,23 +88,29 @@ export function ScreenCapturePermissionOverlay({
         aria-describedby="screen-capture-permission-description screen-capture-permission-indicator-note"
         showCloseButton={false}
       >
-        <DialogHeader>
-          <div className="flex items-center gap-3">
-            <span
-              aria-hidden="true"
-              className="flex size-9 items-center justify-center rounded-full bg-status-warning/15 text-status-warning"
+        <div className="flex items-center gap-5 pl-1">
+          <Sprite name="screen" size="lg" />
+          <DialogHeader className="gap-1">
+            <DialogTitle className="pr-0">{copy.title}</DialogTitle>
+            <DialogDescription
+              id="screen-capture-permission-description"
+              className="text-text-secondary"
             >
-              <ShieldAlertIcon className="size-5" />
-            </span>
-            <DialogTitle>{copy.title}</DialogTitle>
-          </div>
-          <DialogDescription id="screen-capture-permission-description">
-            {copy.body(isMac)}
-          </DialogDescription>
-        </DialogHeader>
-        <ol className="ml-1 list-decimal space-y-2 pl-4 text-sm text-text-secondary marker:text-text-muted">
+              {copy.body(isMac)}
+            </DialogDescription>
+          </DialogHeader>
+        </div>
+        <ol className="flex list-none flex-col gap-3 text-sm text-text-secondary">
           {steps.map((step, i) => (
-            <li key={i}>{renderStep(step)}</li>
+            <li key={i} className="flex gap-3">
+              <span
+                aria-hidden="true"
+                className="pixel-notch flex size-7 shrink-0 items-center justify-center bg-bg-selection font-semibold text-text-primary tabular-nums"
+              >
+                {i + 1}
+              </span>
+              <span className="min-w-0 pt-1">{renderStep(step)}</span>
+            </li>
           ))}
         </ol>
         {/* D5 — the OS recording indicator (including the KDE portal indicator)
@@ -112,28 +118,26 @@ export function ScreenCapturePermissionOverlay({
             DialogContent's aria-describedby so SRs read it on open. */}
         <p
           id="screen-capture-permission-indicator-note"
-          className="text-sm text-text-secondary"
+          className="text-sm text-text-muted"
         >
           {copy.indicatorNote}
         </p>
         <DialogFooter>
-          <Button variant="ghost" size="sm" onClick={() => onOpenChange(false)}>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>
             {copy.cancelCta}
           </Button>
           {isMac ? (
             <Button
-              variant="secondary"
-              size="sm"
+              // The main step here when there is nothing to try again yet.
+              variant={onRetry ? 'outline' : 'default'}
               onClick={() => void handleOpenSettings()}
               disabled={opening}
             >
-              <ExternalLinkIcon /> {copy.openSettingsCta}
+              {copy.openSettingsCta}
             </Button>
           ) : null}
           {onRetry ? (
             <Button
-              variant="default"
-              size="sm"
               onClick={() => {
                 onOpenChange(false)
                 onRetry()

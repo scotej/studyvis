@@ -1,7 +1,7 @@
 import { StrictMode } from 'react'
 import { invoke } from '@tauri-apps/api/core'
 import { createRoot } from 'react-dom/client'
-import '@fontsource-variable/inter/index.css'
+import '@fontsource-variable/outfit/index.css'
 import '@fontsource-variable/jetbrains-mono/index.css'
 import '@/design/index.css'
 import App from '@/App'

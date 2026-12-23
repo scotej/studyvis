@@ -16,7 +16,6 @@ import {
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import {
@@ -63,9 +62,10 @@ export function AudioOutputPicker({
         <Button
           variant="ghost"
           size="sm"
+          // The size's own padding for a button with an icon is wider.
+          className="has-[>svg]:px-1.5"
           aria-label={strings.session.output.ariaLabel(label)}
           title={strings.session.output.ariaLabel(label)}
-          className="gap-2"
         >
           <Volume2Icon />
           <span
@@ -77,13 +77,13 @@ export function AudioOutputPicker({
           >
             {label}
           </span>
+          <span aria-hidden="true" className="pixel-chevron rotate-90" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-[16rem]">
+      <DropdownMenuContent align="start" className="min-w-64">
         <DropdownMenuLabel>
           {strings.session.output.menuLabel}
         </DropdownMenuLabel>
-        <DropdownMenuSeparator />
         {/* See AudioDevicePicker — radio semantics replace the dead
             data-active attribute; unpinned (OS default) shows no checked
             row deliberately. */}

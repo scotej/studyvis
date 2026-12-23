@@ -7,7 +7,7 @@ import {
   useRef,
 } from 'react'
 
-import { cn } from '@/lib/utils'
+import { Input } from '@/components/ui/input'
 import { strings } from '@/strings'
 
 import { decodePairLink } from './pairLink'
@@ -28,8 +28,8 @@ export type PairWordInputProps = {
 
 // 12-slot BIP39 word entry with autocomplete from the canonical wordlist.
 // Mirrors the Bitcoin / Ethereum wallet recovery UX: typing a non-listed
-// word marks the slot red, pasting a full code distributes across slots,
-// and Space jumps to the next slot.
+// word marks the slot with a cross and a listed one with a tick, pasting a
+// full code distributes across slots, and Space jumps to the next slot.
 export function PairWordInput({
   values,
   onChange,
@@ -131,7 +131,7 @@ export function PairWordInput({
     <>
       <ol
         aria-label={strings.friends.addDialog.join.ariaLabel}
-        className="grid grid-cols-3 gap-x-3 gap-y-2"
+        className="grid grid-flow-col grid-cols-3 grid-rows-4 gap-x-3 gap-y-2"
       >
         {Array.from({ length: count }).map((_, index) => {
           const value = values[index] ?? ''
@@ -139,24 +139,8 @@ export function PairWordInput({
           const slotId = `${datalistId}-slot-${index}`
           const errorId = `${datalistId}-err-${index}`
           return (
-            <li
-              key={index}
-              className={cn(
-                'flex items-center gap-2 rounded-md border bg-bg-surface px-3 py-2 transition-colors focus-within:border-accent-default',
-                isValid === false
-                  ? 'border-status-alerted/60'
-                  : isValid
-                    ? 'border-status-focused/50'
-                    : 'border-border-default'
-              )}
-            >
-              <span
-                aria-hidden
-                className="w-5 shrink-0 text-right font-mono text-xs tabular-nums text-text-muted"
-              >
-                {String(index + 1).padStart(2, '0')}
-              </span>
-              <input
+            <li key={index} className="relative">
+              <Input
                 id={slotId}
                 ref={(el) => {
                   inputRefs.current[index] = el
@@ -180,11 +164,26 @@ export function PairWordInput({
                 }
                 onKeyDown={(e) => handleKeyDown(index, e)}
                 onPaste={(e) => handlePaste(index, e)}
-                className={cn(
-                  'min-w-0 flex-1 bg-transparent font-mono text-sm text-text-primary outline-none placeholder:text-text-muted disabled:cursor-not-allowed disabled:opacity-60',
-                  isValid === false && 'text-status-alerted'
-                )}
+                className="pr-10 pl-10 font-mono"
               />
+              {/* After the field: its stepped corners make it a layer of its
+                  own, which would cover a number that came first. */}
+              <span
+                aria-hidden
+                className="pointer-events-none absolute inset-y-0 left-0 flex w-7.5 items-center justify-end text-xs text-text-muted tabular-nums"
+              >
+                {index + 1}
+              </span>
+              {isValid === null ? null : (
+                <span
+                  aria-hidden
+                  className={
+                    isValid
+                      ? 'pixel-tick pointer-events-none absolute top-3.5 right-3 text-status-focused'
+                      : 'pixel-cross pointer-events-none absolute top-3 right-3 text-status-alerted'
+                  }
+                />
+              )}
               {isValid === false ? (
                 <span id={errorId} className="sr-only">
                   {strings.friends.addDialog.join.notInWordlistSr}

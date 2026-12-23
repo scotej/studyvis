@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Coffee } from 'lucide-react'
 
+import { Sprite } from '@/components/Sprite'
 import { tokens } from '@/design/tokens'
 import { cn } from '@/lib/utils'
 import { strings } from '@/strings'
@@ -16,9 +16,8 @@ export type BreakCountdownBadgeProps = {
 }
 
 // V2-P7 — Persistent countdown badge while an approved break is active.
-// Mirrors the fixed-position placement of SelfWarningBadge (bottom-right,
-// above the audit panel) but uses the warning palette + a coffee icon
-// so the affordance reads as "you're on a break" at a glance. The break
+// Placed like SelfWarningBadge, in the same large frame, with a moon and a
+// clock so it reads as "you're on a break" at a glance. The break
 // rule layer in features/session/break.ts owns the actual end timer;
 // this component is purely presentational and ticks once per second so
 // the displayed mm:ss stays current.
@@ -51,20 +50,16 @@ export function BreakCountdownBadge({
       data-tick={tick}
       style={{ zIndex: tokens.zIndex.toast }}
       className={cn(
-        'pointer-events-none fixed bottom-6 right-6 max-w-sm',
-        'flex items-center gap-3 rounded-md border border-status-warning/40 bg-bg-raised px-4 py-3 text-sm shadow-md',
+        'pixel-box pointer-events-none fixed right-4 bottom-18 flex w-80 shrink-0 items-center gap-3.5 pl-1',
         className
       )}
     >
-      <Coffee
-        aria-hidden="true"
-        className="size-4 shrink-0 text-status-warning"
-      />
+      <Sprite name="moon" size="md" />
       <div className="flex flex-col">
-        <span className="font-medium text-text-primary">
+        <span className="text-sm font-semibold text-text-secondary">
           {strings.session.badges.breakTitle}
         </span>
-        <span className="font-mono tabular-nums text-text-secondary">
+        <span className="text-xl font-bold text-text-primary tabular-nums">
           {strings.session.badges.breakRemaining(label)}
         </span>
       </div>

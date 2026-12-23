@@ -3,7 +3,6 @@ import { invoke } from '@tauri-apps/api/core'
 
 import { SettingsRow } from '@/components/SettingsRow'
 import { Button } from '@/components/ui/button'
-import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import {
   managedTurn,
@@ -73,122 +72,135 @@ export function BackupRelayView({
                   : !snapshot.providers.github && !snapshot.providers.google
                     ? copy.unavailable
                     : copy.signInHelp
+  const active = enabled && hasIdentity
   return (
-    <SettingsRow
-      label={copy.label}
-      help={copy.help}
-      stack
-      control={
-        <div className="flex flex-col gap-3">
-          <div className="flex items-center gap-3">
+    <>
+      <SettingsRow
+        label={copy.label}
+        help={copy.help}
+        note={
+          <>
+            <span role="status" className="block">
+              {status}
+            </span>
+            {active &&
+            (!snapshot.relayEnabled || !snapshot.freeOnlyConfirmed) ? (
+              <span className="block">{copy.freeOnly}</span>
+            ) : null}
+          </>
+        }
+        control={
+          <div className="flex items-center gap-4">
+            {active ? (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={onRefresh}
+                disabled={busy || waiting}
+              >
+                {copy.retry}
+              </Button>
+            ) : null}
             <Switch
-              id="managed-turn-enabled"
               checked={enabled}
               disabled={!hasIdentity || busy}
               onCheckedChange={onEnable}
+              aria-label={copy.enabled}
             />
-            <Label htmlFor="managed-turn-enabled">{copy.enabled}</Label>
           </div>
-          <p role="status" className="text-sm text-text-secondary">
-            {status}
-          </p>
-          {enabled && hasIdentity && (
-            <>
-              {(!snapshot.relayEnabled || !snapshot.freeOnlyConfirmed) && (
-                <p className="text-xs text-text-secondary">{copy.freeOnly}</p>
-              )}
-              {snapshot.pendingAccount ? (
-                <div className="flex flex-col gap-2 rounded-md border border-border-default p-3">
-                  <p className="text-sm text-text-primary break-words">
-                    {snapshot.pendingAccount.label}
-                  </p>
-                  <p className="text-xs text-text-secondary">
-                    {copy.confirmHelp}
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    <Button size="sm" onClick={onConfirm} disabled={busy}>
-                      {copy.confirm}
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      onClick={onCancel}
-                      disabled={busy}
-                    >
-                      {copy.cancel}
-                    </Button>
-                  </div>
-                </div>
-              ) : (
-                <div className="flex flex-wrap gap-2">
-                  <Button
-                    size="sm"
-                    onClick={() => onLogin('github')}
-                    disabled={busy || waiting || !snapshot.providers.github}
-                  >
-                    {copy.github}
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    onClick={() => onLogin('google')}
-                    disabled={busy || waiting || !snapshot.providers.google}
-                  >
-                    {copy.google}
-                  </Button>
-                  {waiting && (
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      onClick={onCancel}
-                      disabled={busy}
-                    >
-                      {copy.cancel}
-                    </Button>
-                  )}
-                </div>
-              )}
-              {snapshot.accounts.map((account) => (
-                <div
-                  key={`${account.provider}:${account.subject}`}
-                  className="flex flex-wrap items-center justify-between gap-2"
-                >
-                  <div className="flex min-w-0 flex-col gap-1">
-                    <span className="text-sm text-text-primary break-words">
-                      {account.label}
-                    </span>
-                    <span className="text-xs text-text-secondary break-all">
-                      {copy.accountId}: {account.provider}:{account.subject}
-                    </span>
-                  </div>
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    onClick={() => onUnlink(account.provider, account.subject)}
-                    disabled={busy}
-                  >
-                    {copy.unlink}
-                  </Button>
-                </div>
-              ))}
-              {snapshot.accounts.length > 0 && (
-                <p className="text-xs text-text-secondary">{copy.unlinkHelp}</p>
-              )}
-              <div>
+        }
+      />
+      {active && snapshot.pendingAccount ? (
+        <SettingsRow
+          label={snapshot.pendingAccount.label}
+          note={copy.confirmHelp}
+          help={copy.linkNote}
+          control={
+            <div className="flex gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={onCancel}
+                disabled={busy}
+              >
+                {copy.cancel}
+              </Button>
+              <Button size="sm" onClick={onConfirm} disabled={busy}>
+                {copy.confirm}
+              </Button>
+            </div>
+          }
+        />
+      ) : null}
+      {active
+        ? snapshot.accounts.map((account) => (
+            <SettingsRow
+              key={`${account.provider}:${account.subject}`}
+              label={account.label}
+              note={
+                <>
+                  <span className="block break-all">
+                    {copy.accountId}: {account.provider}:{account.subject}
+                  </span>
+                  <span className="block">{copy.unlinkHelp}</span>
+                </>
+              }
+              help={copy.linkedHelp}
+              control={
                 <Button
                   size="sm"
-                  variant="secondary"
-                  onClick={onRefresh}
-                  disabled={busy || waiting}
+                  variant="outline"
+                  onClick={() => onUnlink(account.provider, account.subject)}
+                  disabled={busy}
                 >
-                  {copy.retry}
+                  {copy.unlink}
                 </Button>
-              </div>
-            </>
-          )}
-        </div>
-      }
-    />
+              }
+            />
+          ))
+        : null}
+      {active && !snapshot.pendingAccount ? (
+        <SettingsRow
+          label={copy.accountLabel}
+          note={copy.linkNote}
+          help={copy.signInHelp}
+          control={
+            <div className="flex gap-2">
+              {waiting ? (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={onCancel}
+                  disabled={busy}
+                >
+                  {copy.cancel}
+                </Button>
+              ) : null}
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => onLogin('google')}
+                disabled={busy || waiting || !snapshot.providers.google}
+                aria-label={copy.google}
+              >
+                {copy.googleCta}
+              </Button>
+              <Button
+                size="sm"
+                // The next step until an account is linked, then one of two
+                // ways to add another.
+                variant={snapshot.accounts.length > 0 ? 'outline' : 'default'}
+                onClick={() => onLogin('github')}
+                disabled={busy || waiting || !snapshot.providers.github}
+                aria-label={copy.github}
+              >
+                {copy.githubCta}
+              </Button>
+            </div>
+          }
+        />
+      ) : null}
+    </>
   )
 }
 

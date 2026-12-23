@@ -79,7 +79,7 @@ function App({
               </Routes>
             </ErrorBoundary>
           </ChromeAwareShell>
-          <Toaster position="bottom-right" />
+          <Toaster />
         </BrowserRouter>
       </ThemeProvider>
     </AppliedWindowStyleContext.Provider>

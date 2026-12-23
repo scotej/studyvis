@@ -1,8 +1,9 @@
 import {
   OnboardingStep,
+  StepChoice,
+  StepHelp,
   type OnboardingStepProgress,
 } from '@/components/OnboardingStep'
-import { Button } from '@/components/ui/button'
 import { strings } from '@/strings'
 
 export type IdentityChoiceStepProps = {
@@ -21,32 +22,36 @@ export function IdentityChoiceStep({
   onRecover,
   onBack,
 }: IdentityChoiceStepProps) {
+  const copy = strings.onboarding.identityChoice
   return (
     <OnboardingStep
-      ariaLabel={strings.onboarding.identityChoice.ariaLabel}
+      ariaLabel={copy.ariaLabel}
       progress={progress}
+      title={copy.heading}
+      intro={<p>{copy.body}</p>}
+      dialogue={
+        <StepHelp sprite="shield" text={strings.onboarding.step.choiceIdle} />
+      }
       secondaryAction={
         onBack
           ? { label: strings.common.actions.back, onClick: onBack }
           : undefined
       }
     >
-      <header className="flex flex-col items-center gap-3 text-center">
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {strings.onboarding.identityChoice.heading}
-        </h1>
-        <p className="max-w-md text-sm leading-snug text-text-secondary">
-          {strings.onboarding.identityChoice.body}
-        </p>
-      </header>
-
-      <div className="flex w-full max-w-xs flex-col gap-3">
-        <Button size="lg" autoFocus onClick={onCreate}>
-          {strings.onboarding.identityChoice.createCta}
-        </Button>
-        <Button size="lg" variant="outline" onClick={onRecover}>
-          {strings.onboarding.identityChoice.recoverCta}
-        </Button>
+      <div className="flex flex-col gap-2">
+        <StepChoice
+          sprite="identity"
+          label={copy.createCta}
+          help={copy.createHelp}
+          autoFocus
+          onClick={onCreate}
+        />
+        <StepChoice
+          sprite="key"
+          label={copy.recoverCta}
+          help={copy.recoverHelp}
+          onClick={onRecover}
+        />
       </div>
     </OnboardingStep>
   )

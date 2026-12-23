@@ -1,255 +1,215 @@
 import { useState, type CSSProperties } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import {
-  BellIcon,
-  ChartLineIcon,
-  GlobeIcon,
-  HistoryIcon,
-  InfoIcon,
-  KeyboardIcon,
-  PaletteIcon,
-  SlidersHorizontalIcon,
-  SparklesIcon,
-  UserRoundIcon,
-  UsersIcon,
-} from 'lucide-react'
+import { expect, userEvent, within } from 'storybook/test'
 
-import {
-  SettingsLayout,
-  type SettingsCategoryDescriptor,
-} from '@/components/SettingsLayout'
+import { SettingsLayout } from '@/components/SettingsLayout'
 import { SettingsRow, SettingsSection } from '@/components/SettingsRow'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Stepper } from '@/components/ui/radio-group'
+import { Slider } from '@/components/ui/slider'
 import { Switch } from '@/components/ui/switch'
 import { strings } from '@/strings'
 
-type CategoryId =
-  | 'identity'
-  | 'friends'
-  | 'sessions'
-  | 'stats'
-  | 'ai'
-  | 'appearance'
-  | 'notifications'
-  | 'shortcuts'
-  | 'network'
-  | 'advanced'
-  | 'about'
+import { rowName } from './rowName'
 
-function navIcon(Icon: typeof UserRoundIcon) {
-  return (
-    <Icon size={16} strokeWidth={1.5} aria-hidden="true" className="shrink-0" />
-  )
-}
-
-// Mirrors the shipped list in src/features/settings/Settings.tsx — all
-// eleven categories with the same labels, icons, and grouping, so the story
-// represents the real rail height (the 640px-minimum fit contract below
-// depends on it).
-const nav = strings.settings.nav
-const groups = strings.settings.navGroups
-const keywords = strings.settings.searchKeywords
-const CATEGORIES: ReadonlyArray<SettingsCategoryDescriptor<CategoryId>> = [
-  {
-    id: 'identity',
-    label: nav.identity,
-    icon: navIcon(UserRoundIcon),
-    group: groups.you,
-    keywords: keywords.identity,
-  },
-  {
-    id: 'friends',
-    label: nav.friends,
-    icon: navIcon(UsersIcon),
-    group: groups.you,
-    keywords: keywords.friends,
-  },
-  {
-    id: 'sessions',
-    label: nav.sessions,
-    icon: navIcon(HistoryIcon),
-    group: groups.study,
-    keywords: keywords.sessions,
-  },
-  {
-    id: 'stats',
-    label: nav.stats,
-    icon: navIcon(ChartLineIcon),
-    group: groups.study,
-    keywords: keywords.stats,
-  },
-  {
-    id: 'ai',
-    label: nav.ai,
-    icon: navIcon(SparklesIcon),
-    group: groups.study,
-    keywords: keywords.ai,
-  },
-  {
-    id: 'appearance',
-    label: nav.appearance,
-    icon: navIcon(PaletteIcon),
-    group: groups.app,
-    keywords: keywords.appearance,
-  },
-  {
-    id: 'notifications',
-    label: nav.notifications,
-    icon: navIcon(BellIcon),
-    group: groups.app,
-    keywords: keywords.notifications,
-  },
-  {
-    id: 'shortcuts',
-    label: nav.shortcuts,
-    icon: navIcon(KeyboardIcon),
-    group: groups.app,
-    keywords: keywords.shortcuts,
-  },
-  {
-    id: 'network',
-    label: nav.network,
-    icon: navIcon(GlobeIcon),
-    group: groups.system,
-    keywords: keywords.network,
-  },
-  {
-    id: 'advanced',
-    label: nav.advanced,
-    icon: navIcon(SlidersHorizontalIcon),
-    group: groups.system,
-    keywords: keywords.advanced,
-  },
-  {
-    id: 'about',
-    label: nav.about,
-    icon: navIcon(InfoIcon),
-    group: groups.system,
-    keywords: keywords.about,
-  },
-]
+import { SettingsPage, type SettingsPageId } from './settingsPage'
 
 const meta = {
   title: 'Components/SettingsLayout',
+  // SettingsPage is SettingsLayout with the shipped list of sections.
+  component: SettingsLayout,
   parameters: { layout: 'fullscreen' },
 } satisfies Meta
 
 export default meta
-type Story = StoryObj<typeof meta>
+type Story = StoryObj
 
-function DemoPane({ active }: { active: CategoryId }) {
+const THEMES = [
+  { value: 'dark', label: 'Dark' },
+  { value: 'light', label: 'Light' },
+  { value: 'auto', label: 'Match system' },
+] as const
+type Theme = (typeof THEMES)[number]['value']
+
+// One row of every kind, so the story shows how a pane reads: point at a row,
+// or use the arrow keys.
+function DemoPane({ active }: { active: SettingsPageId }) {
+  const [theme, setTheme] = useState<Theme>('dark')
+  const [volume, setVolume] = useState([40])
   return (
-    <SettingsSection heading={strings.settings.nav[active]}>
-      <SettingsRow
-        label="Reduce motion"
-        help="Replaces transitions with fades."
-        control={
-          <Switch
-            aria-label={strings.settings.appearance.reduceMotion.ariaLabel}
-          />
-        }
-      />
-    </SettingsSection>
+    <>
+      <SettingsSection heading={strings.settings.nav[active]} hideHeading>
+        <SettingsRow
+          label="Theme"
+          help="Changes the whole app straight away."
+          control={
+            <Stepper
+              value={theme}
+              onValueChange={setTheme}
+              options={THEMES}
+              aria-label="Theme"
+            />
+          }
+        />
+        <SettingsRow
+          label="Reduce motion"
+          help="Replaces movement with a fade. If your computer already asks for less motion, StudyVis follows it."
+          control={<Switch aria-label="Reduce motion" />}
+        />
+        <SettingsRow
+          label="On-device AI"
+          badge={<Badge variant="cost">4 GB</Badge>}
+          help="Checks whether you look focused. Everything stays on this computer."
+          control={<Switch aria-label="On-device AI" defaultChecked />}
+        />
+      </SettingsSection>
+      <SettingsSection heading="Sound">
+        <SettingsRow
+          label="Volume"
+          help="How loud your friends are."
+          control={
+            <Slider
+              className="w-46"
+              value={volume}
+              onValueChange={setVolume}
+              aria-label="Volume"
+            />
+          }
+        />
+        <SettingsRow
+          label="Display name"
+          help="What your friends see on your tile."
+          control={
+            <Input className="w-46" defaultValue="Sam" aria-label="Name" />
+          }
+        />
+        <SettingsRow
+          label="Study history"
+          help="Deletes every past session from this computer."
+          note="12 sessions saved"
+          control={
+            <Button variant="destructive" size="sm">
+              Clear history
+            </Button>
+          }
+        />
+      </SettingsSection>
+    </>
   )
 }
 
+const demo = (active: SettingsPageId) => <DemoPane active={active} />
+
 export const Appearance: Story = {
-  render: () => {
-    const [active, setActive] = useState<CategoryId>('appearance')
-    return (
-      <SettingsLayout
-        categories={CATEGORIES}
-        activeCategoryId={active}
-        onCategorySelect={(id) => setActive(id as CategoryId)}
-        onClose={() => {}}
-      >
-        <DemoPane active={active} />
-      </SettingsLayout>
-    )
-  },
+  render: () => <SettingsPage page="appearance">{demo}</SettingsPage>,
 }
 
 export const NoCloseButton: Story = {
-  render: () => {
-    const [active, setActive] = useState<CategoryId>('identity')
-    return (
-      <SettingsLayout
-        categories={CATEGORIES}
-        activeCategoryId={active}
-        onCategorySelect={(id) => setActive(id as CategoryId)}
-      >
-        <DemoPane active={active} />
-      </SettingsLayout>
-    )
-  },
+  render: () => (
+    <SettingsPage page="identity" closable={false}>
+      {demo}
+    </SettingsPage>
+  ),
 }
 
 // The fit contract at the window minimum (DESIGN-SYSTEM §12: 1024×640): all
-// eleven grouped nav items must be visible without the rail scrolling, with
-// the fluid rail pinned to its 1024-window value. The pin matters because
-// --settings-rail-width uses 22vw, which resolves against the Storybook
-// preview viewport, not this frame — without the override any canvas wider
-// than ~1272px would render the rail at its 280px maximum. 14rem = 224px =
-// the clamp floor (22vw of 1024 is within 1px of it).
+// eleven sections must be visible without the sidebar scrolling, at the width
+// the sidebar has there. The pin matters because --sidebar-width uses 20.5vw,
+// which resolves against the Storybook preview viewport, not this frame.
 export const MinimumWindow: Story = {
-  render: () => {
-    const [active, setActive] = useState<CategoryId>('appearance')
-    return (
-      <div
-        className="overflow-hidden border border-border-default"
-        style={
-          {
-            width: 1024,
-            height: 640,
-            '--settings-rail-width': '14rem',
-          } as CSSProperties
-        }
-      >
-        <SettingsLayout
-          categories={CATEGORIES}
-          activeCategoryId={active}
-          onCategorySelect={(id) => setActive(id as CategoryId)}
-          onClose={() => {}}
-        >
-          <DemoPane active={active} />
-        </SettingsLayout>
-      </div>
-    )
+  render: () => (
+    <div
+      className="overflow-hidden"
+      style={
+        {
+          width: 1024,
+          height: 640,
+          '--sidebar-width': '13.125rem',
+        } as CSSProperties
+      }
+    >
+      <SettingsPage page="appearance">{demo}</SettingsPage>
+    </div>
+  ),
+}
+
+// The promises of DESIGN-SYSTEM.md §4, "Rows and the dialogue box": one cursor
+// for the mouse and the keyboard, and the keys always work the marked row.
+export const KeyboardAndMouse: Story = {
+  render: Appearance.render,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const rowOf = (name: string) => rowName(canvasElement, name)
+    const marked = () =>
+      [...canvasElement.querySelectorAll('[data-current]')].map(
+        (row) => row.querySelector('[data-cursor-name]')?.textContent
+      )
+    const motion = canvas.getByRole('switch', { name: 'Reduce motion' })
+    const page = canvas.getByRole('button', {
+      name: strings.settings.nav.appearance,
+    })
+
+    page.focus()
+    await userEvent.keyboard('{ArrowRight}')
+    await expect(marked()).toEqual(['Theme'])
+    await userEvent.keyboard('{ArrowDown}')
+    await expect(marked()).toEqual(['Reduce motion'])
+    await userEvent.keyboard('{ArrowRight}')
+    await expect(motion).toBeChecked()
+    await userEvent.keyboard('{ArrowLeft}')
+    await expect(motion).not.toBeChecked()
+
+    // The focus follows the mouse, so Enter can't work the row it came from.
+    await userEvent.hover(rowOf('On-device AI'))
+    await expect(marked()).toEqual(['On-device AI'])
+    await expect(rowOf('On-device AI')).toHaveFocus()
+    await userEvent.keyboard('{Enter}')
+    await expect(motion).not.toBeChecked()
+    await expect(
+      canvas.getByRole('switch', { name: 'On-device AI' })
+    ).not.toBeChecked()
+
+    // A click on a row flips a switch, but only points at a button.
+    await userEvent.click(rowOf('Reduce motion'))
+    await expect(motion).toBeChecked()
+    await userEvent.click(rowOf('Study history'))
+    await expect(
+      canvas.getByRole('button', { name: 'Clear history' })
+    ).toHaveFocus()
+
+    // Right goes to the choice you can see, never to a hidden one.
+    await userEvent.click(rowOf('Theme'))
+    await expect(canvas.getByRole('radio', { name: 'Light' })).toBeChecked()
+    rowOf('Theme').focus()
+    await userEvent.keyboard('{ArrowRight}')
+    await expect(canvas.getByRole('radio', { name: 'Light' })).toHaveFocus()
+
+    await userEvent.click(rowOf('Reduce motion'))
+    await userEvent.keyboard('/')
+    await expect(
+      canvas.getByRole('textbox', { name: strings.settings.search.ariaLabel })
+    ).toHaveFocus()
+    await expect(marked()).toEqual([])
   },
 }
 
-// Nav search filtering the rail to the panes whose label, group, or keywords
+// Nav search filtering the sidebar to the panes whose label, group, or keywords
 // match the query — here 'window', which hits Appearance's keywords.
 export const SearchFiltered: Story = {
-  render: () => {
-    const [active, setActive] = useState<CategoryId>('appearance')
-    return (
-      <SettingsLayout
-        categories={CATEGORIES}
-        activeCategoryId={active}
-        onCategorySelect={(id) => setActive(id as CategoryId)}
-        onClose={() => {}}
-        initialQuery="window"
-      >
-        <DemoPane active={active} />
-      </SettingsLayout>
-    )
-  },
+  render: () => (
+    <SettingsPage page="appearance" initialQuery="window">
+      {demo}
+    </SettingsPage>
+  ),
 }
 
-// The empty state when nothing matches — a calm line, no rail items.
+// The empty state when nothing matches — a calm line, no sections.
 export const SearchNoResults: Story = {
-  render: () => {
-    const [active, setActive] = useState<CategoryId>('identity')
-    return (
-      <SettingsLayout
-        categories={CATEGORIES}
-        activeCategoryId={active}
-        onCategorySelect={(id) => setActive(id as CategoryId)}
-        onClose={() => {}}
-        initialQuery="qwerty"
-      >
-        <DemoPane active={active} />
-      </SettingsLayout>
-    )
-  },
+  render: () => (
+    <SettingsPage page="identity" initialQuery="qwerty">
+      {demo}
+    </SettingsPage>
+  ),
 }

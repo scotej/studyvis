@@ -5,6 +5,8 @@ import { SessionsCategoryView } from '@/features/settings/categories/SessionsCat
 import type { SessionRecord } from '@/lib/db/sessions'
 import { strings } from '@/strings'
 
+import { SettingsPage } from './settingsPage'
+
 const STARTED_AT = Date.UTC(2026, 7, 4, 18, 1, 0)
 
 const sessions = [
@@ -55,31 +57,33 @@ const sessions = [
     ai_enabled: null,
   },
   {
-    // This starts in the same displayed minute as the most recent row.
+    // This starts in the same displayed minute as the most recent row. Its
+    // topic is longer than the column, and AI was on but never got a check in.
     id: 'same-minute-session',
     started_at: STARTED_AT + 30_000,
-    ended_at: STARTED_AT + 8 * 60_000,
-    total_minutes: 8,
+    ended_at: STARTED_AT + 128 * 60_000,
+    total_minutes: 128,
     peer_pubkeys: JSON.stringify([]),
-    declared_topic: null,
+    declared_topic:
+      "Linear algebra problem sheet 7, then the reading for Thursday's seminar",
     score: null,
     focused_pct: null,
     generated_at: null,
     confident_samples: null,
     skipped_samples: null,
-    ai_enabled: 0,
+    ai_enabled: 1,
   },
 ] satisfies readonly SessionRecord[]
 
 const meta = {
   title: 'Features/Settings/Sessions',
   component: SessionsCategoryView,
-  parameters: { layout: 'padded' },
+  parameters: { layout: 'fullscreen' },
   decorators: [
     (Story) => (
-      <div className="mx-auto w-full max-w-3xl rounded-lg border border-border-subtle bg-bg-base px-8 py-8">
+      <SettingsPage page="sessions">
         <Story />
-      </div>
+      </SettingsPage>
     ),
   ],
 } satisfies Meta<typeof SessionsCategoryView>
@@ -161,6 +165,7 @@ export const ReturnFocusWhileLoading: Story = {
   },
   play: async ({ args, canvasElement }) => {
     const sessionsHeading = within(canvasElement).getByRole('heading', {
+      level: 3,
       name: strings.settings.sessions.heading,
     })
     await waitFor(() => expect(sessionsHeading).toHaveFocus())

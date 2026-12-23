@@ -96,7 +96,7 @@ export const IdleMac: Story = { args: { platform: 'mac' } }
 // Idle, Windows/Linux: Ctrl [
 export const IdleWindows: Story = { args: { platform: 'other' } }
 
-// Armed — click is fired in useEffect so the focus ring + helper line render.
+// Armed — click is fired in useEffect so the chosen button + helper line render.
 export const Armed: Story = { args: { platform: 'mac', autoArm: true } }
 
 // Already captured a non-default combo (e.g. user rebound to ⌘.).
@@ -123,7 +123,7 @@ export const Conflict: Story = {
   },
 }
 
-// Side-by-side: dark + light theme rendering for the /style smoke check.
+// How the two defaults read as accelerators, for the /style smoke check.
 export const AcceleratorEcho: Story = {
   render: () => (
     <div className="flex flex-col gap-2 text-text-secondary">

@@ -58,25 +58,25 @@ export function SessionImageViewer({
       }}
     >
       <DialogContent
-        className="max-h-[92vh] max-w-[94vw] gap-3 overflow-hidden p-4"
+        className="max-h-[92vh] max-w-[94vw] grid-rows-[auto_minmax(0,1fr)] gap-3"
         aria-describedby={undefined}
       >
         {image && (
           <>
-            <DialogHeader>
-              <DialogTitle className="pr-8 text-base">
-                {copy.viewerTitle(resolveName(image))}
-              </DialogTitle>
-            </DialogHeader>
-            <div className="flex items-center justify-between gap-3">
-              <span className="truncate text-xs text-text-secondary">
-                {image.filename}
-              </span>
+            <div className="flex items-center justify-between gap-5 pr-10">
+              <DialogHeader className="min-w-0 gap-0.5">
+                <DialogTitle className="truncate pr-0">
+                  {copy.viewerTitle(resolveName(image))}
+                </DialogTitle>
+                <span className="truncate text-xs text-text-muted">
+                  {image.filename}
+                </span>
+              </DialogHeader>
               <div className="flex shrink-0 items-center gap-1">
                 <Button
                   type="button"
                   variant="ghost"
-                  size="sm"
+                  size="icon-sm"
                   onClick={() =>
                     setZoom((value) => Math.max(MIN_ZOOM, value - ZOOM_STEP))
                   }
@@ -85,13 +85,13 @@ export function SessionImageViewer({
                 >
                   <MinusIcon />
                 </Button>
-                <span className="min-w-12 text-center text-xs text-text-secondary">
+                <span className="min-w-12 text-center text-sm font-semibold text-text-primary tabular-nums">
                   {Math.round(zoom * 100)}%
                 </span>
                 <Button
                   type="button"
                   variant="ghost"
-                  size="sm"
+                  size="icon-sm"
                   onClick={() =>
                     setZoom((value) => Math.min(MAX_ZOOM, value + ZOOM_STEP))
                   }
@@ -103,7 +103,7 @@ export function SessionImageViewer({
                 <Button
                   type="button"
                   variant="ghost"
-                  size="sm"
+                  size="icon-sm"
                   onClick={() => setZoom(1)}
                   disabled={zoom === 1}
                   aria-label={copy.resetZoom}
@@ -112,10 +112,11 @@ export function SessionImageViewer({
                 </Button>
                 <Button
                   type="button"
-                  variant="ghost"
-                  size="sm"
+                  variant="outline"
+                  size="icon-sm"
                   onClick={() => void download()}
                   aria-label={copy.download}
+                  className="ml-2"
                 >
                   <DownloadIcon />
                 </Button>
@@ -125,7 +126,7 @@ export function SessionImageViewer({
               role="region"
               tabIndex={0}
               aria-label={copy.imageAlt(resolveName(image))}
-              className="min-h-0 overflow-auto rounded-md bg-bg-sunk p-3 outline-none focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-accent-ring"
+              className="min-h-0 overflow-auto bg-bg-sunk p-3 focus-visible:-outline-offset-2"
             >
               {reduceMotion && image.frameCount > 1 ? (
                 <div className="flex min-h-64 items-center justify-center px-4 text-center text-sm text-text-secondary">

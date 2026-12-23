@@ -41,6 +41,9 @@ export function SettingsOverlay({
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return
+      // An open menu takes its Esc on the document and marks it handled. It is
+      // not aria-modal, so only the event says so.
+      if (e.defaultPrevented) return
       if (document.querySelector('[aria-modal="true"]')) return
       onClose()
     }
@@ -96,11 +99,9 @@ export function SettingsOverlay({
       data-settings-overlay=""
       aria-label={strings.settings.heading}
       tabIndex={-1}
-      // overflow-y-auto: SettingsLayout is h-full and scrolls internally,
-      // but the Report and Recover views that REPLACE the settings shell
-      // (see Settings.tsx) size to content and need this ancestor scroll
-      // container.
-      className="fixed inset-x-0 bottom-0 overflow-y-auto bg-bg-base"
+      // outline-none: this only holds the focus until the first key, like a
+      // pop-up does. A gold frame around the whole page would point at nothing.
+      className="fixed inset-x-0 bottom-0 overflow-y-auto bg-bg-base outline-none"
       style={{ top: chromeInsetTop, zIndex: tokens.zIndex.overlay }}
     >
       <Settings

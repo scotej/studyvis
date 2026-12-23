@@ -1,5 +1,4 @@
-import { CheckIcon } from 'lucide-react'
-
+import { Sprite } from '@/components/Sprite'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
@@ -54,7 +53,7 @@ export function ContactImportView({
   const copy = strings.friends.addDialog.importCard
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
+      <DialogContent>
         {outcome?.kind === 'added' ? (
           <AddedPanel name={outcome.name} onClose={onCancel} />
         ) : outcome?.kind === 'error' ? (
@@ -102,37 +101,45 @@ function ConfirmPanel({
     <div className="flex flex-col gap-5">
       <DialogHeader>
         <DialogTitle>{copy.title}</DialogTitle>
-        <DialogDescription>{copy.body(outcome.name)}</DialogDescription>
       </DialogHeader>
 
-      <div className="flex items-center justify-between gap-3 rounded-lg border border-border-default bg-bg-surface px-4 py-3">
-        <span className="text-sm text-text-secondary">{copy.idLabel}</span>
-        <span className="font-mono text-sm text-text-primary">
-          {outcome.shortId}
-        </span>
+      <div className="flex items-center gap-5">
+        <div className="pixel-notch flex shrink-0 bg-bg-sunk p-4 [--step:3px]">
+          <Sprite name="identity" size="lg" />
+        </div>
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <DialogDescription className="text-base break-words text-text-primary">
+            {copy.body(outcome.name)}
+          </DialogDescription>
+          <p className="text-sm text-text-muted">
+            {copy.idLabel}{' '}
+            <span className="font-mono text-text-secondary">
+              {outcome.shortId}
+            </span>
+          </p>
+        </div>
       </div>
 
-      <div className="flex flex-col gap-2 rounded-lg border border-border-default bg-bg-surface p-4">
-        <span className="text-xs font-medium uppercase tracking-wide text-text-muted">
+      <div className="flex flex-col gap-1">
+        <h3 className="text-xs font-semibold text-accent-value">
           {copy.fingerprintLabel}
-        </span>
+        </h3>
         <p
-          className="text-center font-mono text-lg tabular-nums text-text-primary"
+          className="font-mono text-xl text-text-primary tabular-nums"
           aria-label={`${copy.fingerprintLabel}: ${outcome.fingerprint}`}
         >
           {outcome.fingerprint}
         </p>
-        <p className="text-xs text-text-secondary">
+        <p className="text-sm text-text-secondary">
           {copy.fingerprintInstruction}
         </p>
       </div>
 
       {outcome.requireAck ? (
-        <label className="flex items-start gap-3 text-sm text-text-secondary">
+        <label className="flex items-center gap-3 text-base text-text-primary">
           <Checkbox
             checked={acked}
             onCheckedChange={(v) => onAckChange(v === true)}
-            className="mt-0.5"
           />
           <span>{copy.fingerprintConfirmLabel}</span>
         </label>
@@ -154,17 +161,12 @@ function AddedPanel({ name, onClose }: { name: string; onClose: () => void }) {
   const copy = strings.friends.addDialog.importCard
   return (
     <div className="flex flex-col gap-5">
-      <DialogHeader className="sr-only">
-        <DialogTitle>{copy.addedTitle(name)}</DialogTitle>
-      </DialogHeader>
       <div
         role="status"
-        className="flex flex-col items-center gap-3 rounded-lg border border-status-focused/40 bg-status-focused/10 px-6 py-8 text-center"
+        className="flex flex-col items-center gap-1 pt-4 text-center"
       >
-        <CheckIcon className="size-6 text-status-focused" aria-hidden />
-        <p className="text-base font-medium text-text-primary">
-          {copy.addedTitle(name)}
-        </p>
+        <Sprite name="friends" size="xl" className="mb-4" />
+        <DialogTitle className="pr-0">{copy.addedTitle(name)}</DialogTitle>
         <p className="text-sm text-text-secondary">{copy.addedBody}</p>
       </div>
       <DialogFooter>
@@ -186,15 +188,15 @@ function ErrorPanel({
   const copy = strings.friends.addDialog.importCard
   return (
     <div className="flex flex-col gap-5">
-      <DialogHeader>
-        <DialogTitle>{copy.errorTitle}</DialogTitle>
-      </DialogHeader>
-      <p
-        role="alert"
-        className="rounded-md border border-status-alerted/40 bg-status-alerted/10 px-3 py-2 text-sm text-status-alerted"
-      >
-        {message}
-      </p>
+      <div className="flex items-center gap-5">
+        <Sprite name="warning" size="lg" />
+        <div className="flex min-w-0 flex-col gap-1">
+          <DialogTitle>{copy.errorTitle}</DialogTitle>
+          <p role="alert" className="text-sm text-status-alerted">
+            {message}
+          </p>
+        </div>
+      </div>
       <DialogFooter>
         <Button variant="outline" onClick={onClose}>
           {copy.closeCta}

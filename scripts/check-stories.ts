@@ -79,8 +79,6 @@ const FEATURE_BASELINE = new Set<string>([
   'src/features/onboarding/Onboarding.tsx',
   'src/features/onboarding/PermissionsStep.tsx',
   'src/features/session/SessionInviteDialog.tsx',
-  'src/features/session/SessionView.tsx',
-  'src/features/session/TopicGateModal.tsx',
   'src/features/settings/Settings.tsx',
   'src/features/settings/SettingsOverlay.tsx',
   'src/features/settings/categories/AiCategory.tsx',
