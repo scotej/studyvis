@@ -1,5 +1,21 @@
 import { clsx, type ClassValue } from 'clsx'
-import { twMerge } from 'tailwind-merge'
+import { extendTailwindMerge } from 'tailwind-merge'
+
+// The pixel UI's own utilities (src/design/pixel-ui.css). All of them draw with
+// box-shadow, so a caller's frame replaces the part's own.
+const twMerge = extendTailwindMerge<'pixel-edge'>({
+  extend: {
+    classGroups: {
+      'pixel-edge': [
+        { edge: [() => true], underbar: [() => true] },
+        'pixel-bevel',
+        'pixel-bevel-badge',
+        'pixel-focus-fill',
+        'pixel-key',
+      ],
+    },
+  },
+})
 
 // Standard shadcn classname combiner: clsx for conditional joining, then
 // tailwind-merge so a caller-supplied class beats a same-property default

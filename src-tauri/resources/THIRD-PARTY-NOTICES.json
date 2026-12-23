@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "generatedBy": "scripts/generate-third-party-notices.ts",
   "noticePath": "THIRD-PARTY-NOTICES.txt",
-  "noticeSha256": "01981596ea35a11f175a7a973fc9f3de76321166e9fbc4d264dad80734c82633",
+  "noticeSha256": "9124b0d591f34765b5ad2a62d78e8fe63b1fe5ff8e7e7e4d5b0965a76d38a2c5",
   "scope": {
     "npm": "package-lock.json v3 entries beneath node_modules whose dev flag is not true",
     "cargo": "normal dependency edges reachable from the StudyVis root under each release target; build/dev edges excluded",
@@ -16,11 +16,11 @@
   "inputs": [
     {
       "path": "package-lock.json",
-      "sha256": "9438e537719d6da8ccede2ddaca8e4ae132e1d643acbb4283c13ad610f85c36f"
+      "sha256": "2982611cc30dc4217a3b4c07bf395fae885fcee86674c87e753c8384f3a23cea"
     },
     {
       "path": "package.json",
-      "sha256": "0bc3aaba904b27c52535dc14b01747ca2b283e24b1b433ef5ffee106ce020c90"
+      "sha256": "8dbf3e160714d56d104a280a8a56008756577cb77bf21dbea7b03a96941a4519"
     },
     {
       "path": "scripts/fetch-llama-server.sh",
@@ -40,7 +40,7 @@
     },
     {
       "path": "scripts/third-party-notices-overrides.json",
-      "sha256": "e3eb82efef773817d666e707405730bfd6528d5301d681ab7af1fd76500fba67"
+      "sha256": "23beba5997545cd998dcf4d88eac74b83c5e5a8ca5664496471f5a94439e3d80"
     },
     {
       "path": "src-tauri/Cargo.lock",
@@ -13017,24 +13017,6 @@
       ]
     },
     {
-      "id": "npm:node_modules/@fontsource-variable/inter@5.3.0",
-      "ecosystem": "npm",
-      "name": "@fontsource-variable/inter",
-      "version": "5.3.0",
-      "licenseExpression": "OFL-1.1",
-      "source": "https://registry.npmjs.org/@fontsource-variable/inter/-/inter-5.3.0.tgz",
-      "repository": "git+https://github.com/fontsource/font-files.git",
-      "integrity": "sha512-OupL48va4JNofb97w6NYeF9S7W/kHNKM0Er8Dem5nqi4jeOLrVJDoE8tZEpnMJmtkvNbB1EIPPwHcdkF6b1oUA==",
-      "lockPath": "node_modules/@fontsource-variable/inter",
-      "targets": ["frontend"],
-      "licenseFiles": [
-        {
-          "path": "npm:node_modules/@fontsource-variable/inter/LICENSE",
-          "sha256": "3b0a5fca3d17942cde889069889dedbbbd075e9b599968c82a95f4d944e9b345"
-        }
-      ]
-    },
-    {
       "id": "npm:node_modules/@fontsource-variable/jetbrains-mono@5.3.0",
       "ecosystem": "npm",
       "name": "@fontsource-variable/jetbrains-mono",
@@ -13049,6 +13031,24 @@
         {
           "path": "npm:node_modules/@fontsource-variable/jetbrains-mono/LICENSE",
           "sha256": "403581b69dac5cff4079205e01c6b467e56af449ecbd7247693ddb1baafa005b"
+        }
+      ]
+    },
+    {
+      "id": "npm:node_modules/@fontsource-variable/outfit@5.3.1",
+      "ecosystem": "npm",
+      "name": "@fontsource-variable/outfit",
+      "version": "5.3.1",
+      "licenseExpression": "OFL-1.1",
+      "source": "https://registry.npmjs.org/@fontsource-variable/outfit/-/outfit-5.3.1.tgz",
+      "repository": "git+https://github.com/fontsource/font-files.git",
+      "integrity": "sha512-o4c2iq5H9aqz5Rwq+JIG+HWDWms24n1FBPsAFp8r5a02iez7e6OYfv5bjpopzeDEhm+UC2k4azdkyMyFlLNfxg==",
+      "lockPath": "node_modules/@fontsource-variable/outfit",
+      "targets": ["frontend"],
+      "licenseFiles": [
+        {
+          "path": "npm:node_modules/@fontsource-variable/outfit/LICENSE",
+          "sha256": "0e5fcef5d93bfcae273c11c00f0bb453d3b5491860e1ac8b658767b7577c938f"
         }
       ]
     },

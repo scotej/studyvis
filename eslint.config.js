@@ -18,7 +18,7 @@ const radixImportRule = {
 }
 
 // Primitives in src/components/ui/ may not import upward into application
-// layers (DESIGN-SYSTEM.md §7 rule 2). The patterns use gitignore-style
+// layers (DESIGN-SYSTEM.md §7 rule 13). The patterns use gitignore-style
 // negation because ESLint's group glob is case-insensitive and a PascalCase
 // vs kebab-case discriminator wouldn't work. We restrict the whole
 // components/ tree and re-allow components/ui/.

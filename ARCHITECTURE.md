@@ -63,8 +63,8 @@ exact artifact identity, not a minimum-version range.
 - **Tailwind CSS v4** — styling (uses CSS variables, native CSS layer support).
 - **shadcn/ui** — component primitives, Radix-based, source vendored under `src/components/ui/`.
 - **lucide-react** — icons.
-- **@fontsource-variable/inter** — bundled Inter Variable font (the variable-axis package; the `@fontsource/inter` package is static-weight only and not used here).
-- **@fontsource-variable/jetbrains-mono** — bundled JetBrains Mono Variable font (used by BIP39 display + debug log per DESIGN-SYSTEM.md §3).
+- **@fontsource-variable/outfit** — bundled Outfit Variable font, the interface typeface (DESIGN-SYSTEM.md §3).
+- **@fontsource-variable/jetbrains-mono** — bundled JetBrains Mono Variable font (recovery words, keys, links and logs per DESIGN-SYSTEM.md §3).
 
 ### P2P + crypto
 - **trystero** (default Nostr strategy, npm: `trystero`) — signaling and room rendezvous.

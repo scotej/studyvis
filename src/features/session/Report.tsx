@@ -29,7 +29,6 @@ import {
 import {
   BracesIcon,
   CheckCircle2Icon,
-  ChevronLeftIcon,
   CopyIcon,
   DownloadIcon,
   GripHorizontalIcon,
@@ -37,7 +36,19 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 
-import { ScoreGauge } from '@/components/ScoreGauge'
+import { CursorScope } from '@/components/CursorScope'
+import { moveCursor } from '@/components/cursor'
+import { DialogueBox } from '@/components/DialogueBox'
+import { Figure } from '@/components/Figure'
+import {
+  RecordCell,
+  RecordGroup,
+  RecordRow,
+  RecordTable,
+  type RecordColumn,
+} from '@/components/RecordTable'
+import { HealthBar, ScoreGauge } from '@/components/ScoreGauge'
+import { SettingsRow } from '@/components/SettingsRow'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -52,6 +63,7 @@ import {
   type SaveTextFileResult,
 } from '@/lib/fileExport'
 import { saveDiagnosticsArchive } from '@/lib/diagnostics'
+import { cn } from '@/lib/utils'
 import { strings } from '@/strings'
 import {
   AUDIT_ICONS,
@@ -72,7 +84,6 @@ import {
   groupTimelineByWho,
   sampleQualitySummary,
   parseAuditDetail,
-  type AiCoverage,
 } from './reportData'
 import {
   describeRow,
@@ -99,7 +110,7 @@ export type ReportProps = {
   sessionId: string
   // Optional route-global content rendered inside the report's main landmark,
   // after its h1. Home uses this for pending invites so a preceding sibling
-  // cannot make this min-h-full surface exceed its bounded app slot.
+  // cannot make this h-full surface exceed its bounded app slot.
   topContent?: ReactNode
   // Optional handler invoked when the user closes the report. The fresh-
   // session-end mount passes `useSessionStore.getState().reset` here so
@@ -174,7 +185,6 @@ function RejoinAction({
     <Button
       ref={buttonRef}
       variant="default"
-      size="sm"
       disabled={!available}
       onClick={() => {
         if (available && isRejoinAvailable(onRejoin, deadline)) onRejoin()
@@ -279,78 +289,55 @@ export function Report({
   })
 
   if (status.kind === 'loading' || status.kind === 'error') {
-    // §10 — loading + error sit inside the same shell as the loaded view so
+    // §10 — loading + error sit inside the same frame as the loaded view so
     // the user never sees a full-screen sink. Loading shows a Skeleton; the
-    // error renders a calm inline banner with a Retry button.
+    // error says so where the content would be, with a Retry button.
     return (
-      <main
-        className="flex min-h-full flex-col bg-bg-base text-text-primary"
-        aria-label={strings.report.ariaLabel}
+      <ReportFrame
+        title={strings.report.eyebrow}
+        topContent={topContent}
+        onClose={onClose}
+        closeLabel={closeLabel}
+        autoFocusClose={focusCloseOnMount}
+        closeButtonRef={closeButtonRef}
+        onRejoin={onRejoin}
+        rejoinDeadline={rejoinDeadline}
+        rejoinButtonRef={setRejoinButtonRef}
       >
-        <header className="border-b border-border-subtle px-4 py-4 sm:px-6">
+        {status.kind === 'loading' ? (
           <div
-            className="mx-auto flex items-center justify-between gap-4"
-            style={{ maxWidth: tokens.sizes.readingMaxWidth }}
+            aria-busy="true"
+            role="status"
+            aria-label={strings.report.loading}
+            className="flex flex-col gap-8"
           >
-            <div className="flex flex-col">
-              <h1 className="text-xs font-medium tracking-wide text-text-secondary uppercase">
-                {strings.report.eyebrow}
-              </h1>
+            <span className="sr-only">{strings.report.loading}</span>
+            <div className="flex flex-wrap items-end gap-x-8 gap-y-6">
+              <Skeleton className="h-19 w-72" />
+              <Skeleton className="h-12 w-20" />
+              <Skeleton className="h-12 w-20" />
             </div>
-            <div className="flex items-center gap-2">
-              <RejoinAction
-                onRejoin={onRejoin}
-                deadline={rejoinDeadline}
-                buttonRef={setRejoinButtonRef}
-              />
-              <Button
-                ref={closeButtonRef}
-                variant="secondary"
-                size="sm"
-                onClick={onClose}
-                autoFocus={focusCloseOnMount}
-              >
-                <ChevronLeftIcon /> {closeLabel}
-              </Button>
-            </div>
+            <Skeleton className="h-32 w-full" />
+            <Skeleton className="h-64 w-full" />
           </div>
-        </header>
-
-        {topContent}
-
-        <div
-          className="mx-auto flex w-full flex-col gap-8 px-4 py-4 sm:px-6 sm:py-6"
-          style={{ maxWidth: tokens.sizes.readingMaxWidth }}
-        >
-          {status.kind === 'loading' ? (
-            <div
-              aria-busy="true"
-              role="status"
-              aria-label={strings.report.loading}
-              className="flex flex-col gap-4"
+        ) : (
+          <div
+            role="alert"
+            className="flex min-h-12.5 items-center justify-between gap-5"
+          >
+            <span className="text-base text-status-alerted">
+              {status.message}
+            </span>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setReloadKey((k) => k + 1)}
             >
-              <span className="sr-only">{strings.report.loading}</span>
-              <Skeleton className="h-8 w-2/3" />
-              <Skeleton className="h-32 w-full" />
-              <Skeleton className="h-20 w-full" />
-            </div>
-          ) : (
-            <div
-              role="alert"
-              className="flex items-center justify-between gap-4 rounded-md border border-status-alerted/40 bg-status-alerted/10 px-4 py-3 text-sm"
-            >
-              <span className="text-status-alerted">{status.message}</span>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setReloadKey((k) => k + 1)}
-              >
-                {strings.common.actions.retry}
-              </Button>
-            </div>
-          )}
-        </div>
-      </main>
+              {strings.common.actions.retry}
+            </Button>
+          </div>
+        )}
+      </ReportFrame>
     )
   }
 
@@ -372,6 +359,103 @@ export function Report({
   )
 }
 
+// The page margin, which the cursor hangs in, and the scrollbar's space, kept on
+// the title row too so that both share their edges.
+const GUTTER = 'px-4 sm:px-8'
+const SCROLLBAR = '[scrollbar-gutter:stable_both-edges]'
+
+// The page every state of the report shares (DESIGN-SYSTEM.md §12): a title row
+// that stays put and content that scrolls under it, on one left and right edge.
+// No sidebar, because there is one thing to read and one way on. Report renders
+// it directly while loading and through ReportView once ready, so the two stay
+// separate trees and the focus hand-over above keeps working.
+function ReportFrame({
+  title,
+  caption,
+  topContent,
+  onClose,
+  closeLabel,
+  autoFocusClose,
+  closeButtonRef,
+  onRejoin,
+  rejoinDeadline,
+  rejoinButtonRef,
+  children,
+}: {
+  title: string
+  caption?: string
+  topContent?: ReactNode
+  onClose: () => void
+  closeLabel: string
+  autoFocusClose: boolean
+  closeButtonRef?: Ref<HTMLButtonElement>
+  onRejoin?: () => void
+  rejoinDeadline?: number
+  rejoinButtonRef?: Ref<HTMLButtonElement>
+  children: ReactNode
+}) {
+  return (
+    <main
+      className="flex h-full flex-col bg-bg-base text-text-secondary"
+      aria-label={strings.report.ariaLabel}
+    >
+      <div className={cn('shrink-0 overflow-hidden', GUTTER, SCROLLBAR)}>
+        <header
+          className="mx-auto flex min-h-22 w-full flex-wrap items-center justify-between gap-x-6 gap-y-3 py-4"
+          style={{ maxWidth: tokens.sizes.pageMaxWidth }}
+        >
+          <div className="flex min-w-0 flex-1 basis-64 flex-col gap-1">
+            <h1
+              title={title}
+              className="line-clamp-2 text-2xl font-bold tracking-tight break-words text-text-primary"
+            >
+              {title}
+            </h1>
+            {caption ? (
+              <p className="text-xs text-text-muted">{caption}</p>
+            ) : null}
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            <RejoinAction
+              onRejoin={onRejoin}
+              deadline={rejoinDeadline}
+              buttonRef={rejoinButtonRef}
+            />
+            <Button
+              ref={closeButtonRef}
+              // A lone button beside the title, or the quieter of two.
+              variant={onRejoin ? 'outline' : 'jagged'}
+              onClick={onClose}
+              autoFocus={autoFocusClose}
+            >
+              {closeLabel}
+            </Button>
+          </div>
+        </header>
+      </div>
+      <CursorScope>
+        <div
+          onKeyDown={(event) => {
+            if (moveCursor(event)) event.preventDefault()
+          }}
+          className={cn('min-h-0 flex-1 overflow-y-auto', SCROLLBAR)}
+        >
+          {/* Full width, like PageShell's banner: it brings its own margins. */}
+          {topContent}
+          <div className={cn('not-first:pt-4', GUTTER)}>
+            <div
+              className="mx-auto flex w-full flex-col gap-8 pt-2 pb-8"
+              style={{ maxWidth: tokens.sizes.pageMaxWidth }}
+            >
+              {children}
+            </div>
+          </div>
+        </div>
+      </CursorScope>
+    </main>
+  )
+}
+
 // Pure presentational layer — no side effects, no data fetching. Receives
 // the resolved session + audit events + name map and renders the full
 // report. Storybook renders this directly with hand-built fixtures.
@@ -390,7 +474,7 @@ export type ReportViewProps = {
   rejoinDeadline?: number
   // See ReportProps.showDiagnosticsExport.
   showDiagnosticsExport?: boolean
-  // Disables the on-mount ScoreGauge sweep so Storybook snapshots stay
+  // Disables the on-mount ScoreGauge reveal so Storybook snapshots stay
   // deterministic. Production callers pass true (or omit).
   animateScore?: boolean
   // #236 — transient state of the written-timeline pass. Defaults to idle so a
@@ -550,10 +634,6 @@ export function ReportView({
 
   const startedAt = session.started_at
   const endedAt = session.ended_at
-  const totalMinutesLabel =
-    session.total_minutes == null
-      ? strings.report.summaryUnknownDuration
-      : strings.report.summaryMinutes(session.total_minutes)
   // R1 — a null score means AI focus detection was off (or no confident
   // sample ran). Render the no-score state, never a fabricated 100/100 gauge.
   const score = session.score
@@ -568,176 +648,182 @@ export function ReportView({
   // audit-event ts; default to 0 so formatOffset clamps cleanly.
   const timelineAnchor = reportTimelineOrigin(startedAt, auditEvents)
 
+  const pointsLost = topDistractions.some((entry) => entry.totalDeduction > 0)
+
   return (
-    <main
-      className="flex min-h-full flex-col bg-bg-base text-text-primary"
-      aria-label={strings.report.ariaLabel}
+    <ReportFrame
+      title={formatTopicHeading(session.declared_topic)}
+      caption={[
+        formatHeaderRange(startedAt, endedAt),
+        formatPeople(session.peer_pubkeys, nameByEdPubkey, myEdPubkeyHex),
+      ]
+        .filter(Boolean)
+        .join(' · ')}
+      topContent={topContent}
+      onClose={onClose}
+      closeLabel={closeLabel}
+      autoFocusClose={autoFocusClose}
+      closeButtonRef={closeButtonRef}
+      onRejoin={onRejoin}
+      rejoinDeadline={rejoinDeadline}
+      rejoinButtonRef={rejoinButtonRef}
     >
-      <header className="border-b border-border-subtle px-4 py-4 sm:px-6">
-        <div
-          className="mx-auto flex items-center justify-between gap-4"
-          style={{ maxWidth: tokens.sizes.readingMaxWidth }}
-        >
-          <div className="flex flex-col">
-            <span className="text-xs font-medium tracking-wide text-text-secondary uppercase">
-              {strings.report.eyebrow}
-            </span>
-            <span className="text-sm text-text-secondary">
-              {formatHeaderRange(startedAt, endedAt)}
-            </span>
+      <div className="flex flex-col gap-4">
+        <div className={TWO_COLUMNS}>
+          <div className="flex flex-col gap-4">
+            <div className="flex flex-wrap items-end gap-x-8 gap-y-6">
+              {score == null ? (
+                <NoScore />
+              ) : (
+                <ScoreGauge
+                  score={score}
+                  size={HERO_SIZE}
+                  animate={animateScore}
+                />
+              )}
+              <Figure
+                value={
+                  session.total_minutes == null
+                    ? figures.unknown
+                    : String(session.total_minutes)
+                }
+                unit={session.total_minutes == null ? undefined : figures.min}
+                label={figures.studied}
+              />
+              <Figure value={focusedPctLabel} label={figures.focused} />
+            </div>
+            <div className="flex flex-col gap-1 text-xs text-text-muted">
+              {/* I83 — the body names the cause when the row recorded one;
+                  `noScoreBody` lives in reportSerialize.ts so the text export
+                  can never disagree with it. */}
+              {score == null ? (
+                <p className="text-sm text-text-secondary">
+                  {noScoreBody(coverage)}
+                </p>
+              ) : null}
+              {sampleQuality ? (
+                <p>
+                  {strings.report.dataQuality(
+                    sampleQuality.skipped,
+                    sampleQuality.totalChecks
+                  )}
+                </p>
+              ) : null}
+              {myEdPubkeyHex === null ? (
+                <p>{strings.report.identityUnavailable}</p>
+              ) : null}
+              <p>{strings.report.privacy}</p>
+            </div>
           </div>
-          <div className="flex flex-wrap items-center justify-end gap-2">
-            {showDiagnosticsExport ? (
-              <Button
-                variant="default"
-                size="sm"
-                onClick={() => void handleDownloadDiagnostics()}
-                disabled={exportingDiagnostics}
-                aria-busy={exportingDiagnostics}
-                aria-label={strings.diagnostics.downloadAriaLabel}
+          <section>
+            <h2 className="sr-only">{sections.topic.heading}</h2>
+            {topicTimeline.length === 0 ? (
+              <Empty message={sections.topic.empty} />
+            ) : (
+              <RecordTable
+                aria-label={sections.topic.heading}
+                columns={[
+                  { label: sections.topic.columns.topic },
+                  { label: sections.topic.columns.when, numeric: true },
+                ]}
               >
-                <DownloadIcon />
-                {exportingDiagnostics
-                  ? strings.diagnostics.preparingCta
-                  : strings.diagnostics.downloadCta}
-              </Button>
-            ) : null}
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => void handleCopyReport()}
-              aria-label={strings.report.copyAriaLabel}
-            >
-              {copied ? <CheckCircle2Icon /> : <CopyIcon />}{' '}
-              {copied ? strings.common.actions.copied : strings.report.copyCta}
-            </Button>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => void handleSaveReport()}
-              disabled={exporting}
-              aria-label={exportCopy.saveAriaLabel}
-            >
-              <DownloadIcon /> {exportCopy.saveCta}
-            </Button>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => void handleSaveAuditLog()}
-              disabled={exporting}
-              aria-label={exportCopy.auditAriaLabel}
-            >
-              <BracesIcon /> {exportCopy.auditCta}
-            </Button>
-            <RejoinAction
-              onRejoin={onRejoin}
-              deadline={rejoinDeadline}
-              buttonRef={rejoinButtonRef}
-            />
-            <Button
-              ref={closeButtonRef}
-              variant="secondary"
-              size="sm"
-              onClick={onClose}
-              autoFocus={autoFocusClose}
-            >
-              <ChevronLeftIcon /> {closeLabel}
-            </Button>
-          </div>
+                <RecordGroup>
+                  {topicTimeline.map((entry, i) => (
+                    <RecordRow
+                      key={`${entry.ts}-${entry.topic}-${i}`}
+                      name={entry.topic}
+                    >
+                      <RecordCell numeric>{entry.label}</RecordCell>
+                    </RecordRow>
+                  ))}
+                </RecordGroup>
+              </RecordTable>
+            )}
+          </section>
         </div>
-      </header>
-
-      <div
-        className="mx-auto flex w-full flex-col gap-8 px-4 py-4 sm:px-6 sm:py-6"
-        style={{ maxWidth: tokens.sizes.readingMaxWidth }}
-      >
-        <section className="flex flex-col items-center gap-6 sm:flex-row sm:items-stretch sm:justify-between">
-          <div className="flex flex-1 flex-col items-center gap-3 text-center sm:items-start sm:text-left">
-            <h1 className="text-xl font-semibold tracking-tight">
-              {formatTopicHeading(session.declared_topic)}
-            </h1>
-            <p className="text-sm text-text-secondary">
-              {strings.report.summaryPrefix}
-              <span className="font-medium text-text-primary">
-                {totalMinutesLabel}
-              </span>
-              {strings.report.summaryMiddle}
-              <span className="font-medium text-text-primary">
-                {focusedPctLabel}
-              </span>
-            </p>
-            {sampleQuality ? (
-              <p className="text-xs text-text-muted">
-                {strings.report.dataQuality(
-                  sampleQuality.skipped,
-                  sampleQuality.totalChecks
-                )}
-              </p>
-            ) : null}
-            <p className="text-xs text-text-muted">{strings.report.privacy}</p>
-            {myEdPubkeyHex === null ? (
-              <p className="text-xs text-text-muted">
-                {strings.report.identityUnavailable}
-              </p>
-            ) : null}
-          </div>
-          {score == null ? (
-            <NoScore coverage={coverage} />
-          ) : (
-            <ScoreGauge score={score} animate={animateScore} />
-          )}
-        </section>
-
-        {topContent}
-
-        <Section heading={strings.report.sections.topic.heading}>
-          {topicTimeline.length === 0 ? (
-            <Empty message={strings.report.sections.topic.empty} />
-          ) : (
-            <ol className="m-0 flex list-none flex-col gap-1 p-0">
-              {topicTimeline.map((entry, i) => (
-                <li
-                  key={`${entry.ts}-${entry.topic}-${i}`}
-                  className="flex items-center justify-between gap-3 rounded-md border border-border-subtle bg-bg-surface px-3 py-2 text-sm"
+        <SettingsRow
+          label={strings.report.keepCopy}
+          // On a narrow companion window the buttons wrap under the name.
+          className="flex-wrap [&>[data-slot=settings-row-control]]:shrink"
+          control={
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => void handleCopyReport()}
+                aria-label={strings.report.copyAriaLabel}
+              >
+                {copied ? <CheckCircle2Icon /> : <CopyIcon />}{' '}
+                {copied
+                  ? strings.common.actions.copied
+                  : strings.report.copyCta}
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => void handleSaveReport()}
+                disabled={exporting}
+                aria-label={exportCopy.saveAriaLabel}
+              >
+                <DownloadIcon /> {exportCopy.saveCta}
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => void handleSaveAuditLog()}
+                disabled={exporting}
+                aria-label={exportCopy.auditAriaLabel}
+              >
+                <BracesIcon /> {exportCopy.auditCta}
+              </Button>
+              {showDiagnosticsExport ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void handleDownloadDiagnostics()}
+                  disabled={exportingDiagnostics}
+                  aria-busy={exportingDiagnostics}
+                  aria-label={strings.diagnostics.downloadAriaLabel}
                 >
-                  <span className="text-text-primary">{entry.topic}</span>
-                  <span className="text-xs text-text-muted">{entry.label}</span>
-                </li>
-              ))}
-            </ol>
-          )}
-        </Section>
+                  <DownloadIcon />
+                  {exportingDiagnostics
+                    ? strings.diagnostics.preparingCta
+                    : strings.diagnostics.downloadCta}
+                </Button>
+              ) : null}
+            </div>
+          }
+        />
+      </div>
 
-        <Section
-          heading={strings.report.sections.written.heading}
-          help={strings.report.sections.written.help}
-        >
-          <WrittenTimeline
-            emptyMessage={writtenAccountEmptyMessage(session, writtenStatus)}
-            timeline={data.timeline ?? null}
-            status={writtenStatus}
-            onRewrite={onRewriteTimeline}
+      <Section heading={sections.written.heading}>
+        <WrittenTimeline
+          emptyMessage={writtenAccountEmptyMessage(session, writtenStatus)}
+          timeline={data.timeline ?? null}
+          status={writtenStatus}
+          onRewrite={onRewriteTimeline}
+        />
+      </Section>
+
+      <Section
+        heading={sections.timeline.heading}
+        headingId={timelineHeadingId}
+      >
+        {groupedTimeline.length === 0 ? (
+          <Empty message={sections.timeline.empty} />
+        ) : (
+          <ResizableTimeline
+            groups={groupedTimeline}
+            headingId={timelineHeadingId}
+            nameByEdPubkey={nameByEdPubkey}
+            myEdPubkeyHex={myEdPubkeyHex}
+            anchorTs={timelineAnchor}
           />
-        </Section>
+        )}
+      </Section>
 
-        <Section
-          heading={strings.report.sections.timeline.heading}
-          headingId={timelineHeadingId}
-        >
-          {groupedTimeline.length === 0 ? (
-            <Empty message={strings.report.sections.timeline.empty} />
-          ) : (
-            <ResizableTimeline
-              groups={groupedTimeline}
-              headingId={timelineHeadingId}
-              nameByEdPubkey={nameByEdPubkey}
-              myEdPubkeyHex={myEdPubkeyHex}
-              anchorTs={timelineAnchor}
-            />
-          )}
-        </Section>
-
-        <Section heading={strings.report.sections.distractions.heading}>
+      <div className={TWO_COLUMNS}>
+        <Section heading={sections.distractions.heading}>
           {topDistractions.length === 0 ? (
             <Empty
               message={
@@ -747,81 +833,104 @@ export function ReportView({
               }
             />
           ) : (
-            <ul className="m-0 flex list-none flex-col gap-2 p-0">
-              {topDistractions.map((entry, i) => (
-                <li
-                  key={`${entry.reasoning}-${i}`}
-                  className="flex items-start justify-between gap-3 rounded-md border border-border-subtle bg-bg-surface px-3 py-2 text-sm"
-                >
-                  <span className="text-text-primary">{entry.reasoning}</span>
-                  <span className="text-xs font-medium text-text-muted whitespace-nowrap">
-                    {entry.count}×
-                    {entry.totalDeduction > 0 ? (
-                      <> · −{entry.totalDeduction}</>
+            <RecordTable
+              aria-label={sections.distractions.heading}
+              columns={[
+                { label: sections.distractions.columns.what },
+                { label: sections.distractions.columns.times, numeric: true },
+                ...(pointsLost
+                  ? [
+                      {
+                        label: sections.distractions.columns.points,
+                        numeric: true,
+                      },
+                    ]
+                  : []),
+              ]}
+            >
+              <RecordGroup>
+                {topDistractions.map((entry, i) => (
+                  <RecordRow
+                    key={`${entry.reasoning}-${i}`}
+                    name={entry.reasoning}
+                  >
+                    <RecordCell numeric>{entry.count}</RecordCell>
+                    {pointsLost ? (
+                      <RecordCell numeric>{entry.totalDeduction}</RecordCell>
                     ) : null}
-                  </span>
-                </li>
-              ))}
-            </ul>
+                  </RecordRow>
+                ))}
+              </RecordGroup>
+            </RecordTable>
           )}
         </Section>
 
-        <Section heading={strings.report.sections.breaks.heading}>
+        <Section heading={sections.breaks.heading}>
           {breaksSummary.length === 0 ? (
-            <Empty message={strings.report.sections.breaks.empty} />
+            <Empty message={sections.breaks.empty} />
           ) : (
-            <ul className="m-0 flex list-none flex-col gap-2 p-0">
-              {breaksSummary.map((entry, i) => (
-                <li
-                  key={`${entry.who}-${i}`}
-                  className="flex items-start justify-between gap-3 rounded-md border border-border-subtle bg-bg-surface px-3 py-2 text-sm"
-                >
-                  <span className="text-text-primary">
-                    {labelFor(entry.who, nameByEdPubkey, myEdPubkeyHex)}
-                  </span>
-                  <span className="text-xs font-medium whitespace-nowrap text-text-muted">
-                    {strings.report.sections.breaks.count(entry.count)} ·{' '}
-                    {formatBreakDuration(entry.totalSec)}
-                  </span>
-                </li>
-              ))}
-            </ul>
+            <RecordTable
+              aria-label={sections.breaks.heading}
+              columns={[
+                { label: sections.breaks.columns.who },
+                { label: sections.breaks.columns.count, numeric: true },
+                { label: sections.breaks.columns.total, numeric: true },
+              ]}
+            >
+              <RecordGroup>
+                {breaksSummary.map((entry, i) => (
+                  <RecordRow
+                    key={`${entry.who}-${i}`}
+                    name={labelFor(entry.who, nameByEdPubkey, myEdPubkeyHex)}
+                  >
+                    <RecordCell numeric>{entry.count}</RecordCell>
+                    <RecordCell numeric>
+                      {formatBreakDuration(entry.totalSec)}
+                    </RecordCell>
+                  </RecordRow>
+                ))}
+              </RecordGroup>
+            </RecordTable>
           )}
         </Section>
       </div>
-    </main>
+    </ReportFrame>
   )
 }
+
+const { sections, figures } = strings.report
+
+// The hero and the two short tables at the end share these columns.
+const TWO_COLUMNS = 'grid gap-x-12 gap-y-8 lg:grid-cols-[3fr_2fr]'
+
+// The score is what people look for first, so it gets more room than the
+// gauge's own default.
+const HERO_SIZE = tokens.sizes.scoreGaugeSize * 1.5
 
 function Section({
   heading,
   headingId,
-  help,
   children,
 }: {
   heading: string
   headingId?: string
-  help?: string
-  children: React.ReactNode
+  children: ReactNode
 }) {
   return (
     <section className="flex flex-col gap-3">
-      <h2
-        id={headingId}
-        className="text-sm font-medium tracking-wide text-text-secondary uppercase"
-      >
+      <h2 id={headingId} className="text-lg font-bold text-text-primary">
         {heading}
       </h2>
-      {help ? <p className="-mt-1 text-xs text-text-muted">{help}</p> : null}
       {children}
     </section>
   )
 }
 
-// #236 — the written account of the session. Four renderings, and which one
-// shows is the whole point of the section: a write-up in progress, a write-up
-// that exists (labelled when the model did not produce all of it), a reason it
-// cannot be written right now, or a failure the user can retry.
+// #236 — the written account of the session, told by the AI in the page's one
+// dialogue box. Four renderings, and which one shows is the whole point of the
+// section: a write-up in progress, a write-up that exists (labelled when the
+// model did not produce all of it), a reason it cannot be written right now, or
+// a failure the user can retry.
 function WrittenTimeline({
   emptyMessage,
   timeline,
@@ -842,81 +951,98 @@ function WrittenTimeline({
     // The waiting copy stays for assistive tech, which gets nothing from a
     // shape.
     return (
-      <div
-        role="status"
-        aria-busy="true"
-        aria-label={copy.loading}
-        className="flex flex-col gap-2"
-      >
-        <span className="sr-only">{copy.loading}</span>
-        <Skeleton className="h-10 w-full" />
-        <Skeleton className="h-10 w-full" />
-      </div>
+      <DialogueBox sprite="ai">
+        <div
+          role="status"
+          aria-busy="true"
+          aria-label={copy.loading}
+          className="flex flex-col gap-2.5"
+        >
+          <span className="sr-only">{copy.loading}</span>
+          <Skeleton className="h-4 w-3/4 bg-bg-selection" />
+          <Skeleton className="h-4 w-1/2 bg-bg-selection" />
+          <p className="text-xs text-text-muted">{copy.help}</p>
+        </div>
+      </DialogueBox>
     )
   }
 
   if (entries.length === 0) {
     if (status.kind === 'failed') {
       return (
-        <div
-          role="alert"
-          className="flex items-center justify-between gap-4 rounded-md border border-status-alerted/40 bg-status-alerted/10 px-3 py-3 text-sm"
+        <DialogueBox
+          sprite="ai"
+          action={
+            onRewrite ? (
+              <Button variant="outline" size="sm" onClick={onRewrite}>
+                {strings.common.actions.retry}
+              </Button>
+            ) : null
+          }
         >
-          <span className="text-status-alerted">{status.message}</span>
-          {onRewrite ? (
-            <Button variant="ghost" size="sm" onClick={onRewrite}>
-              {strings.common.actions.retry}
-            </Button>
-          ) : null}
-        </div>
+          <p role="alert" className="text-base text-status-alerted">
+            {status.message}
+          </p>
+        </DialogueBox>
       )
     }
-    return <Empty message={emptyMessage} />
+    return (
+      <DialogueBox sprite="ai">
+        <p className="text-base text-text-primary">{emptyMessage}</p>
+      </DialogueBox>
+    )
   }
 
   const sourceNote = writtenSourceNote(timeline)
   const coverageNote = writtenCoverageNote(timeline)
   return (
-    <div className="flex flex-col gap-2">
-      {coverageNote ? (
-        <p className="text-xs text-text-muted">{coverageNote}</p>
-      ) : null}
-      {sourceNote ? (
-        <p className="text-xs text-text-muted">{sourceNote}</p>
-      ) : null}
-      <ol className="m-0 flex list-none flex-col gap-2 p-0">
-        {entries.map((entry, i) => (
-          <li
-            key={`${entry.start_min}-${entry.end_min}-${i}`}
-            className="flex items-start gap-3 rounded-md border border-border-subtle bg-bg-surface px-3 py-2 text-sm"
-          >
-            <span className="w-20 shrink-0 text-xs font-medium text-text-muted tabular-nums">
-              {/* aria-label is prohibited on a role-less span and is simply
-                  dropped by assistive tech, so spell the range out instead. */}
-              <span className="sr-only">
-                {copy.rangeAriaLabel(entry.start_min, entry.end_min)}
+    <DialogueBox sprite="ai" className="items-start py-2.5">
+      <div className="flex flex-col gap-4">
+        {coverageNote || sourceNote ? (
+          <div className="flex flex-col gap-1 text-sm text-text-secondary">
+            {coverageNote ? <p>{coverageNote}</p> : null}
+            {sourceNote ? <p>{sourceNote}</p> : null}
+          </div>
+        ) : null}
+        <ol className="m-0 flex list-none flex-col gap-2.5 p-0">
+          {entries.map((entry, i) => (
+            <li
+              key={`${entry.start_min}-${entry.end_min}-${i}`}
+              className="flex items-baseline gap-4"
+            >
+              <span className="w-20 shrink-0 text-xs text-text-muted tabular-nums">
+                {/* aria-label is prohibited on a role-less span and is simply
+                    dropped by assistive tech, so spell the range out instead. */}
+                <span className="sr-only">
+                  {copy.rangeAriaLabel(entry.start_min, entry.end_min)}
+                </span>
+                <span aria-hidden="true">
+                  {formatWrittenRange(entry.start_min, entry.end_min)}
+                </span>
               </span>
-              <span aria-hidden="true">
-                {formatWrittenRange(entry.start_min, entry.end_min)}
+              <span className="min-w-0 text-base text-text-primary">
+                {entry.summary}
               </span>
-            </span>
-            <span className="text-text-primary">{entry.summary}</span>
-          </li>
-        ))}
-      </ol>
-      {status.kind === 'failed' ? (
-        <p role="alert" className="text-xs text-status-alerted">
-          {status.message}
-        </p>
-      ) : null}
-      {sourceNote && onRewrite ? (
-        <div>
-          <Button variant="ghost" size="sm" onClick={onRewrite}>
-            <RotateCcwIcon /> {copy.rewriteCta}
-          </Button>
+            </li>
+          ))}
+        </ol>
+        {status.kind === 'failed' ? (
+          <p role="alert" className="text-sm text-status-alerted">
+            {status.message}
+          </p>
+        ) : null}
+        <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-3">
+          <p className="min-w-0 flex-1 basis-64 text-xs text-text-muted">
+            {copy.help}
+          </p>
+          {sourceNote && onRewrite ? (
+            <Button variant="outline" size="sm" onClick={onRewrite}>
+              <RotateCcwIcon /> {copy.rewriteCta}
+            </Button>
+          ) : null}
         </div>
-      ) : null}
-    </div>
+      </div>
+    </DialogueBox>
   )
 }
 
@@ -945,15 +1071,35 @@ function ResizableTimeline({
   const timelineId = useId()
   const [height, setHeight] = useState(tokens.sizes.reportTimelineDefaultHeight)
   const stopResizeRef = useRef<(() => void) | null>(null)
+  // A list that fits the smallest height has nothing to resize.
+  const [resizable, setResizable] = useState(true)
 
   useEffect(() => () => stopResizeRef.current?.(), [])
+
+  useEffect(() => {
+    const table = document.getElementById(timelineId)?.querySelector('table')
+    if (!table) return
+    const observer = new ResizeObserver(() =>
+      setResizable(table.offsetHeight > tokens.sizes.reportTimelineMinHeight)
+    )
+    observer.observe(table)
+    return () => observer.disconnect()
+  }, [timelineId])
+
+  // The area stops at its last row, so it can be shorter than the height that
+  // was chosen. Resizing starts from what is on the screen.
+  const shownHeight = () =>
+    Math.min(
+      height,
+      document.getElementById(timelineId)?.offsetHeight ?? height
+    )
 
   const beginResize = (event: React.PointerEvent<HTMLDivElement>) => {
     if (event.button !== 0) return
     event.preventDefault()
     stopResizeRef.current?.()
     const startY = event.clientY
-    const startHeight = height
+    const startHeight = shownHeight()
     const onMove = (moveEvent: PointerEvent) => {
       setHeight(clampTimelineHeight(startHeight + moveEvent.clientY - startY))
     }
@@ -969,6 +1115,17 @@ function ResizableTimeline({
     stopResizeRef.current = stop
   }
 
+  const hasDeductions = groups.some(({ events }) =>
+    events.some((row) => deductionFor(row) !== null)
+  )
+  const columns: RecordColumn[] = [
+    { label: sections.timeline.columns.when },
+    { label: sections.timeline.columns.what },
+    ...(hasDeductions
+      ? [{ label: sections.timeline.columns.score, numeric: true }]
+      : []),
+  ]
+
   return (
     <div className="relative">
       <ScrollArea
@@ -977,169 +1134,201 @@ function ResizableTimeline({
         scrollHideDelay={tokens.motion.duration.slow}
         role="region"
         aria-labelledby={headingId}
-        className="overflow-hidden rounded-lg border border-border-subtle bg-bg-surface"
-        viewportClassName="bg-bg-base p-1 pr-3"
-        scrollbarClassName="w-2 bg-bg-surface/80 [&_[data-slot=scroll-area-thumb]]:bg-border-strong"
-        style={{ height }}
+        // The area reaches into the page margins and pads itself back, so the
+        // cursor and the scrollbar have somewhere to be. It is only as tall as
+        // its rows until they pass the height the person chose.
+        className="-mx-4 flex flex-col overflow-hidden sm:-mx-8"
+        viewportClassName="h-auto min-h-0 flex-1 px-4 sm:px-8"
+        style={{ maxHeight: height }}
       >
-        <div className="flex flex-col gap-4">
+        <RecordTable aria-labelledby={headingId} columns={columns} stickyHead>
           {groups.map(({ who, events }) => (
-            <article
+            <RecordGroup
               key={who}
-              className="rounded-lg border border-border-subtle bg-bg-surface"
+              title={labelFor(who, nameByEdPubkey, myEdPubkeyHex)}
+              columnCount={columns.length}
             >
-              <header className="border-b border-border-subtle px-4 py-2 text-sm font-medium text-text-primary">
-                {labelFor(who, nameByEdPubkey, myEdPubkeyHex)}
-              </header>
-              <ul className="m-0 list-none p-0">
-                {events.map((row) => (
-                  <TimelineRow key={row.sig} row={row} anchorTs={anchorTs} />
-                ))}
-              </ul>
-            </article>
+              {events.map((row) => (
+                <TimelineRow
+                  key={row.sig}
+                  row={row}
+                  anchorTs={anchorTs}
+                  showDeduction={hasDeductions}
+                />
+              ))}
+            </RecordGroup>
           ))}
-        </div>
+        </RecordTable>
       </ScrollArea>
-      <div
-        role="separator"
-        aria-orientation="horizontal"
-        aria-controls={timelineId}
-        aria-label={strings.report.timelineResizeAriaLabel}
-        aria-valuemin={tokens.sizes.reportTimelineMinHeight}
-        aria-valuemax={tokens.sizes.reportTimelineMaxHeight}
-        aria-valuenow={height}
-        tabIndex={0}
-        onPointerDown={beginResize}
-        onKeyDown={(event) => {
-          if (
-            event.key !== 'ArrowUp' &&
-            event.key !== 'ArrowDown' &&
-            event.key !== 'Home' &&
-            event.key !== 'End'
-          ) {
-            return
-          }
-          event.preventDefault()
-          if (event.key === 'Home') {
-            setHeight(tokens.sizes.reportTimelineMinHeight)
-            return
-          }
-          if (event.key === 'End') {
-            setHeight(tokens.sizes.reportTimelineMaxHeight)
-            return
-          }
-          setHeight((current) =>
-            clampTimelineHeight(
-              current +
-                (event.key === 'ArrowDown' ? tokens.space[5] : -tokens.space[5])
-            )
-          )
-        }}
-        className="absolute -bottom-2 left-0 z-10 flex h-4 w-full touch-none cursor-row-resize items-center justify-center rounded outline-none focus-visible:ring-3 focus-visible:ring-accent-ring"
-      >
-        <GripHorizontalIcon className="size-4 rounded bg-bg-base text-text-muted" />
-      </div>
+      {resizable ? (
+        <div
+          role="separator"
+          aria-orientation="horizontal"
+          aria-controls={timelineId}
+          aria-label={strings.report.timelineResizeAriaLabel}
+          aria-valuemin={tokens.sizes.reportTimelineMinHeight}
+          aria-valuemax={tokens.sizes.reportTimelineMaxHeight}
+          aria-valuenow={height}
+          tabIndex={0}
+          onPointerDown={beginResize}
+          onKeyDown={(event) => {
+            if (
+              event.key !== 'ArrowUp' &&
+              event.key !== 'ArrowDown' &&
+              event.key !== 'Home' &&
+              event.key !== 'End'
+            ) {
+              return
+            }
+            event.preventDefault()
+            if (event.key === 'Home') {
+              setHeight(tokens.sizes.reportTimelineMinHeight)
+              return
+            }
+            if (event.key === 'End') {
+              setHeight(tokens.sizes.reportTimelineMaxHeight)
+              return
+            }
+            const step =
+              event.key === 'ArrowDown' ? tokens.space[5] : -tokens.space[5]
+            setHeight(clampTimelineHeight(shownHeight() + step))
+          }}
+          className="group/grip relative flex h-6 w-full touch-none cursor-row-resize items-center justify-center"
+        >
+          <span className="absolute inset-x-0 h-0.5 bg-border-default group-hover/grip:bg-border-strong" />
+          <span className="relative bg-bg-base px-2 text-text-muted group-hover/grip:text-text-primary">
+            <GripHorizontalIcon className="size-4" />
+          </span>
+        </div>
+      ) : null}
     </div>
   )
 }
 
 function Empty({ message }: { message: string }) {
-  return (
-    <p className="rounded-md border border-dashed border-border-subtle bg-bg-surface px-3 py-3 text-sm text-text-secondary">
-      {message}
-    </p>
-  )
+  return <p className="text-sm text-text-muted">{message}</p>
 }
 
 // R1 — calm in-place substitute for the ScoreGauge when a session has no
-// recorded focus score (AI off / no confident samples). DESIGN-SYSTEM §10
-// empty-state pattern: muted, no spinner, occupies the gauge's footprint so
-// the hero layout doesn't reflow.
+// recorded focus score (AI off / no confident samples). It keeps the gauge's
+// footprint and its empty bar, so the hero layout doesn't reflow.
 //
-// I83 — the body names the cause when the row recorded one; `noScoreBody` lives
-// in reportSerialize.ts so the exported copy is shared with the text export and
-// this file keeps only component exports (react-refresh).
-function NoScore({ coverage }: { coverage: AiCoverage }) {
+// The reason sits under the hero with the other notes. Only the picture has
+// role="img", which would hide the reason from assistive tech.
+function NoScore() {
   return (
     <div
       role="img"
       aria-label={strings.report.noScore.heading}
-      className="flex flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-border-subtle bg-bg-surface px-6 py-8 text-center"
-      style={{
-        width: tokens.sizes.scoreGaugeSize,
-        height: tokens.sizes.scoreGaugeSize,
-      }}
+      className="flex flex-col gap-3"
       data-testid="report-no-score"
     >
-      <span className="text-sm font-medium text-text-secondary">
-        {strings.report.noScore.heading}
-      </span>
-      <span className="text-xs text-text-muted">{noScoreBody(coverage)}</span>
+      <div aria-hidden="true" className="flex items-center gap-2.5">
+        <span className="text-3xl leading-none font-bold text-text-muted">
+          —
+        </span>
+        <span className="text-sm font-medium text-text-primary">
+          {strings.report.noScore.heading}
+        </span>
+      </div>
+      <HealthBar score={null} size={HERO_SIZE} />
     </div>
   )
+}
+
+function deductionFor(row: AuditEventRecord): number | null {
+  if (row.kind !== 'ai_alert') return null
+  const { severity } = parseAuditDetail(row.detail)
+  return typeof severity === 'string' && severity in SEVERITY_DEDUCTIONS
+    ? SEVERITY_DEDUCTIONS[severity as Severity]
+    : null
 }
 
 function TimelineRow({
   row,
   anchorTs,
+  showDeduction,
 }: {
   row: AuditEventRecord
   anchorTs: number
+  showDeduction: boolean
 }) {
   const kind = isAuditEventKind(row.kind) ? row.kind : null
   const Icon = kind ? AUDIT_ICONS[kind] : CheckCircle2Icon
   const tone: AuditIconTone = kind ? AUDIT_ICON_TONE[kind] : 'default'
   const detail = parseAuditDetail(row.detail)
   const reasoning = typeof detail.reasoning === 'string' ? detail.reasoning : ''
-  const severity =
-    typeof detail.severity === 'string' ? (detail.severity as Severity) : null
-  const deduction =
-    kind === 'ai_alert' && severity && severity in SEVERITY_DEDUCTIONS
-      ? SEVERITY_DEDUCTIONS[severity]
-      : null
-  const description = describeRow(row, detail)
+  const deduction = deductionFor(row)
   return (
-    <li
-      className="flex items-start gap-3 border-b border-border-subtle px-4 py-2 text-sm last:border-b-0"
+    <RecordRow
       data-testid="report-timeline-row"
-    >
-      <span
-        aria-hidden="true"
-        className={`mt-0.5 inline-flex size-6 items-center justify-center rounded-full ${toneClassName(tone)}`}
-      >
-        <Icon className="size-3.5" />
-      </span>
-      <div className="flex min-w-0 flex-1 flex-col leading-snug">
-        <span className="text-text-primary">{description}</span>
-        {reasoning ? (
-          <span className="text-xs text-text-secondary">{reasoning}</span>
-        ) : null}
-      </div>
-      <span className="flex shrink-0 items-baseline gap-2 text-xs tabular-nums text-text-muted">
-        {deduction != null ? (
-          <span className="text-status-alerted">−{deduction}</span>
-        ) : null}
-        <time dateTime={new Date(row.ts).toISOString()}>
+      name={
+        <time
+          dateTime={new Date(row.ts).toISOString()}
+          className="font-normal text-text-muted tabular-nums"
+        >
           {formatOffset(row.ts, anchorTs)}
         </time>
-      </span>
-    </li>
+      }
+    >
+      <RecordCell className="w-full">
+        <span className="flex items-start gap-3">
+          <Icon
+            aria-hidden="true"
+            className={cn('mt-0.5 size-4 shrink-0', toneClassName(tone))}
+          />
+          <span className="flex min-w-0 flex-col wrap-anywhere">
+            <span>{describeRow(row, detail)}</span>
+            {reasoning ? (
+              <span className="text-xs text-text-muted">{reasoning}</span>
+            ) : null}
+          </span>
+        </span>
+      </RecordCell>
+      {showDeduction ? (
+        <RecordCell numeric>
+          {deduction !== null ? (
+            <span className="text-status-alerted">−{deduction}</span>
+          ) : null}
+        </RecordCell>
+      ) : null}
+    </RecordRow>
   )
 }
 
+// A status picture takes its status color; the rest take the text color.
 function toneClassName(tone: AuditIconTone): string {
   switch (tone) {
     case 'warning':
-      return 'bg-status-warning/15 text-status-warning'
+      return 'text-status-warning'
     case 'alerted':
-      return 'bg-status-alerted/15 text-status-alerted'
+      return 'text-status-alerted'
     case 'focused':
-      return 'bg-status-focused/15 text-status-focused'
-    case 'accent':
-      return 'bg-accent-default/15 text-accent-default'
+      return 'text-status-focused'
     default:
-      return 'bg-bg-raised text-text-secondary'
+      return 'text-text-muted'
   }
+}
+
+// Everyone else who was there. The column is a JSON array, and one that can't
+// be read is not evidence that nobody was.
+function formatPeople(
+  peerPubkeys: string | null,
+  nameByEdPubkey: Record<string, string>,
+  myEdPubkeyHex: string | null
+): string | null {
+  let peers: unknown
+  try {
+    peers = JSON.parse(peerPubkeys ?? '[]')
+  } catch {
+    return null
+  }
+  if (!Array.isArray(peers)) return null
+  const names = peers
+    .filter((peer): peer is string => typeof peer === 'string')
+    .filter((peer) => peer !== myEdPubkeyHex)
+    .map((peer) => labelFor(peer, nameByEdPubkey, myEdPubkeyHex))
+  return names.length > 0 ? strings.report.withPeople(names.join(', ')) : null
 }
 
 function formatHeaderRange(

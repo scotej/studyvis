@@ -325,6 +325,6 @@ Microsoft runtime DLLs; future complete releases retain that packaging fix.
 
 - `PLAN.md` (this file) — vision, scope, principles, footprint disclosure.
 - `ARCHITECTURE.md` — system design, identity, discovery, AI pipeline, file layout, state machines.
-- `DESIGN-SYSTEM.md` — Calm Dark direction, tokens, stack, components, wireframes, six consistency rules.
+- `DESIGN-SYSTEM.md` — pixel UI direction, tokens, stack, components, wireframes, consistency rules.
 - `CHANGELOG.md` — release history by version era; `ISSUES.md` — the audit ledger, plus an Archive section indexing the retired improvement backlog.
 - `README.md` / `INSTALL.md` — user-facing entry point and install walkthrough; `.github/SECURITY.md` — how to report a vulnerability.

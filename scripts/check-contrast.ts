@@ -125,631 +125,167 @@ function compositeBg(stack: ColorRef[], theme: ThemeName): Rgb {
   return bg
 }
 
-// The pairing inventory. Built from the audit of src/components/, src/features/
-// and src/routes/StyleGuide.tsx. New components add their pairings here when
-// they introduce a foreground/background combination not already covered.
+// The pairing inventory. Token names say what a color is for, not where it is
+// used, so any text color may land on any surface. The gate therefore checks the
+// whole matrix in both themes instead of a list of the places that exist today.
+const SURFACES = [
+  'base',
+  'side',
+  'surface',
+  'raised',
+  'sunk',
+  'selection',
+  'band',
+  'head',
+] as const
+
+const TEXT_COLORS = [
+  ['text', 'primary'],
+  ['text', 'secondary'],
+  ['text', 'muted'],
+  ['text', 'off'],
+  ['accent', 'value'],
+  ['status', 'focused'],
+  ['status', 'online'],
+  ['status', 'warning'],
+  ['status', 'alerted'],
+] as const
+
+// Lines and shapes that carry meaning by themselves: the frame of an unchecked
+// control, the cursor, a status dot. WCAG 2.2 SC 1.4.11 asks 3:1 of them.
+const SHAPE_COLORS = [
+  ['accent', 'default'],
+  ['accent', 'reward'],
+  ['border', 'strong'],
+  ['status', 'offline'],
+] as const
+
+// Frames that only group things. A field is also filled, a button has a label
+// and a selected tile a color of its own, so these are reported, not enforced.
+const QUIET_LINES = [
+  ['border', 'default'],
+  ['border', 'subtle'],
+  ['border', 'selection'],
+  ['border', 'key'],
+] as const
+
+function on(
+  fg: readonly [string, string],
+  bg: readonly [string, string],
+  where: string,
+  kind: Pairing['kind'],
+  severity?: Pairing['severity']
+): Pairing {
+  return {
+    id: `${fg.join('-')} on ${bg.join('-')}`,
+    where,
+    fg: tok(fg),
+    bg: [tok(bg)],
+    kind,
+    severity,
+  }
+}
+
 const PAIRINGS: Pairing[] = [
-  // ── core text on canvases ────────────────────────────────────────────
-  {
-    id: 'text-primary on bg-base',
-    where: 'body text, app canvas',
-    fg: tok(['text', 'primary']),
-    bg: [tok(['bg', 'base'])],
-    kind: 'text-normal',
-  },
-  {
-    id: 'text-primary on bg-surface',
-    where: 'cards, side panels, list rows',
-    fg: tok(['text', 'primary']),
-    bg: [tok(['bg', 'surface'])],
-    kind: 'text-normal',
-  },
-  {
-    id: 'text-primary on bg-raised',
-    where: 'hovered surfaces, popovers, dialogs',
-    fg: tok(['text', 'primary']),
-    bg: [tok(['bg', 'raised'])],
-    kind: 'text-normal',
-  },
-  {
-    id: 'text-primary on bg-sunk',
-    where: 'avatar fallback initials, code blocks',
-    fg: tok(['text', 'primary']),
-    bg: [tok(['bg', 'sunk'])],
-    kind: 'text-normal',
-  },
-  {
-    id: 'text-secondary on bg-base',
-    where: 'captions, helper text',
-    fg: tok(['text', 'secondary']),
-    bg: [tok(['bg', 'base'])],
-    kind: 'text-normal',
-  },
-  {
-    id: 'text-secondary on bg-surface',
-    where: 'card description, settings row helper',
-    fg: tok(['text', 'secondary']),
-    bg: [tok(['bg', 'surface'])],
-    kind: 'text-normal',
-  },
-  {
-    id: 'text-secondary on bg-raised',
-    where: 'popover/dropdown secondary text',
-    fg: tok(['text', 'secondary']),
-    bg: [tok(['bg', 'raised'])],
-    kind: 'text-normal',
-  },
-  {
-    id: 'text-secondary on bg-sunk',
-    where: 'avatar fallback, kbd label',
-    fg: tok(['text', 'secondary']),
-    bg: [tok(['bg', 'sunk'])],
-    kind: 'text-normal',
-  },
-  {
-    id: 'text-muted on bg-base',
-    where: 'placeholder, timestamps',
-    fg: tok(['text', 'muted']),
-    bg: [tok(['bg', 'base'])],
-    kind: 'text-normal',
-  },
-  {
-    id: 'text-muted on bg-surface',
-    where: 'audit row "ago" timestamp',
-    fg: tok(['text', 'muted']),
-    bg: [tok(['bg', 'surface'])],
-    kind: 'text-normal',
-  },
-  {
-    id: 'text-muted on bg-raised',
-    where: 'kbd "press a combo" hint',
-    fg: tok(['text', 'muted']),
-    bg: [tok(['bg', 'raised'])],
-    kind: 'text-normal',
-  },
-  {
-    id: 'text-muted on bg-sunk',
-    where: 'S3 camera-off placeholder + U2 waiting-tile body',
-    fg: tok(['text', 'muted']),
-    bg: [tok(['bg', 'sunk'])],
-    kind: 'text-normal',
-  },
+  ...SURFACES.flatMap((surface) => [
+    ...TEXT_COLORS.map((fg) =>
+      on(fg, ['bg', surface], 'any text on any surface', 'text-normal')
+    ),
+    ...SHAPE_COLORS.map((fg) =>
+      on(fg, ['bg', surface], 'any shape on any surface', 'ui-component')
+    ),
+    ...QUIET_LINES.map((fg) =>
+      on(fg, ['bg', surface], 'frames that only group', 'border', 'info')
+    ),
+  ]),
+  // A table heading never takes the cursor; every other surface can.
+  ...SURFACES.filter((surface) => surface !== 'head').map((surface) =>
+    on(
+      ['accent', 'cursor'],
+      ['bg', surface],
+      'cursor and keyboard focus',
+      'ui-component'
+    )
+  ),
 
-  // ── accent on accent (button fills, badges) ─────────────────────────
-  {
-    id: 'text-inverse on bg-accent-default',
-    where: 'primary button, default badge, checkbox check',
-    fg: tok(['text', 'inverse']),
-    bg: [tok(['accent', 'default'])],
-    kind: 'text-normal',
-  },
-  {
-    id: 'text-inverse on bg-accent-hover',
-    where: 'primary button hover',
-    fg: tok(['text', 'inverse']),
-    bg: [tok(['accent', 'hover'])],
-    kind: 'text-normal',
-  },
-  {
-    id: 'text-inverse on bg-accent-active',
-    where: 'primary button active',
-    fg: tok(['text', 'inverse']),
-    bg: [tok(['accent', 'active'])],
-    kind: 'text-normal',
-  },
-  {
-    id: 'text-inverse on bg-accent-muted',
-    where: 'ModelPicker recommended-tier badge',
-    fg: tok(['text', 'inverse']),
-    bg: [tok(['accent', 'muted'])],
-    kind: 'text-normal',
-  },
-  {
-    id: 'text-accent-default on bg-base',
-    where: 'link variant, AuditLogRow accent icon',
-    fg: tok(['accent', 'default']),
-    bg: [tok(['bg', 'base'])],
-    kind: 'text-normal',
-  },
-  {
-    id: 'text-accent-default on bg-surface',
-    where: 'topic gate modal accent text',
-    fg: tok(['accent', 'default']),
-    bg: [tok(['bg', 'surface'])],
-    kind: 'text-normal',
-  },
+  // ── filled parts ─────────────────────────────────────────────────────
+  ...(
+    [
+      ['accent', 'default'],
+      ['accent', 'hover'],
+      ['status', 'focused'],
+      ['status', 'warning'],
+      ['status', 'alerted'],
+    ] as const
+  ).map((fill) =>
+    on(['text', 'inverse'], fill, 'text on a solid fill', 'text-normal')
+  ),
+  on(
+    ['accent', 'cursor'],
+    ['text', 'inverse'],
+    'pixel-focus-fill: the gold line and the line inside it',
+    'ui-component'
+  ),
+  on(
+    ['sprite', 'ink'],
+    ['accent', 'badge'],
+    'Badge variant="cost"',
+    'text-normal'
+  ),
+  on(
+    ['status', 'alerted'],
+    ['bg', 'danger'],
+    'destructive button under the mouse, destructive badge',
+    'text-normal'
+  ),
+  on(
+    ['text', 'primary'],
+    ['bg', 'danger'],
+    'why someone is off task, a reply that failed',
+    'text-normal'
+  ),
+  on(
+    ['text', 'secondary'],
+    ['bg', 'danger'],
+    'a reply that failed',
+    'text-normal'
+  ),
+  on(
+    ['text', 'primary'],
+    ['bg', 'key'],
+    'the letter on a keycap',
+    'text-normal'
+  ),
+  on(
+    ['text', 'disabled'],
+    ['bg', 'disabled'],
+    'a control that is off limits (WCAG exempts it; we hold it to AA anyway)',
+    'text-normal'
+  ),
+  on(
+    ['border', 'subtle'],
+    ['bg', 'disabled'],
+    'frame of a disabled control',
+    'border',
+    'info'
+  ),
 
-  // ── status colors as TEXT on neutral surfaces ──────────────────────
-  {
-    id: 'text-status-alerted on bg-base',
-    where: 'KeybindCapture inline error, recovery error, model-picker error',
-    fg: tok(['status', 'alerted']),
-    bg: [tok(['bg', 'base'])],
-    kind: 'text-normal',
-  },
-  {
-    id: 'text-status-alerted on bg-surface',
-    where: 'audit row alerted icon-text, report row',
-    fg: tok(['status', 'alerted']),
-    bg: [tok(['bg', 'surface'])],
-    kind: 'text-normal',
-  },
-  {
-    id: 'text-status-warning on bg-base',
-    where: 'screen-cap overlay copy',
-    fg: tok(['status', 'warning']),
-    bg: [tok(['bg', 'base'])],
-    kind: 'text-normal',
-  },
-  {
-    id: 'text-status-warning on bg-surface',
-    where: 'audit row warning icon-text, report row',
-    fg: tok(['status', 'warning']),
-    bg: [tok(['bg', 'surface'])],
-    kind: 'text-normal',
-  },
-  {
-    id: 'text-status-focused on bg-base',
-    where: 'onboarding success, add-friend success',
-    fg: tok(['status', 'focused']),
-    bg: [tok(['bg', 'base'])],
-    kind: 'text-normal',
-  },
-  {
-    id: 'text-status-focused on bg-surface',
-    where: 'audit row focused icon-text, report row',
-    fg: tok(['status', 'focused']),
-    bg: [tok(['bg', 'surface'])],
-    kind: 'text-normal',
-  },
-  // F2 — RelayDiagnostics per-relay status text labels sit on the sunk row fill.
-  {
-    id: 'text-status-focused on bg-sunk',
-    where: 'F2 RelayDiagnostics "Connected" label on the sunk relay row',
-    fg: tok(['status', 'focused']),
-    bg: [tok(['bg', 'sunk'])],
-    kind: 'text-normal',
-  },
-  {
-    id: 'text-status-warning on bg-sunk',
-    where: 'F2 RelayDiagnostics "Connecting…" label on the sunk relay row',
-    fg: tok(['status', 'warning']),
-    bg: [tok(['bg', 'sunk'])],
-    kind: 'text-normal',
-  },
-
-  // ── status colors as TEXT on tinted same-color backgrounds (audit row
-  // icon chips, report event rows). The chip is `bg-status-X/15` composited
-  // over the parent surface, with `text-status-X` on top.
-  {
-    id: 'text-status-alerted on (alerted/15 over bg-surface)',
-    where: 'AuditLogRow.tsx:96, Report.tsx:427',
-    fg: tok(['status', 'alerted']),
-    bg: [tok(['status', 'alerted'], 0.15), tok(['bg', 'surface'])],
-    kind: 'text-normal',
-  },
-  {
-    id: 'text-status-warning on (warning/15 over bg-surface)',
-    where: 'AuditLogRow.tsx:94, Report.tsx:425',
-    fg: tok(['status', 'warning']),
-    bg: [tok(['status', 'warning'], 0.15), tok(['bg', 'surface'])],
-    kind: 'text-normal',
-  },
-  {
-    id: 'text-status-focused on (focused/15 over bg-surface)',
-    where: 'AuditLogRow.tsx:98, Report.tsx:429',
-    fg: tok(['status', 'focused']),
-    bg: [tok(['status', 'focused'], 0.15), tok(['bg', 'surface'])],
-    kind: 'text-normal',
-  },
-  {
-    id: 'text-accent-default on (accent/15 over bg-surface)',
-    where: 'AuditLogRow.tsx:100, Report.tsx:431',
-    fg: tok(['accent', 'default']),
-    bg: [tok(['accent', 'default'], 0.15), tok(['bg', 'surface'])],
-    kind: 'text-normal',
-  },
-
-  // ── destructive button (text-inverse on status-alerted as button fill) ─
-  {
-    id: 'text-inverse on bg-status-alerted',
-    where: 'destructive button + badge',
-    fg: tok(['text', 'inverse']),
-    bg: [tok(['status', 'alerted'])],
-    kind: 'text-normal',
-  },
-  // ModelPicker speed-tier badges (small text, but treat as normal text)
-  {
-    id: 'text-inverse on bg-status-focused',
-    where: 'ModelPicker speed badge — fast tier',
-    fg: tok(['text', 'inverse']),
-    bg: [tok(['status', 'focused'])],
-    kind: 'text-normal',
-  },
-  {
-    id: 'text-inverse on bg-status-warning',
-    where: 'ModelPicker speed badge — slow tier',
-    fg: tok(['text', 'inverse']),
-    bg: [tok(['status', 'warning'])],
-    kind: 'text-normal',
-  },
-
-  // ── VideoTile alert header — text-inverse on alerted/85 composited over
-  // the dark video stream (worst case: light surface visible if camera off).
-  {
-    id: 'text-inverse on (alerted/85 over bg-sunk)',
-    where: 'VideoTile.tsx:78 off-task header (camera off)',
-    fg: tok(['text', 'inverse']),
-    bg: [tok(['status', 'alerted'], 0.85), tok(['bg', 'sunk'])],
-    kind: 'text-normal',
-  },
-
-  // ── VideoTile name overlay — text-primary on overlay-glass which composites
-  // over the video stream. Worst case is camera off (sunk visible).
+  // ── over video ───────────────────────────────────────────────────────
+  // The worst case behind the name plate is the camera-off fill: over live
+  // video the glass is nearly opaque.
   {
     id: 'text-primary on (overlay-glass over bg-sunk)',
-    where: 'VideoTile.tsx:83 figcaption (camera off)',
+    where: 'VideoTile name plate',
     fg: tok(['text', 'primary']),
     bg: [tok(['overlay', 'glass']), tok(['bg', 'sunk'])],
     kind: 'text-normal',
   },
-
-  // ── status as UI (border + dot, not text). 3:1 is the WCAG threshold
-  // for non-text UI components per WCAG 1.4.11. ──────────────────────
   {
-    id: 'status-alerted border on bg-base',
-    where: 'VideoTile.tsx:55 alerted tile border, input invalid ring',
-    fg: tok(['status', 'alerted']),
-    bg: [tok(['bg', 'base'])],
-    kind: 'ui-component',
-  },
-  {
-    id: 'status-focused dot on bg-base',
-    where: 'FocusIndicator (focused/online dots)',
-    fg: tok(['status', 'focused']),
-    bg: [tok(['bg', 'base'])],
-    kind: 'ui-component',
-  },
-  {
-    id: 'status-warning dot on bg-base',
-    where: 'FocusIndicator (warning)',
-    fg: tok(['status', 'warning']),
-    bg: [tok(['bg', 'base'])],
-    kind: 'ui-component',
-  },
-  {
-    id: 'status-offline dot on bg-base',
-    where: 'FocusIndicator (offline)',
-    fg: tok(['status', 'offline']),
-    bg: [tok(['bg', 'base'])],
-    kind: 'ui-component',
-    // Offline is a deliberately quiet "this is not here" — paired with the
-    // ○ ring shape per DESIGN-SYSTEM §11, not color-alone. Informational.
-    severity: 'info',
-  },
-  // F2 — RelayDiagnostics per-relay dots sit on the sunk relay-row fill. Each
-  // dot is paired with a text status label + aria-label, never color-alone.
-  {
-    id: 'status-focused dot on bg-sunk',
-    where: 'F2 RelayDiagnostics connected dot',
-    fg: tok(['status', 'focused']),
-    bg: [tok(['bg', 'sunk'])],
-    kind: 'ui-component',
-  },
-  {
-    id: 'status-warning dot on bg-sunk',
-    where: 'F2 RelayDiagnostics connecting dot',
-    fg: tok(['status', 'warning']),
-    bg: [tok(['bg', 'sunk'])],
-    kind: 'ui-component',
-  },
-  {
-    id: 'status-offline dot on bg-sunk',
-    where: 'F2 RelayDiagnostics down dot (○ ring shape, not color-alone)',
-    fg: tok(['status', 'offline']),
-    bg: [tok(['bg', 'sunk'])],
-    kind: 'ui-component',
-    severity: 'info',
-  },
-  // The global focus ring is `ring-accent-ring`, an accent at partial alpha —
-  // but evaluate() strips alpha from the foreground by design, so measuring it
-  // as an fg would report the opaque accent and pass vacuously. compositeBg
-  // DOES honor alpha, and contrast is symmetric, so the ring goes in the bg
-  // stack over its surface and the surface plays foreground. The ratio is the
-  // one the app actually paints.
-  {
-    id: 'accent ring over bg-base',
-    where: 'global focus-visible ring (ring-accent-ring) on buttons, inputs',
-    fg: tok(['bg', 'base']),
-    bg: [tok(['accent', 'ring']), tok(['bg', 'base'])],
-    kind: 'ui-component',
-  },
-  {
-    id: 'accent ring over bg-surface',
-    where: 'global focus-visible ring on controls inside a card',
-    fg: tok(['bg', 'surface']),
-    bg: [tok(['accent', 'ring']), tok(['bg', 'surface'])],
-    kind: 'ui-component',
-  },
-  {
-    id: 'accent ring over bg-raised',
-    where: 'global focus-visible ring on controls on a raised surface',
-    fg: tok(['bg', 'raised']),
-    bg: [tok(['accent', 'ring']), tok(['bg', 'raised'])],
-    kind: 'ui-component',
-  },
-  {
-    id: 'accent ring over bg-sunk',
-    where: 'global focus-visible ring on controls in a sunk well',
-    fg: tok(['bg', 'sunk']),
-    bg: [tok(['accent', 'ring']), tok(['bg', 'sunk'])],
-    kind: 'ui-component',
-  },
-
-  // ── borders & accents on raised surfaces ────────────────────────────
-  // WCAG 1.4.11 explicitly exempts the *visual presentation of inactive
-  // user interface components*. Idle card/input outlines and checkbox/radio
-  // idle borders are hairlines that don't carry the identification load
-  // — the input is identified by its label + caret, the checkbox by its
-  // shape + label, and the focus-visible state lights up the accent ring
-  // at ≥3.4:1 composited in both themes (see the `accent ring over bg-*`
-  // entries above). Logged for awareness, not failure.
-  {
-    id: 'border-default on bg-base',
-    where: 'card and input idle outlines (active state uses accent ring)',
-    fg: tok(['border', 'default']),
-    bg: [tok(['bg', 'base'])],
-    kind: 'ui-component',
-    severity: 'info',
-  },
-  {
-    id: 'border-subtle on bg-surface',
-    where: 'list row dividers inside a card',
-    fg: tok(['border', 'subtle']),
-    bg: [tok(['bg', 'surface'])],
-    kind: 'border',
-    severity: 'info',
-  },
-  {
-    id: 'border-subtle on bg-base',
-    where: 'V3-P6 TitleBar bottom divider (border-b on bg-base canvas)',
-    fg: tok(['border', 'subtle']),
-    bg: [tok(['bg', 'base'])],
-    kind: 'border',
-    severity: 'info',
-  },
-  {
-    id: 'border-strong on bg-base',
-    where: 'checkbox/radio idle border (active uses accent fill + ring)',
-    fg: tok(['border', 'strong']),
-    bg: [tok(['bg', 'base'])],
-    kind: 'ui-component',
-    severity: 'info',
-  },
-  {
-    id: 'border-strong on bg-sunk',
-    where: 'checkbox/radio idle border, on its own sunk fill',
-    fg: tok(['border', 'strong']),
-    bg: [tok(['bg', 'sunk'])],
-    kind: 'ui-component',
-    severity: 'info',
-  },
-  {
-    id: 'border-subtle on bg-sunk',
-    where:
-      'U2 WaitingTile dashed outline (also IdentityCategory / ModelPicker)',
-    fg: tok(['border', 'subtle']),
-    bg: [tok(['bg', 'sunk'])],
-    kind: 'border',
-    severity: 'info',
-  },
-
-  // ── U5 coverage additions ───────────────────────────────────────────
-  // Surfaced by the coverage scanner below (the previous PAIRINGS list only
-  // proved the listed pairs pass; these are pairs the UI actually uses that
-  // were never enumerated). Each was AA-verified in both themes before being
-  // added; idle-outline borders follow the WCAG 1.4.11 inactive-component
-  // exemption already established above and are logged as `info`.
-
-  // border-default idle outlines on the raised + surface canvases (cards,
-  // popovers, the kbd chip, stats tooltips, the AiResponseBubble neutral tone,
-  // the AiDialogWindow card). Hairline idle outlines — same exemption as
-  // `border-default on bg-base`.
-  {
-    id: 'border-default on bg-raised',
-    where:
-      'kbd, AiResponseBubble (neutral), AiDialogWindow, Dashboard/FocusInsights tooltips, SessionTimer hover',
-    fg: tok(['border', 'default']),
-    bg: [tok(['bg', 'raised'])],
-    kind: 'ui-component',
-    severity: 'info',
-  },
-  {
-    id: 'border-default on bg-surface',
-    where:
-      'card/input idle outlines on surface (ModelPicker, PairQrScanner, AddFriendDialogView, FriendsListView, onboarding steps, BipBackupPanel)',
-    fg: tok(['border', 'default']),
-    bg: [tok(['bg', 'surface'])],
-    kind: 'ui-component',
-    severity: 'info',
-  },
-  {
-    id: 'border-default on bg-sunk',
-    where: 'VideoTile.tsx idle tile border (active state uses status-alerted)',
-    fg: tok(['border', 'default']),
-    bg: [tok(['bg', 'sunk'])],
-    kind: 'ui-component',
-    severity: 'info',
-  },
-
-  // accent-default as an ACTIVE selection affordance (selected preset border,
-  // checked radio dot, focus-within input border). These DO carry the
-  // identification load for the active state, so they block at the 3:1 UI
-  // threshold rather than being informational.
-  {
-    id: 'accent-default border on bg-raised',
-    where: 'SessionTimer.tsx:225 selected preset chip border',
-    fg: tok(['accent', 'default']),
-    bg: [tok(['bg', 'raised'])],
-    kind: 'ui-component',
-  },
-  {
-    id: 'accent-default dot on bg-sunk',
-    where: 'radio-group.tsx:37 checked CircleIcon on the sunk radio fill',
-    fg: tok(['accent', 'default']),
-    bg: [tok(['bg', 'sunk'])],
-    kind: 'ui-component',
-  },
-  {
-    id: 'accent-default border on bg-surface',
-    where: 'PairWordInput.tsx:145 focus-within input border',
-    fg: tok(['accent', 'default']),
-    bg: [tok(['bg', 'surface'])],
-    kind: 'ui-component',
-  },
-
-  // Tooltip + slider thumb use text-primary as a BACKGROUND fill (bg-text-primary).
-  {
-    id: 'text-bg-base on bg-text-primary',
-    where:
-      'tooltip.tsx:45 inverted high-contrast tooltip (bg-base text on the primary fill)',
-    fg: tok(['bg', 'base']),
-    bg: [tok(['text', 'primary'])],
+    id: 'text-muted on (overlay-glass over bg-sunk)',
+    where: 'VideoTile name plate icons',
+    fg: tok(['text', 'muted']),
+    bg: [tok(['overlay', 'glass']), tok(['bg', 'sunk'])],
     kind: 'text-normal',
-  },
-  {
-    id: 'accent-default border on bg-text-primary',
-    where: 'slider.tsx:56 thumb border on its near-white fill',
-    fg: tok(['accent', 'default']),
-    bg: [tok(['text', 'primary'])],
-    kind: 'ui-component',
-    // The thumb is identified by its shape, position, and the accent
-    // focus-visible ring (ring-accent-ring, hover:ring-4 / focus-visible:ring-4
-    // at ≥3.4:1 composited). The accent border on the white fill is decorative
-    // trim, not the identifying affordance — WCAG 1.4.11 inactive-component
-    // exemption.
-    severity: 'info',
-  },
-
-  // status colors as TEXT on bg-raised (AiResponseBubble approved/denied tones,
-  // ModelPicker inline error). Distinct from the bg-base / bg-surface variants
-  // already listed — bg-raised is a lighter surface and was never enumerated.
-  {
-    id: 'text-status-alerted on bg-raised',
-    where: 'AiResponseBubble.tsx:53 denied tone, ModelPicker.tsx:345 error',
-    fg: tok(['status', 'alerted']),
-    bg: [tok(['bg', 'raised'])],
-    kind: 'text-normal',
-  },
-  {
-    id: 'text-status-focused on bg-raised',
-    where: 'AiResponseBubble.tsx:52 approved tone',
-    fg: tok(['status', 'focused']),
-    bg: [tok(['bg', 'raised'])],
-    kind: 'text-normal',
-  },
-
-  // status-warning as an ICON on bg-raised (BreakCountdownBadge / SelfWarningBadge
-  // leading glyph, paired with text + an icon — never color-alone).
-  {
-    id: 'status-warning icon on bg-raised',
-    where: 'BreakCountdownBadge.tsx:61, SelfWarningBadge.tsx:41 leading icon',
-    fg: tok(['status', 'warning']),
-    bg: [tok(['bg', 'raised'])],
-    kind: 'icon',
-  },
-
-  // status-tinted callout boxes: a `bg-status-X/10` fill composited over the
-  // host surface, carrying `text-status-X` body + a `border-status-X/40` rule.
-  // (The /15 audit-chip variants over bg-surface are listed above; these are
-  // the /10 success/error boxes in AddFriendDialogView, AddFriendStepView and
-  // the Report status banner.) The coverage matcher keys on the tint's color
-  // token, not its alpha, so one entry per (fg, host-surface) covers /10 + /15.
-  {
-    id: 'text-status-alerted on (alerted/10 over bg-surface)',
-    where: 'AddFriendDialogView.tsx:567, Report.tsx:207 error box body',
-    fg: tok(['status', 'alerted']),
-    bg: [tok(['status', 'alerted'], 0.1), tok(['bg', 'surface'])],
-    kind: 'text-normal',
-  },
-  {
-    id: 'text-status-focused on (focused/10 over bg-surface)',
-    where:
-      'AddFriendDialogView.tsx:551, AddFriendStepView.tsx:52 success box body',
-    fg: tok(['status', 'focused']),
-    bg: [tok(['status', 'focused'], 0.1), tok(['bg', 'surface'])],
-    kind: 'text-normal',
-  },
-  {
-    id: 'status-alerted/40 border on (alerted/10 over bg-surface)',
-    where: 'AddFriendDialogView.tsx:567, Report.tsx:207 error box rule',
-    fg: tok(['status', 'alerted'], 0.4),
-    bg: [tok(['status', 'alerted'], 0.1), tok(['bg', 'surface'])],
-    kind: 'ui-component',
-  },
-  {
-    id: 'status-focused/40 border on (focused/10 over bg-surface)',
-    where:
-      'AddFriendDialogView.tsx:551, AddFriendStepView.tsx:52 success box rule',
-    fg: tok(['status', 'focused'], 0.4),
-    bg: [tok(['status', 'focused'], 0.1), tok(['bg', 'surface'])],
-    kind: 'ui-component',
-  },
-
-  // status-tinted borders on a plain host surface (no same-color tint fill):
-  // the BreakCountdown/SelfWarning/MediaError callouts and the PairWordInput
-  // valid/invalid input rings. These are active-state UI rules (3:1).
-  {
-    id: 'status-warning/40 border on bg-raised',
-    where: 'BreakCountdownBadge.tsx:55, SelfWarningBadge.tsx:35 callout rule',
-    fg: tok(['status', 'warning'], 0.4),
-    bg: [tok(['bg', 'raised'])],
-    kind: 'ui-component',
-  },
-  {
-    id: 'status-warning/40 border on bg-surface',
-    where: 'MediaErrorBanner.tsx:38 callout rule',
-    fg: tok(['status', 'warning'], 0.4),
-    bg: [tok(['bg', 'surface'])],
-    kind: 'ui-component',
-  },
-  {
-    id: 'status-alerted/60 border on bg-surface',
-    where: 'PairWordInput.tsx:147 invalid input ring',
-    fg: tok(['status', 'alerted'], 0.6),
-    bg: [tok(['bg', 'surface'])],
-    kind: 'ui-component',
-  },
-  {
-    id: 'status-focused/50 border on bg-surface',
-    where: 'PairWordInput.tsx:149 valid input ring',
-    fg: tok(['status', 'focused'], 0.5),
-    bg: [tok(['bg', 'surface'])],
-    kind: 'ui-component',
-  },
-  // AiResponseBubble approved/denied tone borders are `border-status-X/40`
-  // on the bg-raised bubble fill.
-  {
-    id: 'status-focused/40 border on bg-raised',
-    where: 'AiResponseBubble.tsx:42 approved tone rule',
-    fg: tok(['status', 'focused'], 0.4),
-    bg: [tok(['bg', 'raised'])],
-    kind: 'ui-component',
-  },
-  {
-    id: 'status-alerted/40 border on bg-raised',
-    where:
-      'AiResponseBubble.tsx:43 denied tone rule, ModelPicker.tsx:345 error rule',
-    fg: tok(['status', 'alerted'], 0.4),
-    bg: [tok(['bg', 'raised'])],
-    kind: 'ui-component',
-  },
-  {
-    id: 'status-alerted border on bg-sunk',
-    where: 'VideoTile.tsx:102 alerted tile border against its own sunk fill',
-    fg: tok(['status', 'alerted']),
-    bg: [tok(['bg', 'sunk'])],
-    kind: 'ui-component',
   },
 ]
 
@@ -829,8 +365,11 @@ const TOKEN_GROUPS: Record<string, ReadonlySet<string>> = {
   accent: new Set(Object.keys(tokens.color.accent)),
   status: new Set(Object.keys(tokens.color.status)),
   overlay: new Set(Object.keys(tokens.color.overlay)),
+  sprite: new Set(Object.keys(tokens.color.sprite)),
 }
 
+// `edge-*` and `underbar-*` are the pixel UI's inset lines (src/design/pixel-ui.css)
+// and pair like a border.
 // `<prefix>-<group>-<key>` with an optional `/NN` opacity, bounded by class
 // separators so `text-sm`, `border-b`, `text-center` etc. never match (their
 // second segment is not one of our color groups). The leading boundary also
@@ -841,9 +380,21 @@ const TOKEN_GROUPS: Record<string, ReadonlySet<string>> = {
 // Validated against the live token map below so a typo'd token does not
 // silently slip through as a pair.
 const TOKEN_CLASS =
-  /(?:^|[\s'"`:[])(bg|text|border)-(bg|border|text|accent|status|overlay)-([a-z]+)(?:\/\d+)?(?=$|[\s'"`])/g
+  /(?:^|[\s'"`:[])(bg|text|border|edge|underbar)-(bg|border|text|accent|status|overlay|sprite)-([a-z]+)(?:\/\d+)?(?=$|[\s'"`])/g
 
-type ScannedTok = { group: string; key: string }
+// A disabled control and selected text are states of their own: their colors are
+// only ever seen with each other, never with the resting ones in the same string.
+type TokState = 'disabled' | 'selection' | null
+type ScannedTok = { group: string; key: string; state?: TokState }
+
+function stateOf(text: string, index: number): TokState {
+  const start = Math.max(
+    ...[' ', '\n', "'", '"', '`'].map((c) => text.lastIndexOf(c, index - 1))
+  )
+  const modifiers = text.slice(start + 1, index)
+  if (/(?:^|[:\-[])disabled\]?(?:\/\w+)?:/.test(modifiers)) return 'disabled'
+  return /(?:^|:)selection:/.test(modifiers) ? 'selection' : null
+}
 type Cooccurrence = { fg: ScannedTok; bg: ScannedTok; file: string }
 
 function comboKey(fg: ScannedTok, bg: ScannedTok): string {
@@ -858,7 +409,9 @@ function tokensInUnit(text: string): { bg: ScannedTok[]; fg: ScannedTok[] } {
   while ((m = TOKEN_CLASS.exec(text))) {
     const [, prefix, group, key] = m
     if (!TOKEN_GROUPS[group]?.has(key)) continue
-    const tok: ScannedTok = { group, key }
+    // The match may begin on the separator before the class.
+    const at = m.index + m[0].indexOf(prefix)
+    const tok: ScannedTok = { group, key, state: stateOf(text, at) }
     if (prefix === 'bg') bg.push(tok)
     else fg.push(tok)
     // Overlapping matches share the boundary char; rewind one so adjacent
@@ -997,124 +550,45 @@ function toRel(abs: string): string {
 type IgnoredCooccurrence = { file: string; combo: string; reason: string }
 
 const IGNORED_COOCCURRENCES: IgnoredCooccurrence[] = [
-  // cva base × variant cross-modifier artifacts in button/badge: the shared base
-  // string carries `focus-visible:border-accent-default` and
-  // `aria-invalid:border-status-alerted`, which the per-variant merge pairs with
-  // each variant's resting/hover fill. A focus-visible (or aria-invalid) border
-  // and a hover/resting fill are mutually-exclusive interaction states — the
-  // border never sits on that fill as a load-bearing fg/bg. The real fills
-  // (`text-inverse on bg-accent-default`, `…on bg-status-alerted`) are listed.
+  // checkbox.tsx and switch.tsx: the empty control (an edge on bg-sunk, or on the
+  // page) and the checked one (a solid accent fill with a text-inverse mark) are
+  // mutually exclusive data-[state] variants. Checked takes `edge-none`, and its
+  // focus is pixel-focus-fill.
   {
-    file: 'src/components/ui/button.tsx',
-    combo: 'accent-default on accent-hover',
-    reason:
-      'focus-visible:border-accent-default (base) × hover:bg-accent-hover (default variant) — different interaction states, never co-applied',
+    file: 'src/components/ui/checkbox.tsx',
+    combo: 'status-offline on accent-default',
+    reason: 'resting frame × checked fill: checked has no frame',
   },
-  {
-    file: 'src/components/ui/badge.tsx',
-    combo: 'accent-default on accent-hover',
-    reason:
-      'focus-visible:border-accent-default (base) × [a&]:hover:bg-accent-hover (default variant) — different interaction states',
-  },
-  {
-    file: 'src/components/ui/button.tsx',
-    combo: 'accent-default on status-alerted',
-    reason:
-      'focus-visible:border-accent-default (base) × bg-status-alerted (destructive variant fill) — focus border is decorative trim; the focus affordance is the ring (destructive overrides to ring-status-alerted)',
-  },
-  {
-    file: 'src/components/ui/badge.tsx',
-    combo: 'accent-default on status-alerted',
-    reason:
-      'focus-visible:border-accent-default (base) × bg-status-alerted (destructive variant fill) — focus affordance is the ring, not the border',
-  },
-  {
-    file: 'src/components/ui/button.tsx',
-    combo: 'status-alerted on accent-default',
-    reason:
-      'aria-invalid:border-status-alerted (base) × bg-accent-default (default variant fill) — invalid border and default resting fill are mutually-exclusive states',
-  },
-  {
-    file: 'src/components/ui/badge.tsx',
-    combo: 'status-alerted on accent-default',
-    reason:
-      'aria-invalid:border-status-alerted (base) × bg-accent-default (default variant fill) — mutually-exclusive states',
-  },
-  {
-    file: 'src/components/ui/button.tsx',
-    combo: 'status-alerted on accent-hover',
-    reason:
-      'aria-invalid:border-status-alerted (base) × hover:bg-accent-hover (default variant) — invalid border and hover fill never co-apply',
-  },
-  {
-    file: 'src/components/ui/badge.tsx',
-    combo: 'status-alerted on accent-hover',
-    reason:
-      'aria-invalid:border-status-alerted (base) × [a&]:hover:bg-accent-hover (default variant) — never co-applied',
-  },
-
-  // input.tsx: `selection:bg-accent-default` is the highlight color of selected
-  // TEXT inside the field, not a surface the border/placeholder/file-button text
-  // ever renders on. The only real selection pairing — text-inverse on
-  // accent-default — is `selection:text-text-inverse` and is already listed.
-  {
-    file: 'src/components/ui/input.tsx',
-    combo: 'border-default on accent-default',
-    reason:
-      'border-border-default (field outline) × selection:bg-accent-default (selected-text highlight) — the outline never sits on the text-selection fill',
-  },
-  {
-    file: 'src/components/ui/input.tsx',
-    combo: 'text-primary on accent-default',
-    reason:
-      'file:text-text-primary (file-button label) × selection:bg-accent-default (selected-text highlight) — distinct surfaces',
-  },
-  {
-    file: 'src/components/ui/input.tsx',
-    combo: 'text-secondary on accent-default',
-    reason:
-      'placeholder:text-text-secondary × selection:bg-accent-default — placeholder is gone once there is text to select; distinct surfaces',
-  },
-  {
-    file: 'src/components/ui/input.tsx',
-    combo: 'status-alerted on accent-default',
-    reason:
-      'aria-invalid:border-status-alerted (invalid outline) × selection:bg-accent-default (selected-text highlight) — distinct surfaces',
-  },
-
-  // checkbox.tsx: the idle box (border-border-strong on bg-bg-sunk) and the
-  // checked box (border/bg-accent-default with a text-inverse glyph) are
-  // mutually-exclusive data-[state] variants. The real checked pairing —
-  // text-inverse on bg-accent-default — is already listed.
   {
     file: 'src/components/ui/checkbox.tsx',
     combo: 'border-strong on accent-default',
-    reason:
-      'border-border-strong (idle border) × data-[state=checked]:bg-accent-default (checked fill) — checked state swaps the border to accent; states never co-apply',
+    reason: 'hover frame × checked fill: checked has no frame',
+  },
+  {
+    file: 'src/components/ui/checkbox.tsx',
+    combo: 'accent-cursor on accent-default',
+    reason: 'unchecked focus × checked fill: checked focus is pixel-focus-fill',
   },
   {
     file: 'src/components/ui/checkbox.tsx',
     combo: 'text-inverse on bg-sunk',
-    reason:
-      'data-[state=checked]:text-text-inverse (check glyph) × bg-bg-sunk (idle fill) — when checked the fill is accent-default, not sunk; the glyph never renders on the sunk fill',
-  },
-
-  // dropdown-menu.tsx item: the destructive-focus state colors text AND bg with
-  // status-alerted (text-status-alerted on bg-status-alerted/10 — already covered
-  // via the status-alerted self-pair). The default-variant focus text
-  // (text-primary / leading-icon text-secondary) never renders on the
-  // destructive bg.
-  {
-    file: 'src/components/ui/dropdown-menu.tsx',
-    combo: 'text-primary on status-alerted',
-    reason:
-      'focus:text-text-primary (default variant) × data-[variant=destructive]:focus:bg-status-alerted/10 — destructive focus uses text-status-alerted, not text-primary; mutually-exclusive variants',
+    reason: 'the tick only exists on the checked fill',
   },
   {
-    file: 'src/components/ui/dropdown-menu.tsx',
-    combo: 'text-secondary on status-alerted',
+    file: 'src/components/ui/switch.tsx',
+    combo: 'status-offline on accent-default',
+    reason: 'off frame × on fill',
+  },
+  {
+    file: 'src/components/ui/switch.tsx',
+    combo: 'accent-cursor on accent-default',
+    reason: 'off focus × on fill: focus while on is pixel-focus-fill',
+  },
+  {
+    file: 'src/components/ui/switch.tsx',
+    combo: 'text-primary on accent-default',
     reason:
-      'leading-icon text-text-secondary (default) × data-[variant=destructive]:focus:bg-status-alerted/10 — destructive focus recolors the icon to status-alerted; mutually-exclusive variants',
+      'a hover frame around the on fill: extra feedback, not what tells you it is on',
   },
 ]
 
@@ -1156,6 +630,7 @@ async function scanCooccurrences(): Promise<{
       if (bg.length === 0 || fg.length === 0) continue
       for (const f of fg) {
         for (const b of bg) {
+          if (f.state !== b.state) continue
           const dedupe = `${rel}::${comboKey(f, b)}`
           if (seen.has(dedupe)) continue
           seen.add(dedupe)

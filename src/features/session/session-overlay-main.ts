@@ -2,7 +2,7 @@ import { StrictMode, createElement } from 'react'
 import { createRoot } from 'react-dom/client'
 import { emitTo, type Event } from '@tauri-apps/api/event'
 import { getCurrentWindow, Window } from '@tauri-apps/api/window'
-import '@fontsource-variable/inter/index.css'
+import '@fontsource-variable/outfit/index.css'
 import '@fontsource-variable/jetbrains-mono/index.css'
 import '@/design/index.css'
 

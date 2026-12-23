@@ -26,16 +26,16 @@ export type AuditLogRowProps = {
   // the AI judgement reasoning here so off-task events surface the "why"
   // without claiming a permanent slot in the row. Empty string disables.
   hoverDetail?: string
-  // Optional audit-event kind. When supplied the row swaps its avatar dot
+  // Optional audit-event kind. When supplied the row swaps its avatar
   // for a kind-specific icon (V2-P8) — V2-P6 covered ai_warning/ai_alert
-  // tooltips but not distinct icons. Omitting it falls back to the V1
-  // avatar-initials rendering so legacy stories stay visually identical.
+  // tooltips but not distinct icons. Omitting it falls back to the avatar.
   iconKind?: AuditEventKind
   className?: string
 }
 
-// Single audit-log row — small avatar/icon, "<name> <description>", relative
-// timestamp per DESIGN-SYSTEM.md §8.3. V2-P8 added the per-kind icon mode.
+// Single audit-log row — an icon tile, "<name> <description>" and a relative
+// time under it (DESIGN-SYSTEM.md §8.3). Rows have no lines between them; the
+// tiles hold the list together. V2-P8 added the per-kind icon mode.
 export function AuditLogRow({
   name,
   description,
@@ -52,11 +52,7 @@ export function AuditLogRow({
   const descId = useId()
   return (
     <li
-      className={cn(
-        'flex items-start gap-3 px-4 py-2.5 text-sm',
-        'border-b border-border-subtle last:border-b-0',
-        className
-      )}
+      className={cn('flex items-start gap-3 px-5 py-1.5 text-sm', className)}
       data-testid="audit-log-row"
       title={hover}
       aria-describedby={hover ? descId : undefined}
@@ -65,21 +61,21 @@ export function AuditLogRow({
         <span
           aria-hidden="true"
           className={cn(
-            'mt-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-full',
+            'pixel-notch mt-0.5 inline-flex size-8 shrink-0 items-center justify-center',
             toneClassName(tone)
           )}
         >
-          <Icon className="size-3.5" />
+          <Icon className="size-4" />
         </span>
       ) : (
-        <Avatar size="sm" aria-hidden="true">
+        <Avatar aria-hidden="true" className="mt-0.5">
           <AvatarFallback>{initials}</AvatarFallback>
         </Avatar>
       )}
       <div className="flex min-w-0 flex-1 flex-col leading-snug">
-        <span className="truncate text-text-primary">
-          <span className="font-medium">{name}</span>
-          <span className="text-text-secondary"> {description}</span>
+        <span className="line-clamp-2 break-words text-text-secondary">
+          <span className="font-semibold text-text-primary">{name}</span>{' '}
+          {description}
         </span>
         <time
           dateTime={new Date(ts).toISOString()}
@@ -97,18 +93,20 @@ export function AuditLogRow({
   )
 }
 
+// The icon carries the tone. Only an off-task event also changes its tile, so
+// it is the one that stands out in a long log.
 function toneClassName(tone: AuditIconTone): string {
   switch (tone) {
     case 'warning':
-      return 'bg-status-warning/15 text-status-warning'
+      return 'bg-bg-surface text-status-warning'
     case 'alerted':
-      return 'bg-status-alerted/15 text-status-alerted'
+      return 'bg-bg-danger text-status-alerted'
     case 'focused':
-      return 'bg-status-focused/15 text-status-focused'
+      return 'bg-bg-surface text-status-focused'
     case 'accent':
-      return 'bg-accent-default/15 text-accent-default'
+      return 'bg-bg-surface text-accent-default'
     default:
-      return 'bg-bg-raised text-text-secondary'
+      return 'bg-bg-surface text-text-secondary'
   }
 }
 

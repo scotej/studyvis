@@ -77,16 +77,13 @@ export function AuditLogPanel({ events, now, className }: AuditLogPanelProps) {
   return (
     <section
       aria-labelledby={headingId}
-      className={cn(
-        'flex h-full flex-col border-l border-border-subtle bg-bg-surface',
-        className
-      )}
+      className={cn('flex h-full flex-col bg-bg-side', className)}
       style={{ width: tokens.sizes.auditPanelWidth }}
       data-testid="audit-log-panel"
     >
       <header
         id={headingId}
-        className="border-b border-border-subtle px-4 py-3 text-sm font-medium text-text-primary"
+        className="px-5 pt-4 pb-2 text-lg font-bold text-text-primary"
       >
         {strings.session.audit.panelHeading}
       </header>
@@ -94,16 +91,16 @@ export function AuditLogPanel({ events, now, className }: AuditLogPanelProps) {
           this scroller is reachable by pointer only and the read-back the
           panel is built for is unavailable to a keyboard (WCAG 2.1.1).
           WebView2 auto-focuses childless scrollers, WKWebView does not.
-          `ring-inset` because the pane's own overflow box clips a normal
-          ring. */}
+          The outline is pulled inside because the panel's edges would hide
+          one drawn around it. */}
       <div
         ref={scrollRef}
         onScroll={onScroll}
         tabIndex={0}
-        className="flex-1 overflow-y-auto outline-none focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-accent-ring"
+        className="min-h-0 flex-1 overflow-y-auto focus-visible:-outline-offset-2"
       >
         {events.length === 0 ? (
-          <p className="px-4 py-3 text-sm text-text-secondary">
+          <p className="px-5 py-1 text-sm text-text-muted">
             {strings.session.audit.empty}
           </p>
         ) : (
@@ -113,7 +110,7 @@ export function AuditLogPanel({ events, now, className }: AuditLogPanelProps) {
             aria-relevant="additions"
             aria-labelledby={headingId}
           >
-            <ul className="m-0 list-none p-0">
+            <ul className="m-0 list-none p-0 pb-3">
               {events.map((e) => (
                 <AuditLogRow
                   key={e.seq}

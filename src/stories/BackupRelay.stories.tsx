@@ -4,6 +4,8 @@ import { fn } from 'storybook/test'
 import { BackupRelayView } from '@/features/settings/categories/BackupRelayRow'
 import type { ManagedTurnSnapshot } from '@/lib/managedTurn'
 
+import { SettingsPage } from './settingsPage'
+
 const snapshot: ManagedTurnSnapshot = {
   identityEdPubkeyHex: 'a'.repeat(64),
   status: 'signed-out',
@@ -25,12 +27,12 @@ const account = {
 const meta = {
   title: 'Features/Settings/Backup relay',
   component: BackupRelayView,
-  parameters: { layout: 'padded' },
+  parameters: { layout: 'fullscreen' },
   decorators: [
     (Story) => (
-      <div className="mx-auto max-w-3xl">
+      <SettingsPage page="network">
         <Story />
-      </div>
+      </SettingsPage>
     ),
   ],
   args: {

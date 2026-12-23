@@ -1,6 +1,9 @@
-import { ChevronDown, Timer } from 'lucide-react'
+import { Timer } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
+import { useCursorRow } from '@/components/cursor'
+import { CursorScope } from '@/components/CursorScope'
+import { Sprite } from '@/components/Sprite'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -10,7 +13,6 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
-import { Separator } from '@/components/ui/separator'
 import {
   CUSTOM_REST_MAX,
   CUSTOM_REST_MIN,
@@ -43,9 +45,9 @@ const PHASE_LABEL: Record<Exclude<PomodoroPhase, 'idle'>, string> = strings
   .pomodoro.phaseLabels
 
 // Bottom-bar timer per the V1-P9 prompt + DESIGN-SYSTEM.md §4 inventory.
-// Idle: shows "[Pomodoro ▾]" trigger that opens a small popover with
-// preset radios + Start. Active: shows phase label, mm:ss countdown,
-// "broadcaster: <name>" badge, and a Stop control inside the popover.
+// Idle: a "Pomodoro" button that opens a menu of presets with a Start button.
+// Active: the button is a small game clock (phase and mm:ss), and the menu says
+// who drives the timer and, for that person, offers Stop.
 export function SessionTimer({
   phase,
   preset,
@@ -77,8 +79,8 @@ export function SessionTimer({
       <PopoverTrigger asChild>
         <Button
           size="sm"
-          variant="secondary"
-          className={cn('gap-2', className)}
+          variant="outline"
+          className={cn('data-[state=open]:edge-border-strong', className)}
           aria-label={
             active
               ? strings.pomodoro.triggerAriaLabel(
@@ -88,99 +90,105 @@ export function SessionTimer({
               : strings.pomodoro.triggerIdleAriaLabel
           }
         >
-          <Timer className="size-4" strokeWidth={1.5} aria-hidden="true" />
+          <Timer aria-hidden="true" />
           {active ? (
-            <span className="flex items-center gap-2">
-              <span className="text-text-secondary">{phaseLabel}</span>
-              <span className="font-mono tabular-nums">
+            <span className="flex items-baseline gap-1.5">
+              <span>{phaseLabel}</span>
+              <span className="text-base leading-none font-bold text-text-primary tabular-nums">
                 {formatMs(remaining)}
               </span>
             </span>
           ) : (
             <span>{strings.pomodoro.label}</span>
           )}
-          <ChevronDown
-            className="size-3.5 text-text-secondary"
-            strokeWidth={1.5}
+          <span
             aria-hidden="true"
+            className={cn(
+              'pixel-chevron ml-0.5',
+              open ? '-rotate-90' : 'rotate-90'
+            )}
           />
         </Button>
       </PopoverTrigger>
       <PopoverContent
         align="end"
-        className="w-72"
+        sideOffset={8}
+        className="w-80"
         role="dialog"
         aria-label={strings.pomodoro.controlsAriaLabel}
       >
         {active ? (
           <div className="flex flex-col gap-3">
-            <div>
-              <p className="text-sm font-medium text-text-primary">
-                {strings.pomodoro.activeTitle(
-                  phaseLabel ?? '',
-                  preset ?? '25/5'
-                )}
-              </p>
-              <p className="text-xs text-text-secondary">
-                {iAmBroadcaster
-                  ? strings.pomodoro.drivingSelf
-                  : strings.pomodoro.drivenBy(
-                      broadcasterName ?? strings.session.broadcasterFallback
-                    )}
-              </p>
+            <div className="flex items-center gap-4">
+              <Sprite name="timer" size="lg" />
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-text-secondary">
+                  {strings.pomodoro.activeTitle(
+                    phaseLabel ?? '',
+                    preset ?? '25/5'
+                  )}
+                </p>
+                <p className="text-3xl font-bold text-text-primary tabular-nums">
+                  {formatMs(remaining)}
+                </p>
+                <p className="mt-1 text-xs break-words text-text-muted">
+                  {iAmBroadcaster
+                    ? strings.pomodoro.drivingSelf
+                    : strings.pomodoro.drivenBy(
+                        broadcasterName ?? strings.session.broadcasterFallback
+                      )}
+                </p>
+              </div>
             </div>
             {/* Single-driver model: only the broadcaster can stop the shared
                 timer. For receivers the stop() controller call is a no-op the
                 broadcaster's next tick would resurrect within 5s, so we show
                 a read-only active view (title + "driven by") instead. */}
             {iAmBroadcaster && (
-              <>
-                <Separator />
-                <Button
-                  variant="destructive"
-                  size="sm"
-                  onClick={() => {
-                    onStop()
-                    setOpen(false)
-                  }}
-                >
-                  {strings.pomodoro.stopCta}
-                </Button>
-              </>
+              <Button
+                variant="destructive"
+                size="sm"
+                className="self-end"
+                onClick={() => {
+                  onStop()
+                  setOpen(false)
+                }}
+              >
+                {strings.pomodoro.stopCta}
+              </Button>
             )}
           </div>
         ) : (
-          <div className="flex flex-col gap-3">
-            <p className="text-sm font-medium text-text-primary">
+          <div className="flex flex-col gap-2">
+            <p className="px-1 text-lg font-bold text-text-primary">
               {strings.pomodoro.startTitle}
             </p>
-            <RadioGroup
-              className="gap-2 text-sm"
-              aria-label={strings.pomodoro.presetLegend}
-              value={pickedPreset}
-              onValueChange={(value) =>
-                setPickedPreset(value as PomodoroPreset)
-              }
-            >
-              <PresetRadio
-                value="25/5"
-                label={strings.pomodoro.presets['25/5'].label}
-                hint={strings.pomodoro.presets['25/5'].hint}
-                checked={pickedPreset === '25/5'}
-              />
-              <PresetRadio
-                value="50/10"
-                label={strings.pomodoro.presets['50/10'].label}
-                hint={strings.pomodoro.presets['50/10'].hint}
-                checked={pickedPreset === '50/10'}
-              />
-              <PresetRadio
-                value="custom"
-                label={strings.pomodoro.presets.custom.label}
-                hint={strings.pomodoro.presets.custom.hint}
-                checked={pickedPreset === 'custom'}
-              />
-            </RadioGroup>
+            <CursorScope>
+              <RadioGroup
+                className="gap-0"
+                aria-label={strings.pomodoro.presetLegend}
+                value={pickedPreset}
+                onValueChange={(value) =>
+                  setPickedPreset(value as PomodoroPreset)
+                }
+              >
+                <PresetRadio
+                  value="25/5"
+                  label={strings.pomodoro.presets['25/5'].label}
+                  hint={strings.pomodoro.presets['25/5'].hint}
+                />
+                <PresetRadio
+                  value="50/10"
+                  label={strings.pomodoro.presets['50/10'].label}
+                  hint={strings.pomodoro.presets['50/10'].hint}
+                />
+                <PresetRadio
+                  value="custom"
+                  label={strings.pomodoro.presets.custom.label}
+                  hint={strings.pomodoro.presets.custom.hint}
+                />
+              </RadioGroup>
+            </CursorScope>
             {pickedPreset === 'custom' ? (
               <CustomDurationFields
                 work={customWork}
@@ -189,9 +197,9 @@ export function SessionTimer({
                 onRestChange={setCustomRest}
               />
             ) : null}
-            <Separator />
             <Button
               size="sm"
+              className="mt-1 self-end"
               onClick={() => {
                 onStart(startArgsFor(pickedPreset, customWork, customRest))
                 setOpen(false)
@@ -206,32 +214,30 @@ export function SessionTimer({
   )
 }
 
+// A menu row: the gold cursor hangs in its left padding, like in a dropdown.
 function PresetRadio({
   value,
   label,
   hint,
-  checked,
 }: {
   value: PomodoroPreset
   label: string
   hint: string
-  checked: boolean
 }) {
   const id = `pomodoro-preset-${value}`
+  const { rowProps } = useCursorRow()
   return (
     <label
       htmlFor={id}
-      className={cn(
-        'flex cursor-pointer items-start gap-3 rounded-md border px-3 py-2 transition-colors',
-        checked
-          ? 'border-accent-default bg-bg-raised'
-          : 'border-border-default hover:bg-bg-raised'
-      )}
+      {...rowProps}
+      className="flex cursor-pointer items-center gap-3 py-2 pr-1 pl-5 [--cursor-x:3px] data-[current]:pixel-cursor"
     >
-      <RadioGroupItem id={id} value={value} className="mt-1" />
-      <span className="flex flex-col">
-        <span className="font-medium text-text-primary">{label}</span>
-        <span className="text-xs text-text-secondary">{hint}</span>
+      <RadioGroupItem id={id} value={value} />
+      <span className="flex min-w-0 flex-col">
+        <span className="text-sm font-semibold text-text-primary tabular-nums">
+          {label}
+        </span>
+        <span className="text-xs text-text-muted">{hint}</span>
       </span>
     </label>
   )
@@ -253,7 +259,7 @@ function CustomDurationFields({
 }) {
   const copy = strings.pomodoro.custom
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-1.5 pr-1 pl-13">
       <div className="grid grid-cols-2 gap-3">
         <div className="flex flex-col gap-1">
           <Label htmlFor="pomodoro-custom-work" className="text-xs">
@@ -286,7 +292,7 @@ function CustomDurationFields({
           />
         </div>
       </div>
-      <p className="text-xs text-text-secondary">
+      <p className="text-xs text-text-muted">
         {copy.bounds(
           CUSTOM_WORK_MIN,
           CUSTOM_WORK_MAX,

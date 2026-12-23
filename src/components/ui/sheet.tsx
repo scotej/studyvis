@@ -1,5 +1,4 @@
 import * as React from 'react'
-import { XIcon } from 'lucide-react'
 import { Dialog as SheetPrimitive } from 'radix-ui'
 
 import { cn } from '@/lib/utils'
@@ -58,23 +57,23 @@ function SheetContent({
       <SheetPrimitive.Content
         data-slot="sheet-content"
         className={cn(
-          'fixed z-50 flex flex-col gap-4 bg-bg-base shadow-lg ease-out-token data-[state=closed]:animate-out data-[state=closed]:duration-base data-[state=open]:animate-in data-[state=open]:duration-base',
+          'fixed z-50 flex flex-col gap-4 border-border-default bg-bg-side ease-out-token data-[state=closed]:animate-out data-[state=closed]:duration-base data-[state=open]:animate-in data-[state=open]:duration-base',
           side === 'right' &&
-            'inset-y-0 right-0 h-full w-3/4 border-l data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right sm:max-w-sm',
+            'inset-y-0 right-0 h-full w-3/4 border-l-2 data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right sm:max-w-sm',
           side === 'left' &&
-            'inset-y-0 left-0 h-full w-3/4 border-r data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left sm:max-w-sm',
+            'inset-y-0 left-0 h-full w-3/4 border-r-2 data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left sm:max-w-sm',
           side === 'top' &&
-            'inset-x-0 top-0 h-auto border-b data-[state=closed]:slide-out-to-top data-[state=open]:slide-in-from-top',
+            'inset-x-0 top-0 h-auto border-b-2 data-[state=closed]:slide-out-to-top data-[state=open]:slide-in-from-top',
           side === 'bottom' &&
-            'inset-x-0 bottom-0 h-auto border-t data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom',
+            'inset-x-0 bottom-0 h-auto border-t-2 data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom',
           className
         )}
         {...props}
       >
         {children}
         {showCloseButton && (
-          <SheetPrimitive.Close className="absolute top-4 right-4 rounded-xs opacity-70 ring-offset-bg-base transition-opacity hover:opacity-100 focus:ring-2 focus:ring-accent-default focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none data-[state=open]:bg-bg-raised">
-            <XIcon className="size-4" />
+          <SheetPrimitive.Close className="pixel-notch absolute top-3 right-3 flex size-8.5 items-center justify-center text-text-muted outline-none hover:bg-bg-selection hover:text-text-primary focus-visible:text-text-primary focus-visible:edge-accent-cursor disabled:pointer-events-none">
+            <span aria-hidden="true" className="pixel-cross" />
             <span className="sr-only">Close</span>
           </SheetPrimitive.Close>
         )}
@@ -110,7 +109,10 @@ function SheetTitle({
   return (
     <SheetPrimitive.Title
       data-slot="sheet-title"
-      className={cn('font-semibold text-text-primary', className)}
+      className={cn(
+        'text-lg leading-tight font-bold text-text-primary',
+        className
+      )}
       {...props}
     />
   )
@@ -123,7 +125,7 @@ function SheetDescription({
   return (
     <SheetPrimitive.Description
       data-slot="sheet-description"
-      className={cn('text-sm text-text-secondary', className)}
+      className={cn('text-sm text-text-muted', className)}
       {...props}
     />
   )

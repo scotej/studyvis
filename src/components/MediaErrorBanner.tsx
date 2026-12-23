@@ -1,5 +1,4 @@
-import { AlertTriangle, ExternalLink, RotateCcw } from 'lucide-react'
-
+import { DialogueBox, DialogueText } from '@/components/DialogueBox'
 import { Button } from '@/components/ui/button'
 import { mediaErrorKind } from '@/lib/mediaError'
 import { cn } from '@/lib/utils'
@@ -18,9 +17,9 @@ export type MediaErrorBannerProps = {
   className?: string
 }
 
-// Inline recovery banner shown when camera/mic acquisition fails at session
-// join. Replaces the old raw-message dead-end: calm copy keyed on the error
-// name, plus a "Try again" action that re-attempts acquisition.
+// The session's dialogue box, shown above the grid when camera/mic acquisition
+// fails at session join: calm copy keyed on the error name, plus a "Try again"
+// action that re-attempts acquisition.
 export function MediaErrorBanner({
   errorName,
   onRetry,
@@ -31,38 +30,24 @@ export function MediaErrorBanner({
   const copy = strings.session.mediaErrors[kind]
 
   return (
-    <div
-      role="alert"
-      aria-live="assertive"
-      className={cn(
-        'mb-4 flex items-start gap-3 rounded-md border border-status-warning/40 bg-bg-surface px-4 py-3',
-        className
-      )}
-    >
-      <span
-        aria-hidden="true"
-        className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-status-warning/15 text-status-warning"
-      >
-        <AlertTriangle className="size-4" />
-      </span>
-      <div className="flex flex-col gap-2">
-        <div className="flex flex-col gap-1">
-          <span className="text-sm font-medium text-text-primary">
-            {copy.title}
-          </span>
-          <span className="text-sm text-text-secondary">{copy.body}</span>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button size="sm" onClick={onRetry}>
-            <RotateCcw /> {strings.session.mediaErrors.tryAgainCta}
-          </Button>
-          {onOpenSettings ? (
-            <Button variant="secondary" size="sm" onClick={onOpenSettings}>
-              <ExternalLink /> {strings.session.mediaErrors.openSettingsCta}
+    <div role="alert" aria-live="assertive" className={cn('mb-4', className)}>
+      <DialogueBox
+        sprite="warning"
+        action={
+          <div className="flex items-center gap-2">
+            {onOpenSettings ? (
+              <Button variant="outline" size="sm" onClick={onOpenSettings}>
+                {strings.session.mediaErrors.openSettingsCta}
+              </Button>
+            ) : null}
+            <Button size="sm" onClick={onRetry}>
+              {strings.session.mediaErrors.tryAgainCta}
             </Button>
-          ) : null}
-        </div>
-      </div>
+          </div>
+        }
+      >
+        <DialogueText text={copy.title} detail={copy.body} />
+      </DialogueBox>
     </div>
   )
 }

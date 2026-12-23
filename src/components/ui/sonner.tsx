@@ -19,6 +19,11 @@ const Toaster = ({ ...props }: ToasterProps) => {
   return (
     <Sonner
       theme={sonnerTheme}
+      // The bottom of a page belongs to its dialogue box, and to the controls in
+      // a session. The middle, just under the title row, is free on every screen:
+      // names are on the left and controls on the right.
+      position="top-center"
+      offset={{ top: 64 }}
       className="toaster group"
       icons={{
         success: <CircleCheckIcon className="size-4" />,
@@ -30,8 +35,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
         {
           '--normal-bg': 'var(--bg-raised)',
           '--normal-text': 'var(--text-primary)',
-          '--normal-border': 'var(--border-default)',
-          '--border-radius': 'var(--radius-token-md)',
+          '--normal-border': 'var(--border-strong)',
         } as React.CSSProperties
       }
       {...props}

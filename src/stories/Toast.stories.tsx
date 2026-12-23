@@ -39,7 +39,7 @@ export const Triggers: Story = {
           With description
         </Button>
       </div>
-      <Toaster position="bottom-right" />
+      <Toaster />
     </div>
   ),
 }

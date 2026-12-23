@@ -4,10 +4,19 @@
 // hints. All pairing state arrives via the `AddFriendPhase` discriminated
 // union from the AddFriendDialog container — no trystero, no stores here.
 
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
-import { CheckIcon, CopyIcon } from 'lucide-react'
+import {
+  lazy,
+  type ReactNode,
+  Suspense,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react'
+import { CopyIcon } from 'lucide-react'
 import { toast } from 'sonner'
 
+import { Sprite } from '@/components/Sprite'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -19,6 +28,8 @@ import {
 } from '@/components/ui/dialog'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
+import type { SpriteName } from '@/design/sprites'
+import { cn } from '@/lib/utils'
 // The QR encoder (qrcode) and scanner (jsqr) are moderate vendor deps used
 // only inside this pairing dialog, never on a launch path. Lazy-load them so
 // both land in a chunk fetched when the dialog opens, out of the cold-start
@@ -45,6 +56,9 @@ import {
   tokenizePairWords,
 } from './wordlist'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+
+// Down the columns, like the recovery words: 1 to 4, 5 to 8, 9 to 12.
+const WORD_GRID = 'grid grid-flow-col grid-rows-4 gap-x-8 gap-y-1.5'
 
 export type AddFriendTab = 'host' | 'join'
 export type AddFriendMode = 'card' | 'legacy'
@@ -126,13 +140,13 @@ export function AddFriendDialogView({
 }: AddFriendDialogViewProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      {/* Wider than the primitive's max-w-lg so the card surface fits QR +
-          import controls side by side; the max-h + overflow guard keeps every
-          sub-surface (card / scanner / legacy) reachable at the 1024×640
-          window minimum — the dialog is fixed-centered, so without it
-          overflow clips equally off both screen edges with nothing to
-          scroll (title, footer and close button all become unreachable). */}
-      <DialogContent className="texture-cardstock max-h-[calc(100vh-4rem)] max-w-3xl overflow-y-auto">
+      {/* Wider than the primitive's max-w-lg so the QR code and the words
+          beside it fit side by side. Every sub-surface fits the 1024×640
+          window minimum; the max-h + overflow guard is for text that grows.
+          The dialog is fixed-centered, so without it overflow clips equally
+          off both screen edges with nothing to scroll (title, footer and
+          close button all become unreachable). */}
+      <DialogContent className="max-h-[calc(100vh-4rem)] max-w-3xl overflow-y-auto">
         {missingDisplayName ? (
           <MissingDisplayNamePanel onCancel={onCancel} />
         ) : mode === 'legacy' ? (
@@ -166,10 +180,13 @@ function MissingDisplayNamePanel({ onCancel }: { onCancel: () => void }) {
   const copy = strings.friends.addDialog.missingName
   return (
     <div className="flex flex-col gap-5">
-      <DialogHeader>
-        <DialogTitle>{copy.title}</DialogTitle>
-        <DialogDescription>{copy.body}</DialogDescription>
-      </DialogHeader>
+      <div className="flex items-center gap-5">
+        <Sprite name="identity" size="lg" />
+        <DialogHeader>
+          <DialogTitle>{copy.title}</DialogTitle>
+          <DialogDescription>{copy.body}</DialogDescription>
+        </DialogHeader>
+      </div>
       <DialogFooter>
         <Button variant="outline" onClick={onCancel}>
           {copy.cta}
@@ -255,7 +272,7 @@ function CardSurface({
             640px window minimum. 384px is plenty for camera aiming. */}
         <div className="mx-auto w-full max-w-sm">
           <Suspense
-            fallback={<Skeleton className="aspect-square w-full rounded-lg" />}
+            fallback={<Skeleton className="aspect-square w-full bg-bg-sunk" />}
           >
             <PairQrScanner
               onDecode={handleScanDecode}
@@ -281,125 +298,108 @@ function CardSurface({
         <DialogDescription>{card.description}</DialogDescription>
       </DialogHeader>
 
-      {/* Two columns — QR left, import controls right — so the pane's
-          height stays inside the 1024×640 window minimum. The previous
-          single-column stack (QR at 320 above the import section) computed
-          to ~890px against an 800px default viewport, clipping the title
-          and footer off both screen edges. Left column is fixed at w-72 to
-          match the QR; an auto column would size to the captions'
-          unwrapped max-content instead. */}
-      <div className="grid gap-6 sm:grid-cols-[auto_1fr]">
-        <section className="mx-auto flex w-72 flex-col items-center gap-2 sm:mx-0">
-          <h3 className="self-start text-sm font-medium text-text-primary">
-            {card.yourCodeHeading}
-          </h3>
-          {cardBuildError ? (
+      {/* The picture on the left, and on the right the two halves of the swap:
+          give yours, take theirs. The QR is 288 because the card is a dense
+          ~200-char byte-mode payload, so more px-per-module keeps it scannable
+          from a laptop camera across a desk, and that is also as tall as the
+          words beside it. */}
+      <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-6">
+        {cardBuildError ? (
+          <div className="flex size-72 flex-col items-center justify-center gap-4 p-6 text-center">
+            <Sprite name="warning" size="lg" />
             <p role="alert" className="text-sm text-status-alerted">
               {card.codeError}
             </p>
-          ) : myCardLink ? (
-            <>
-              {/* Larger than the legacy word QR (224): the card is a denser
-                  ~200-char byte-mode payload, so more px-per-module keeps it
-                  scannable from a laptop camera across a desk. 288 (not the
-                  earlier 320) is the largest size that keeps the whole pane
-                  inside the window minimum alongside the import column. */}
-              <Suspense
-                fallback={
-                  <Skeleton className="aspect-square w-72 rounded-lg" />
-                }
-              >
-                <PairQrCode value={myCardLink} label={card.qrAlt} size={288} />
-              </Suspense>
-              <p className="text-center text-xs text-text-muted">
-                {card.qrCaption}
-              </p>
+          </div>
+        ) : myCardLink ? (
+          <Suspense fallback={<Skeleton className="size-72 bg-bg-sunk" />}>
+            <PairQrCode value={myCardLink} label={card.qrAlt} size={288} />
+          </Suspense>
+        ) : (
+          <div
+            className="relative size-72"
+            aria-busy="true"
+            aria-label={card.codeBuilding}
+          >
+            <Skeleton className="size-full bg-bg-sunk" />
+            <p className="absolute inset-0 flex items-center justify-center text-xs text-text-muted">
+              {card.codeBuilding}
+            </p>
+          </div>
+        )}
+
+        <div className="flex min-w-0 flex-col justify-between gap-6">
+          <section className="flex flex-col items-start gap-1">
+            <PartHeading>{card.yourCodeHeading}</PartHeading>
+            <p className="text-sm text-text-secondary">
+              {card.yourCodeCaption}
+            </p>
+            <Button
+              variant="outline"
+              size="sm"
+              className="mt-2"
+              onClick={() => void handleCopy()}
+              disabled={cardBuildError || !myCardLink}
+              aria-label={card.copyAriaLabel}
+            >
+              <CopyLabel
+                copied={copied}
+                idle={card.copyCta}
+                done={card.copiedCta}
+              />
+            </Button>
+          </section>
+
+          <section className="flex flex-col gap-1">
+            <PartHeading>{card.addHeading}</PartHeading>
+            <p className="text-sm text-text-secondary">{card.addBody}</p>
+            <Textarea
+              value={pasteValue}
+              onChange={(e) => setPasteValue(e.target.value)}
+              aria-label={card.inputAriaLabel}
+              rows={2}
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              className="mt-2 max-h-24 resize-none font-mono text-xs"
+            />
+            <div className="mt-1 flex items-center gap-2">
               <Button
+                type="button"
                 variant="outline"
                 size="sm"
-                onClick={() => void handleCopy()}
-                aria-label={card.copyAriaLabel}
+                onClick={() => setScanning(true)}
               >
-                {copied ? (
-                  <>
-                    <CheckIcon /> {card.copiedCta}
-                  </>
-                ) : (
-                  <>
-                    <CopyIcon /> {card.copyCta}
-                  </>
-                )}
+                {card.scanCta}
               </Button>
-              <p className="text-center text-xs text-text-muted">
-                {card.yourCodeCaption}
-              </p>
-            </>
-          ) : (
-            <div
-              className="flex flex-col items-center gap-2"
-              aria-busy="true"
-              aria-label={card.codeBuilding}
-            >
-              <Skeleton className="aspect-square w-72 rounded-lg" />
-              <p className="text-xs text-text-muted">{card.codeBuilding}</p>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => void handlePasteClipboard()}
+              >
+                {card.pasteCta}
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                className="ml-auto"
+                onClick={handleAddTyped}
+                disabled={!pasteValue.trim()}
+              >
+                {card.addCta}
+              </Button>
             </div>
-          )}
-        </section>
-
-        <section className="flex min-w-0 flex-col gap-3">
-          <div className="flex flex-col gap-1">
-            <h3 className="text-sm font-medium text-text-primary">
-              {card.addHeading}
-            </h3>
-            <p className="text-xs text-text-muted">{card.addBody}</p>
-          </div>
-          <div className="flex items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setScanning(true)}
-            >
-              {card.scanCta}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => void handlePasteClipboard()}
-            >
-              {card.pasteCta}
-            </Button>
-          </div>
-          <Textarea
-            value={pasteValue}
-            onChange={(e) => setPasteValue(e.target.value)}
-            aria-label={card.inputAriaLabel}
-            rows={2}
-            autoCapitalize="none"
-            autoCorrect="off"
-            spellCheck={false}
-            className="font-mono text-xs"
-          />
-          <div className="flex justify-end">
-            <Button
-              type="button"
-              size="sm"
-              onClick={handleAddTyped}
-              disabled={!pasteValue.trim()}
-            >
-              {card.addCta}
-            </Button>
-          </div>
-        </section>
+          </section>
+        </div>
       </div>
 
-      <DialogFooter className="flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <DialogFooter className="items-center justify-between">
         <Button
           type="button"
           variant="ghost"
           size="sm"
-          className="justify-start text-text-secondary"
+          className="-ml-3"
           onClick={onUseLegacy}
         >
           {card.legacyLink}
@@ -409,6 +409,31 @@ function CardSurface({
         </Button>
       </DialogFooter>
     </div>
+  )
+}
+
+// A small heading over one part of a dialog.
+function PartHeading({ children }: { children: ReactNode }) {
+  return <h3 className="text-xs font-semibold text-accent-value">{children}</h3>
+}
+
+function CopyLabel({
+  copied,
+  idle,
+  done,
+}: {
+  copied: boolean
+  idle: string
+  done: string
+}) {
+  return copied ? (
+    <>
+      <span aria-hidden="true" className="pixel-tick" /> {done}
+    </>
+  ) : (
+    <>
+      <CopyIcon /> {idle}
+    </>
   )
 }
 
@@ -435,7 +460,7 @@ function LegacyStep({
 }) {
   const pair = strings.friends.addDialog.pair
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-4">
       <DialogHeader>
         <DialogTitle>{pair.title}</DialogTitle>
         <DialogDescription>
@@ -446,44 +471,73 @@ function LegacyStep({
       {phase.kind === 'success' ? (
         <SuccessPanel name={phase.name} />
       ) : (
-        <>
-          <Tabs
-            value={tab}
-            onValueChange={(v) => onTabChange(v as AddFriendTab)}
-          >
-            <TabsList>
-              <TabsTrigger value="host">{pair.tabs.generate}</TabsTrigger>
-              <TabsTrigger value="join">{pair.tabs.enter}</TabsTrigger>
-            </TabsList>
-            <TabsContent value="host" className="mt-4">
-              <HostPanel
-                phase={phase}
-                onStart={onStartHost}
-                onCancel={onCancel}
-                onCopyLink={onCopyLink}
-              />
-            </TabsContent>
-            <TabsContent value="join" className="mt-4">
-              <JoinPanel
-                key={`join-${(initialWords ?? []).join('-')}`}
-                phase={phase}
-                onSubmit={onJoinSubmit}
-                onCancel={onCancel}
-                initialWords={initialWords}
-              />
-            </TabsContent>
-          </Tabs>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="self-start text-text-secondary"
-            onClick={onBack}
-          >
-            {strings.friends.addDialog.card.backToCards}
-          </Button>
-        </>
+        <Tabs value={tab} onValueChange={(v) => onTabChange(v as AddFriendTab)}>
+          <TabsList>
+            <TabsTrigger value="host">{pair.tabs.generate}</TabsTrigger>
+            <TabsTrigger value="join">{pair.tabs.enter}</TabsTrigger>
+          </TabsList>
+          <TabsContent value="host" className="mt-3">
+            <HostPanel
+              phase={phase}
+              onStart={onStartHost}
+              onCancel={onCancel}
+              onCopyLink={onCopyLink}
+              onBack={onBack}
+            />
+          </TabsContent>
+          <TabsContent value="join" className="mt-3">
+            <JoinPanel
+              key={`join-${(initialWords ?? []).join('-')}`}
+              phase={phase}
+              onSubmit={onJoinSubmit}
+              onCancel={onCancel}
+              onBack={onBack}
+              initialWords={initialWords}
+            />
+          </TabsContent>
+        </Tabs>
       )}
+    </div>
+  )
+}
+
+// The way back to the ContactCard on the left, the way on at the right.
+function LegacyFooter({
+  onBack,
+  children,
+}: {
+  onBack: () => void
+  children: ReactNode
+}) {
+  return (
+    <DialogFooter className="items-center">
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        className="mr-auto -ml-3"
+        onClick={onBack}
+      >
+        <span aria-hidden="true" className="pixel-chevron rotate-180" />
+        {strings.common.actions.back}
+      </Button>
+      {children}
+    </DialogFooter>
+  )
+}
+
+// Where a pairing stands: a picture, the news, and what to do about it.
+function PairStatus({
+  sprite,
+  children,
+}: {
+  sprite: SpriteName
+  children: ReactNode
+}) {
+  return (
+    <div className="flex items-center gap-4">
+      <Sprite name={sprite} size="md" />
+      <div className="flex min-w-0 flex-col gap-0.5">{children}</div>
     </div>
   )
 }
@@ -493,11 +547,13 @@ function HostPanel({
   onStart,
   onCancel,
   onCopyLink,
+  onBack,
 }: {
   phase: AddFriendPhase
   onStart: () => void
   onCancel: () => void
   onCopyLink: (words: string[]) => Promise<boolean>
+  onBack: () => void
 }) {
   const [copied, setCopied] = useState(false)
   const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -520,56 +576,47 @@ function HostPanel({
       copiedTimer.current = setTimeout(() => setCopied(false), 1500)
     }
     return (
-      <div className="flex flex-col gap-5">
-        <div className="flex flex-col items-center gap-2">
-          <Suspense
-            fallback={<Skeleton className="aspect-square w-56 rounded-lg" />}
-          >
+      <div className="flex flex-col gap-4">
+        <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-6">
+          <Suspense fallback={<Skeleton className="size-56 bg-bg-sunk" />}>
             <PairQrCode value={encodePairLink(words)} label={host.qrAlt} />
           </Suspense>
-          <p className="text-xs text-text-muted">{host.qrCaption}</p>
-          <p className="text-center text-xs text-text-muted">
-            {host.freshnessNote}
-          </p>
+          <div className="flex min-w-0 flex-col items-start justify-between gap-3">
+            <p className="text-sm text-text-secondary">{host.qrCaption}</p>
+            <ol aria-label={host.codeAriaLabel} className={WORD_GRID}>
+              {words.map((word, index) => (
+                <li key={index} className="flex items-baseline gap-3">
+                  <span className="w-5 text-right text-xs text-text-muted tabular-nums">
+                    {index + 1}
+                  </span>
+                  <span className="font-mono text-sm text-text-primary">
+                    {word}
+                  </span>
+                </li>
+              ))}
+            </ol>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => void handleCopy()}
+              aria-label={host.copyAriaLabel}
+            >
+              <CopyLabel
+                copied={copied}
+                idle={host.copyCta}
+                done={host.copiedCta}
+              />
+            </Button>
+            <p className="text-xs text-text-muted">{host.freshnessNote}</p>
+          </div>
         </div>
-        <ol
-          aria-label={host.codeAriaLabel}
-          className="grid grid-cols-3 gap-x-6 gap-y-2 rounded-lg border border-border-default bg-bg-surface p-4 font-mono text-sm leading-snug"
-        >
-          {words.map((word, index) => (
-            <li key={index} className="flex items-baseline gap-3 tabular-nums">
-              <span className="w-6 text-right text-text-muted">
-                {String(index + 1).padStart(2, '0')}
-              </span>
-              <span className="text-text-primary">{word}</span>
-            </li>
-          ))}
-        </ol>
-        <div className="flex items-center justify-between gap-3">
-          <HostStatusLine phase={phase} />
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => void handleCopy()}
-            aria-label={host.copyAriaLabel}
-          >
-            {copied ? (
-              <>
-                <CheckIcon /> {host.copiedCta}
-              </>
-            ) : (
-              <>
-                <CopyIcon /> {host.copyCta}
-              </>
-            )}
-          </Button>
-        </div>
+        <HostStatusLine phase={phase} />
         <ErrorBanner phase={phase} />
-        <DialogFooter>
+        <LegacyFooter onBack={onBack}>
           <Button variant="outline" onClick={onCancel}>
             {strings.common.actions.cancel}
           </Button>
-        </DialogFooter>
+        </LegacyFooter>
       </div>
     )
   }
@@ -580,9 +627,9 @@ function HostPanel({
         {host.introBody(PAIR_WORD_COUNT)}
       </p>
       <ErrorBanner phase={phase} />
-      <DialogFooter>
+      <LegacyFooter onBack={onBack}>
         <Button onClick={onStart}>{host.generateCta}</Button>
-      </DialogFooter>
+      </LegacyFooter>
     </div>
   )
 }
@@ -593,37 +640,41 @@ function HostStatusLine({ phase }: { phase: AddFriendPhase }) {
   // F5 — peer arrived but no direct link formed: the most actionable failure.
   if (phase.linkStalled) {
     return (
-      <p
-        className="text-sm text-status-warning"
-        aria-live="polite"
-        role="alert"
-      >
-        {host.linkStalled}
-      </p>
+      <PairStatus sprite="warning">
+        <p
+          className="text-sm text-status-warning"
+          aria-live="polite"
+          role="alert"
+        >
+          {host.linkStalled}
+        </p>
+      </PairStatus>
     )
   }
   if (phase.peerArrived) {
     return (
-      <p className="text-sm text-text-secondary" aria-live="polite">
-        {host.connected}
-      </p>
+      <PairStatus sprite="friends">
+        <p className="text-base text-text-primary" aria-live="polite">
+          {host.connected}
+        </p>
+      </PairStatus>
     )
   }
   return (
-    <div className="flex flex-col gap-1">
-      <p className="text-sm text-text-secondary" aria-live="polite">
+    <PairStatus sprite="network">
+      <p className="text-base text-text-primary" aria-live="polite">
         {host.waiting}
       </p>
       {/* F1 — a network join error blames the user's own connection, not the
           friend; it takes precedence over the friend-blaming still-waiting hint. */}
       {phase.networkTrouble ? (
-        <p className="text-xs text-status-warning" role="alert">
+        <p className="text-sm text-status-warning" role="alert">
           {host.networkTrouble}
         </p>
       ) : phase.longWait ? (
-        <p className="text-xs text-text-muted">{host.stillWaiting}</p>
+        <p className="text-sm text-text-muted">{host.stillWaiting}</p>
       ) : null}
-    </div>
+    </PairStatus>
   )
 }
 
@@ -641,11 +692,13 @@ function JoinPanel({
   phase,
   onSubmit,
   onCancel,
+  onBack,
   initialWords,
 }: {
   phase: AddFriendPhase
   onSubmit: (words: string[]) => void
   onCancel: () => void
+  onBack: () => void
   initialWords?: string[]
 }) {
   // F10 — initialized from the deep-link words (prefill ONLY: the user reviews
@@ -712,8 +765,8 @@ function JoinPanel({
   if (inProgress) {
     return (
       <div className="flex flex-col gap-5">
-        <div className="flex flex-col gap-1">
-          {phase.linkStalled ? (
+        {phase.linkStalled ? (
+          <PairStatus sprite="warning">
             <p
               className="text-sm text-status-warning"
               aria-live="polite"
@@ -721,34 +774,27 @@ function JoinPanel({
             >
               {join.linkStalled}
             </p>
-          ) : (
-            <>
-              <p className="text-sm text-text-secondary" aria-live="polite">
-                {phase.peerArrived ? join.connected : join.searching}
+          </PairStatus>
+        ) : (
+          <PairStatus sprite={phase.peerArrived ? 'friends' : 'network'}>
+            <p className="text-base text-text-primary" aria-live="polite">
+              {phase.peerArrived ? join.connected : join.searching}
+            </p>
+            {/* F1 network-trouble hint outranks the still-searching one. */}
+            {!phase.peerArrived && phase.networkTrouble ? (
+              <p className="text-sm text-status-warning" role="alert">
+                {join.networkTrouble}
               </p>
-              {/* F1 network-trouble hint outranks the still-searching one. */}
-              {!phase.peerArrived && phase.networkTrouble ? (
-                <p className="text-xs text-status-warning" role="alert">
-                  {join.networkTrouble}
-                </p>
-              ) : !phase.peerArrived && phase.longWait ? (
-                <p className="text-xs text-text-muted">{join.stillSearching}</p>
-              ) : null}
-            </>
-          )}
-        </div>
-        <div
-          aria-hidden="true"
-          className="flex flex-col gap-2 rounded-lg border border-border-default bg-bg-surface p-4"
-        >
-          <Skeleton className="h-3 w-2/3" />
-          <Skeleton className="h-3 w-1/2" />
-        </div>
-        <DialogFooter>
+            ) : !phase.peerArrived && phase.longWait ? (
+              <p className="text-sm text-text-muted">{join.stillSearching}</p>
+            ) : null}
+          </PairStatus>
+        )}
+        <LegacyFooter onBack={onBack}>
           <Button variant="outline" onClick={onCancel}>
             {strings.common.actions.cancel}
           </Button>
-        </DialogFooter>
+        </LegacyFooter>
       </div>
     )
   }
@@ -756,21 +802,25 @@ function JoinPanel({
   if (scanning) {
     return (
       <div className="flex flex-col gap-4">
-        <p className="text-sm text-text-secondary">{join.scanHint}</p>
-        <Suspense
-          fallback={<Skeleton className="aspect-square w-full rounded-lg" />}
-        >
-          <PairQrScanner
-            onDecode={handleScanDecode}
-            onError={handleScanError}
-            label={join.scanAria}
-          />
-        </Suspense>
-        <DialogFooter>
+        {/* 288, like the friend code's QR: a full-width square would outgrow
+            the 640px window minimum. */}
+        <div className="grid grid-cols-[18rem_minmax(0,1fr)] items-center gap-6">
+          <Suspense
+            fallback={<Skeleton className="aspect-square w-full bg-bg-sunk" />}
+          >
+            <PairQrScanner
+              onDecode={handleScanDecode}
+              onError={handleScanError}
+              label={join.scanAria}
+            />
+          </Suspense>
+          <p className="text-base text-text-primary">{join.scanHint}</p>
+        </div>
+        <LegacyFooter onBack={onBack}>
           <Button variant="outline" onClick={() => setScanning(false)}>
             {strings.common.actions.cancel}
           </Button>
-        </DialogFooter>
+        </LegacyFooter>
       </div>
     )
   }
@@ -787,7 +837,9 @@ function JoinPanel({
         onSubmit(words)
       }}
     >
-      <p className="text-xs text-text-muted">{join.hint(PAIR_WORD_COUNT)}</p>
+      <p className="text-sm text-text-secondary">
+        {join.hint(PAIR_WORD_COUNT)}
+      </p>
       <PairWordInput
         values={words}
         onChange={setWords}
@@ -797,23 +849,20 @@ function JoinPanel({
       />
       <div className="flex items-center justify-between gap-3">
         <p
-          className={
-            valid
-              ? 'text-xs text-status-focused'
-              : filledCount > 0 && filledCount === validCount
-                ? 'text-xs text-text-secondary'
-                : 'text-xs text-text-muted'
-          }
+          className={cn(
+            'text-xs tabular-nums',
+            valid ? 'text-status-focused' : 'text-text-muted'
+          )}
         >
           {join.validCount(validCount, PAIR_WORD_COUNT)}
           {filledCount > 0 && filledCount > validCount
             ? ` · ${join.notInWordlist(filledCount - validCount)}`
             : ''}
         </p>
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-2">
           <Button
             type="button"
-            variant="ghost"
+            variant="outline"
             size="sm"
             onClick={() => setScanning(true)}
           >
@@ -821,7 +870,7 @@ function JoinPanel({
           </Button>
           <Button
             type="button"
-            variant="ghost"
+            variant="outline"
             size="sm"
             onClick={() => void handlePasteCode()}
           >
@@ -839,19 +888,19 @@ function JoinPanel({
         </div>
       </div>
       {allInWordlist && !valid ? (
-        <p className="text-xs text-status-alerted" role="alert">
+        <p className="text-sm text-status-alerted" role="alert">
           {join.checksumHint}
         </p>
       ) : null}
       <ErrorBanner phase={phase} />
-      <DialogFooter>
+      <LegacyFooter onBack={onBack}>
         <Button variant="outline" onClick={onCancel}>
           {strings.common.actions.cancel}
         </Button>
         <Button type="submit" disabled={!valid} aria-disabled={!valid}>
           {join.connectCta}
         </Button>
-      </DialogFooter>
+      </LegacyFooter>
     </form>
   )
 }
@@ -861,10 +910,10 @@ function SuccessPanel({ name }: { name: string }) {
   return (
     <div
       role="status"
-      className="flex flex-col items-center gap-3 rounded-lg border border-status-focused/40 bg-status-focused/10 px-6 py-8 text-center"
+      className="flex flex-col items-center gap-1 py-8 text-center"
     >
-      <CheckIcon className="size-6 text-status-focused" aria-hidden />
-      <p className="text-base font-medium text-text-primary">
+      <Sprite name="friends" size="xl" className="mb-4" />
+      <p className="text-lg font-bold text-text-primary">
         {success.title(name)}
       </p>
       <p className="text-sm text-text-secondary">{success.body}</p>
@@ -875,10 +924,7 @@ function SuccessPanel({ name }: { name: string }) {
 function ErrorBanner({ phase }: { phase: AddFriendPhase }) {
   if (phase.kind !== 'error') return null
   return (
-    <p
-      role="alert"
-      className="rounded-md border border-status-alerted/40 bg-status-alerted/10 px-3 py-2 text-sm text-status-alerted"
-    >
+    <p role="alert" className="text-sm text-status-alerted">
       {phase.message}
     </p>
   )

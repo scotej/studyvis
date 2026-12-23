@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
 import { BipBackupPanel } from '@/components/BipBackupPanel'
+import { DialogueBox, DialogueText } from '@/components/DialogueBox'
 import {
   OnboardingStep,
   type OnboardingStepProgress,
@@ -74,6 +75,13 @@ export function IdentitySetup({
     <OnboardingStep
       ariaLabel={strings.identity.setup.ariaLabel}
       progress={progress}
+      title={strings.identity.setup.heading}
+      align="start"
+      dialogue={
+        <DialogueBox sprite="warning">
+          <DialogueText text={strings.identity.setup.body} />
+        </DialogueBox>
+      }
       secondaryAction={
         onBack
           ? {
@@ -91,15 +99,6 @@ export function IdentitySetup({
         ariaDescribedby: 'identity-ack-text',
       }}
     >
-      <header className="flex flex-col items-center gap-3 text-center">
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {strings.identity.setup.heading}
-        </h1>
-        <p className="max-w-md text-sm leading-snug text-text-secondary">
-          {strings.identity.setup.body}
-        </p>
-      </header>
-
       <BipBackupPanel
         mnemonic={mnemonic}
         confirm={{ checked: acknowledged, onCheckedChange: setAcknowledged }}

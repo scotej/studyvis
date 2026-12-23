@@ -1,17 +1,4 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
-import {
-  BellIcon,
-  ChartLineIcon,
-  GlobeIcon,
-  HistoryIcon,
-  InfoIcon,
-  KeyboardIcon,
-  PaletteIcon,
-  SlidersHorizontalIcon,
-  SparklesIcon,
-  UserRoundIcon,
-  UsersIcon,
-} from 'lucide-react'
 
 import {
   SettingsLayout,
@@ -48,14 +35,6 @@ export type SettingsCategoryId =
   | 'advanced'
   | 'about'
 
-// Nav glyphs are 16px stroke-1.5 (DESIGN-SYSTEM §9) and decorative — the
-// label carries the meaning, so every icon is aria-hidden.
-function navIcon(Icon: typeof UserRoundIcon) {
-  return (
-    <Icon size={16} strokeWidth={1.5} aria-hidden="true" className="shrink-0" />
-  )
-}
-
 // Compile-time guard: every SettingsCategoryId must own a keyword bucket, so a
 // new pane without one fails `tsc` here rather than silently searching nothing.
 const searchKeywords: Record<SettingsCategoryId, readonly string[]> =
@@ -66,78 +45,79 @@ const CATEGORIES: ReadonlyArray<
 > = [
   {
     id: 'identity',
+    sprite: 'identity',
     label: strings.settings.nav.identity,
-    icon: navIcon(UserRoundIcon),
     group: strings.settings.navGroups.you,
     keywords: searchKeywords.identity,
   },
   {
     id: 'friends',
+    sprite: 'friends',
     label: strings.settings.nav.friends,
-    icon: navIcon(UsersIcon),
     group: strings.settings.navGroups.you,
     keywords: searchKeywords.friends,
   },
   {
     id: 'sessions',
+    sprite: 'sessions',
     label: strings.settings.nav.sessions,
-    icon: navIcon(HistoryIcon),
     group: strings.settings.navGroups.study,
     keywords: searchKeywords.sessions,
   },
   {
     id: 'stats',
+    sprite: 'stats',
+    idle: strings.settings.dialogueIdleStats,
     label: strings.settings.nav.stats,
-    icon: navIcon(ChartLineIcon),
     group: strings.settings.navGroups.study,
     keywords: searchKeywords.stats,
   },
   {
     id: 'ai',
+    sprite: 'ai',
     label: strings.settings.nav.ai,
-    icon: navIcon(SparklesIcon),
     group: strings.settings.navGroups.study,
     keywords: searchKeywords.ai,
   },
   {
     id: 'appearance',
+    sprite: 'appearance',
     label: strings.settings.nav.appearance,
-    icon: navIcon(PaletteIcon),
     group: strings.settings.navGroups.app,
     keywords: searchKeywords.appearance,
   },
   {
     id: 'notifications',
+    sprite: 'notifications',
     label: strings.settings.nav.notifications,
-    icon: navIcon(BellIcon),
     group: strings.settings.navGroups.app,
     keywords: searchKeywords.notifications,
   },
   {
     id: 'shortcuts',
+    sprite: 'shortcuts',
     label: strings.settings.nav.shortcuts,
-    icon: navIcon(KeyboardIcon),
     group: strings.settings.navGroups.app,
     keywords: searchKeywords.shortcuts,
   },
   {
     id: 'network',
+    sprite: 'network',
     label: strings.settings.nav.network,
-    icon: navIcon(GlobeIcon),
     group: strings.settings.navGroups.system,
     keywords: searchKeywords.network,
   },
   {
     id: 'advanced',
+    sprite: 'advanced',
     label: strings.settings.nav.advanced,
-    icon: navIcon(SlidersHorizontalIcon),
     group: strings.settings.navGroups.system,
     keywords: searchKeywords.advanced,
   },
   {
     id: 'about',
+    sprite: 'about',
     label: strings.settings.nav.about,
-    icon: navIcon(InfoIcon),
     group: strings.settings.navGroups.system,
     keywords: searchKeywords.about,
   },

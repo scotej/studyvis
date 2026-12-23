@@ -90,7 +90,7 @@ export function VideoGrid({ children, className }: VideoGridProps) {
         // Reserve the scrollbar's width whether or not it is showing, so the
         // slot the tiles were sized from can't shrink underneath them the
         // moment the grid starts scrolling. No-op where scrollbars overlay
-        // (macOS); same reasoning as SettingsLayout's stable gutter.
+        // (macOS); same reasoning as PageShell's stable gutter.
         '[scrollbar-gutter:stable]',
         // Centering the rows is right when they fit; when they don't, it would
         // put the first row above the scroll origin where nothing can reach it.

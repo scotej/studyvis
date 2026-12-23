@@ -3,6 +3,8 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { RelayDiagnostics } from '@/components/RelayDiagnostics'
 import type { RelayRow } from '@/lib/relayDiagnostics'
 
+import { SettingsPage } from './settingsPage'
+
 // F2 — the connection-diagnostics panel. Stories pass a fixed `rows` set so
 // the panel is fully controlled (no trystero polling) — each story is a frozen
 // snapshot of one relay-health state.
@@ -10,12 +12,12 @@ import type { RelayRow } from '@/lib/relayDiagnostics'
 const meta = {
   title: 'Features/Settings/RelayDiagnostics',
   component: RelayDiagnostics,
-  parameters: { layout: 'padded' },
+  parameters: { layout: 'fullscreen' },
   decorators: [
     (Story) => (
-      <div className="mx-auto w-full max-w-md rounded-lg border border-border-subtle bg-bg-surface p-6">
+      <SettingsPage page="network">
         <Story />
-      </div>
+      </SettingsPage>
     ),
   ],
 } satisfies Meta<typeof RelayDiagnostics>
@@ -57,20 +59,25 @@ const NOSTR_BLOCKED_MQTT_UP: RelayRow[] = [
   },
 ]
 
-export const AllConnected: Story = {
-  args: { rows: ALL_CONNECTED },
-}
-
-export const Mixed: Story = {
+// Closed, the row answers "is it working?" on its own.
+export const Closed: Story = {
   args: { rows: MIXED },
 }
 
+export const AllConnected: Story = {
+  args: { rows: ALL_CONNECTED, defaultOpen: true },
+}
+
+export const Mixed: Story = {
+  args: { rows: MIXED, defaultOpen: true },
+}
+
 export const AllDown: Story = {
-  args: { rows: ALL_DOWN },
+  args: { rows: ALL_DOWN, defaultOpen: true },
 }
 
 export const NostrBlockedMqttConnected: Story = {
-  args: { rows: NOSTR_BLOCKED_MQTT_UP },
+  args: { rows: NOSTR_BLOCKED_MQTT_UP, defaultOpen: true },
 }
 
 export const Empty: Story = {

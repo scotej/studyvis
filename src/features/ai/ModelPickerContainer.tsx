@@ -439,7 +439,7 @@ export const ModelPickerContainer = forwardRef<
       } catch (err) {
         const raw = err instanceof Error ? err.message : String(err)
         // I73 — the bare engine_not_installed sentinel would otherwise land
-        // on the card verbatim; the engine row above is the fix, name it.
+        // on the card verbatim; the engine row is the fix, name it.
         const message =
           raw === ERR_ENGINE_NOT_INSTALLED
             ? strings.ai.picker.engineMissing
@@ -844,14 +844,14 @@ export const ModelPickerContainer = forwardRef<
   return (
     <div className="flex flex-col gap-4">
       {modelError ? (
-        <div role="alert" className="flex flex-col gap-2">
-          <p>
+        <div role="alert" className="flex items-center justify-between gap-5">
+          <p className="min-w-0 text-sm break-words text-status-alerted select-text">
             {status === 'error'
               ? strings.ai.picker.loadStateError(modelError)
               : strings.ai.picker.unsavedState(modelError)}
           </p>
           <Button
-            variant="secondary"
+            variant="outline"
             size="sm"
             disabled={retryingState}
             onClick={() => {

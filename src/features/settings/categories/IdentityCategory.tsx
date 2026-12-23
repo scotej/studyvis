@@ -9,13 +9,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { invoke } from '@tauri-apps/api/core'
 import { open, save } from '@tauri-apps/plugin-dialog'
-import {
-  CheckIcon,
-  CopyIcon,
-  DownloadIcon,
-  KeyRoundIcon,
-  UploadIcon,
-} from 'lucide-react'
+import { CopyIcon } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { SettingsRow, SettingsSection } from '@/components/SettingsRow'
@@ -168,136 +162,148 @@ export function IdentityCategory({ onRestoreIdentity }: IdentityCategoryProps) {
   const canSave = dirty && name.trim().length > 0 && !submitting
 
   return (
-    <SettingsSection heading={copy.heading}>
-      <SettingsRow
-        label={copy.displayName.label}
-        help={copy.displayName.help}
-        stack
-        control={
-          <form
-            onSubmit={(e) => {
-              e.preventDefault()
-              void handleSave()
-            }}
-            className="flex items-center gap-2"
-          >
-            <Input
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder={copy.displayName.placeholder}
-              disabled={status !== 'ready' || submitting}
-              maxLength={64}
-              className="max-w-sm"
-              aria-label={copy.displayName.ariaLabel}
-            />
-            <Button
-              type="submit"
-              variant="default"
-              disabled={!canSave}
-              aria-disabled={!canSave}
+    <>
+      <SettingsSection heading={copy.heading} hideHeading>
+        <SettingsRow
+          label={copy.displayName.label}
+          help={copy.displayName.help}
+          control={
+            <form
+              onSubmit={(e) => {
+                e.preventDefault()
+                void handleSave()
+              }}
+              className="flex items-center gap-2"
             >
-              {copy.displayName.saveCta}
-            </Button>
-          </form>
-        }
-      />
-      <SettingsRow
-        label={copy.publicKey.label}
-        help={copy.publicKey.help}
-        stack
-        control={
-          <div className="flex items-center gap-2">
-            <code className="block max-w-full rounded-md border border-border-subtle bg-bg-sunk px-3 py-2 font-mono text-xs break-all select-all text-text-secondary">
-              {identity?.ed_pubkey_hex ?? '…'}
-            </code>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              onClick={() => void handleCopy()}
-              disabled={!identity}
-              aria-label={copy.publicKey.copyAriaLabel}
-            >
-              {copied ? <CheckIcon /> : <CopyIcon />}
-            </Button>
-          </div>
-        }
-      />
-      <SettingsRow
-        label={copy.recoveryPhrase.label}
-        help={
-          sessionActive
-            ? copy.recoveryPhrase.sessionHelp
-            : sessionUnsaved
-              ? copy.recoveryPhrase.savePendingHelp
-              : copy.recoveryPhrase.help
-        }
-        control={
-          <div className="flex items-center gap-2">
-            {sessionActive || sessionUnsaved ? (
+              <Input
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder={copy.displayName.placeholder}
+                disabled={status !== 'ready' || submitting}
+                maxLength={64}
+                className="w-72"
+                aria-label={copy.displayName.ariaLabel}
+              />
+              <Button
+                type="submit"
+                variant="default"
+                className="h-9"
+                disabled={!canSave}
+                aria-disabled={!canSave}
+              >
+                {copy.displayName.saveCta}
+              </Button>
+            </form>
+          }
+        />
+        <SettingsRow
+          label={copy.publicKey.label}
+          note={copy.publicKey.note}
+          help={copy.publicKey.help}
+          control={
+            <div className="flex items-center gap-1">
+              <code className="font-mono text-2xs break-all text-text-primary select-all">
+                {identity?.ed_pubkey_hex ?? '…'}
+              </code>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-xs"
+                // The glyph, not its hover area, ends at the page's edge.
+                className="-mr-1.5"
+                onClick={() => void handleCopy()}
+                disabled={!identity}
+                aria-label={copy.publicKey.copyAriaLabel}
+              >
+                {copied ? (
+                  <span aria-hidden="true" className="pixel-tick" />
+                ) : (
+                  <CopyIcon />
+                )}
+              </Button>
+            </div>
+          }
+        />
+      </SettingsSection>
+      <SettingsSection heading={copy.recoveryHeading}>
+        <SettingsRow
+          label={copy.recoveryPhrase.label}
+          help={copy.recoveryPhrase.help}
+          note={
+            sessionActive
+              ? copy.recoveryPhrase.sessionHelp
+              : sessionUnsaved
+                ? copy.recoveryPhrase.savePendingHelp
+                : copy.recoveryPhrase.note
+          }
+          control={
+            <div className="flex items-center gap-2">
+              {sessionActive || sessionUnsaved ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={leaving}
+                  onClick={() => {
+                    setLeaving(true)
+                    void leaveForIdentityRecovery()
+                      .catch(() =>
+                        toast.error(
+                          useSessionStore.getState().pendingSave
+                            ? strings.session.errors.savePending
+                            : strings.session.errors.leaveFailedFallback
+                        )
+                      )
+                      .finally(() => setLeaving(false))
+                  }}
+                >
+                  {sessionActive
+                    ? copy.recoveryPhrase.leaveCta
+                    : copy.recoveryPhrase.retrySaveCta}
+                </Button>
+              ) : null}
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
-                disabled={leaving}
-                onClick={() => {
-                  setLeaving(true)
-                  void leaveForIdentityRecovery()
-                    .catch(() =>
-                      toast.error(
-                        useSessionStore.getState().pendingSave
-                          ? strings.session.errors.savePending
-                          : strings.session.errors.leaveFailedFallback
-                      )
-                    )
-                    .finally(() => setLeaving(false))
-                }}
+                onClick={() => onRestoreIdentity?.()}
+                disabled={!onRestoreIdentity}
               >
-                {sessionActive
-                  ? copy.recoveryPhrase.leaveCta
-                  : copy.recoveryPhrase.retrySaveCta}
+                {copy.recoveryPhrase.restoreCta}
               </Button>
-            ) : null}
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={() => onRestoreIdentity?.()}
-              disabled={!onRestoreIdentity}
-            >
-              <KeyRoundIcon /> {copy.recoveryPhrase.restoreCta}
-            </Button>
-          </div>
-        }
-      />
-      <SettingsRow
-        label={copy.friendsBackup.label}
-        help={copy.friendsBackup.help}
-        control={
-          <div className="flex items-center gap-2">
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={() => void handleExportFriends()}
-              disabled={backupBusy}
-              aria-label={copy.friendsBackup.exportAriaLabel}
-            >
-              <DownloadIcon /> {copy.friendsBackup.exportCta}
-            </Button>
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={() => void handleImportFriends()}
-              disabled={backupBusy}
-              aria-label={copy.friendsBackup.importAriaLabel}
-            >
-              <UploadIcon /> {copy.friendsBackup.importCta}
-            </Button>
-          </div>
-        }
-      />
-    </SettingsSection>
+            </div>
+          }
+        />
+        <SettingsRow
+          label={copy.friendsBackup.label}
+          help={copy.friendsBackup.help}
+          note={copy.friendsBackup.note}
+          control={
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => void handleImportFriends()}
+                disabled={backupBusy}
+                aria-label={copy.friendsBackup.importAriaLabel}
+              >
+                {copy.friendsBackup.importCta}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => void handleExportFriends()}
+                disabled={backupBusy}
+                aria-label={copy.friendsBackup.exportAriaLabel}
+              >
+                {copy.friendsBackup.exportCta}
+              </Button>
+            </div>
+          }
+        />
+      </SettingsSection>
+    </>
   )
 }

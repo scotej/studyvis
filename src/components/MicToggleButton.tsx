@@ -20,13 +20,12 @@ export function MicToggleButton({
   return (
     <Button
       type="button"
-      variant={enabled ? 'secondary' : 'ghost'}
+      variant="outline"
       size="sm"
       aria-pressed={enabled}
       onClick={onToggle}
       disabled={disabled}
       title={strings.session.mic.toggleShortcut(shortcutLabel)}
-      className="gap-2"
     >
       <Icon aria-hidden="true" />
       {enabled ? strings.session.mic.on : strings.session.mic.off}

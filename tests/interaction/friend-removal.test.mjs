@@ -88,15 +88,16 @@ async function assertVisibleHeadingFocus(page) {
     }, theme)
     const focus = await page.evaluate(() => {
       const heading = document.activeElement
+      const list = getComputedStyle(heading.closest('section').parentElement)
       const probe = document.createElement('span')
-      probe.style.color = 'var(--color-accent-ring)'
+      probe.style.color = 'var(--accent-cursor)'
       document.body.append(probe)
-      const ringColor = getComputedStyle(probe).color
+      const cursorColor = getComputedStyle(probe).color
       probe.remove()
       return {
         focusVisible: heading.matches(':focus-visible'),
-        shadow: getComputedStyle(heading).boxShadow,
-        ringColor,
+        outline: `${list.outlineStyle} ${list.outlineWidth} ${list.outlineColor}`,
+        cursorColor,
       }
     })
     assert.equal(
@@ -104,19 +105,12 @@ async function assertVisibleHeadingFocus(page) {
       true,
       `${theme}: keyboard focus remains visible`
     )
-    assert.notEqual(
-      focus.shadow,
-      'none',
-      `${theme}: restored focus paints a ring`
-    )
-    assert.ok(
-      focus.shadow.includes(focus.ringColor),
-      `${theme}: ring uses the theme accent token`
-    )
-    assert.match(
-      focus.shadow,
-      / 3px/,
-      `${theme}: ring has the design token width`
+    // The page title already says "Friends", so the heading is visually hidden
+    // and the outline goes around its list.
+    assert.equal(
+      focus.outline,
+      `solid 2px ${focus.cursorColor}`,
+      `${theme}: restored focus outlines the list in the cursor color`
     )
   }
 }
@@ -137,7 +131,7 @@ for (const index of [0, 1, 2]) {
       await page.keyboard.press('Enter')
       await page.evaluate(() => window.fixture.settle())
       await page.getByRole('dialog').waitFor({ state: 'hidden' })
-      await page.waitForFunction(() => document.activeElement?.tagName === 'H2')
+      await page.waitForFunction(() => document.activeElement?.tagName === 'H3')
       assert.equal(
         await page.evaluate(() => document.activeElement?.textContent),
         'Friends'
@@ -161,7 +155,7 @@ test('removing the final friend still restores heading focus', async () => {
     await page.keyboard.press('Enter')
     await page.evaluate(() => window.fixture.settle())
     await page.getByRole('dialog').waitFor({ state: 'hidden' })
-    await page.waitForFunction(() => document.activeElement?.tagName === 'H2')
+    await page.waitForFunction(() => document.activeElement?.tagName === 'H3')
     await assertVisibleHeadingFocus(page)
     assert.equal(
       await page.getByRole('button', { name: /^Remove / }).count(),

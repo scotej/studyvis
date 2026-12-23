@@ -26,7 +26,7 @@ function Harness({ outcome }: StoryArgs) {
         onConfirm={() => setOpen(false)}
         onCancel={() => setOpen(false)}
       />
-      <Toaster position="bottom-right" />
+      <Toaster />
     </>
   )
 }
@@ -64,6 +64,18 @@ export const ConfirmQr: Story = {
       shortId: 'a1b2c3d4',
       fingerprint: FINGERPRINT,
       requireAck: false,
+    },
+  },
+}
+
+export const ConfirmLongName: Story = {
+  args: {
+    outcome: {
+      kind: 'confirm',
+      name: 'Bartholomew Featherstonehaugh-Cholmondeley from the library',
+      shortId: 'a1b2c3d4',
+      fingerprint: FINGERPRINT,
+      requireAck: true,
     },
   },
 }

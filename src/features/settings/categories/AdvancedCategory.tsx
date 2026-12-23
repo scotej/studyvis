@@ -5,14 +5,6 @@
 
 import { useCallback, useRef, useState } from 'react'
 import { invoke } from '@tauri-apps/api/core'
-import {
-  CopyIcon,
-  DownloadIcon,
-  FileTextIcon,
-  FolderOpenIcon,
-  RotateCcwIcon,
-  Trash2Icon,
-} from 'lucide-react'
 import { toast } from 'sonner'
 
 import { SettingsRow, SettingsSection } from '@/components/SettingsRow'
@@ -199,16 +191,18 @@ export function AdvancedCategory() {
 
   return (
     <>
-      <SettingsSection heading={copy.heading}>
+      <SettingsSection heading={copy.heading} hideHeading>
         <SettingsRow
           label={copy.autostart.label}
-          // One row per setting: when autostart is unavailable the note
-          // replaces this row's help instead of appearing as a separate
-          // control-less pseudo-row below it.
-          help={
-            autostart.status === 'unavailable'
-              ? copy.autostartUnavailable.help
-              : copy.autostart.help
+          help={copy.autostart.help}
+          note={
+            autostart.status === 'unavailable' ? (
+              copy.autostartUnavailable
+            ) : autostart.status === 'error' && autostart.error ? (
+              <span className="text-status-alerted">
+                {copy.autostartError(autostart.error)}
+              </span>
+            ) : null
           }
           control={
             <Switch
@@ -221,18 +215,23 @@ export function AdvancedCategory() {
             />
           }
         />
-        {autostart.status === 'error' && autostart.error ? (
-          // help, not the control slot: help wraps in the min-w-0 column,
-          // while the shrink-0 control slot would let a long backend error
-          // force the row wide. The status color marks it as an error, the
-          // row label carries the same information without color.
-          <SettingsRow
-            label={copy.autostartError.label}
-            help={
-              <span className="text-status-alerted">{autostart.error}</span>
-            }
-          />
-        ) : null}
+        <SettingsRow
+          label={copy.replayOnboarding.label}
+          help={copy.replayOnboarding.help}
+          control={
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => void handleReplayOnboarding()}
+              disabled={resettingOnboarding}
+              aria-disabled={resettingOnboarding ? true : undefined}
+            >
+              {copy.replayOnboarding.replayCta}
+            </Button>
+          }
+        />
+      </SettingsSection>
+      <SettingsSection heading={copy.dataHeading}>
         <SettingsRow
           label={copy.debugLog.label}
           help={copy.debugLog.help}
@@ -251,64 +250,50 @@ export function AdvancedCategory() {
           help={copy.dataFolder.help}
           control={
             <Button
-              variant="secondary"
+              variant="outline"
               size="sm"
               onClick={() => void handleOpenDataFolder()}
               disabled={openingFolder}
             >
-              <FolderOpenIcon /> {copy.dataFolder.openCta}
+              {copy.dataFolder.openCta}
             </Button>
           }
         />
         <SettingsRow
           label={copy.shareLog.label}
           help={copy.shareLog.help}
+          note={copy.shareLog.note}
           control={
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-2">
               <Button
-                variant="secondary"
+                variant="outline"
                 size="sm"
                 onClick={() => void handleDownloadDiagnostics()}
                 disabled={exportingDiagnostics}
                 aria-busy={exportingDiagnostics}
                 aria-label={strings.diagnostics.downloadAriaLabel}
               >
-                <DownloadIcon />
                 {exportingDiagnostics
                   ? strings.diagnostics.preparingCta
-                  : strings.diagnostics.downloadCta}
+                  : copy.shareLog.downloadCta}
               </Button>
               <Button
-                variant="secondary"
+                variant="outline"
                 size="sm"
                 onClick={() => void handleCopyDiagnostics()}
                 disabled={sharingLog}
+                aria-label={copy.shareLog.copyAriaLabel}
               >
-                <CopyIcon /> {copy.shareLog.copyCta}
+                {copy.shareLog.copyCta}
               </Button>
               <Button
-                variant="secondary"
+                variant="outline"
                 size="sm"
                 onClick={() => void handleRevealLog()}
               >
-                <FileTextIcon /> {copy.shareLog.revealCta}
+                {copy.shareLog.revealCta}
               </Button>
             </div>
-          }
-        />
-        <SettingsRow
-          label={copy.replayOnboarding.label}
-          help={copy.replayOnboarding.help}
-          control={
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => void handleReplayOnboarding()}
-              disabled={resettingOnboarding}
-              aria-disabled={resettingOnboarding ? true : undefined}
-            >
-              <RotateCcwIcon /> {copy.replayOnboarding.replayCta}
-            </Button>
           }
         />
         <SettingsRow
@@ -321,7 +306,7 @@ export function AdvancedCategory() {
               size="sm"
               onClick={() => setConfirmingClear(true)}
             >
-              <Trash2Icon /> {copy.clearHistory.clearCta}
+              {copy.clearHistory.clearCta}
             </Button>
           }
         />
@@ -345,7 +330,7 @@ export function AdvancedCategory() {
           <DialogFooter>
             <Button
               type="button"
-              variant="ghost"
+              variant="outline"
               onClick={() => setConfirmingClear(false)}
               disabled={clearingHistory}
             >

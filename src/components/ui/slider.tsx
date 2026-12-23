@@ -31,7 +31,7 @@ function Slider({
       min={min}
       max={max}
       className={cn(
-        'relative flex w-full touch-none items-center select-none data-[disabled]:opacity-50 data-[orientation=vertical]:h-full data-[orientation=vertical]:min-h-44 data-[orientation=vertical]:w-auto data-[orientation=vertical]:flex-col',
+        'relative flex w-full touch-none items-center select-none data-[orientation=vertical]:h-full data-[orientation=vertical]:min-h-44 data-[orientation=vertical]:w-auto data-[orientation=vertical]:flex-col',
         className
       )}
       {...props}
@@ -39,7 +39,7 @@ function Slider({
       <SliderPrimitive.Track
         data-slot="slider-track"
         className={cn(
-          'relative grow overflow-hidden rounded-full bg-bg-sunk data-[orientation=horizontal]:h-1.5 data-[orientation=horizontal]:w-full data-[orientation=vertical]:h-full data-[orientation=vertical]:w-1.5'
+          'relative grow overflow-hidden bg-border-default data-[orientation=horizontal]:h-1.5 data-[orientation=horizontal]:w-full data-[orientation=vertical]:h-full data-[orientation=vertical]:w-1.5'
         )}
       >
         <SliderPrimitive.Range
@@ -59,7 +59,7 @@ function Slider({
           {...(props['aria-labelledby'] !== undefined && {
             'aria-labelledby': props['aria-labelledby'],
           })}
-          className="block size-4 shrink-0 rounded-full border border-accent-default bg-text-primary shadow-sm ring-accent-ring transition-[color,box-shadow] hover:ring-3 focus-visible:ring-3 focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-50"
+          className="block h-5 w-2.5 shrink-0 bg-text-primary outline-none focus-visible:bg-accent-cursor data-[disabled]:pointer-events-none data-[disabled]:bg-status-offline"
         />
       ))}
     </SliderPrimitive.Root>

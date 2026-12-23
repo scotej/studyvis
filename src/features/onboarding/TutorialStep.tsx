@@ -1,15 +1,12 @@
-import {
-  BrainCircuitIcon,
-  DoorOpenIcon,
-  MicIcon,
-  UserPlus2Icon,
-} from 'lucide-react'
-
+import { useCursorRow } from '@/components/cursor'
+import { DialogueBox, DialogueText } from '@/components/DialogueBox'
 import {
   OnboardingStep,
   type OnboardingStepProgress,
 } from '@/components/OnboardingStep'
+import { Sprite } from '@/components/Sprite'
 import { Kbd } from '@/components/ui/kbd'
+import type { SpriteName } from '@/design/sprites'
 import {
   comboToInlineDisplay,
   DEFAULT_PTT_FRIENDS_COMBO,
@@ -45,6 +42,12 @@ export function TutorialStep({
     <OnboardingStep
       ariaLabel={strings.onboarding.tutorial.ariaLabel}
       progress={progress}
+      title={strings.onboarding.tutorial.heading}
+      dialogue={
+        <DialogueBox sprite="book">
+          <DialogueText text={strings.onboarding.tutorial.body} />
+        </DialogueBox>
+      }
       secondaryAction={
         onBack
           ? { label: strings.common.actions.back, onClick: onBack }
@@ -55,26 +58,17 @@ export function TutorialStep({
         onClick: onContinue,
       }}
     >
-      <header className="flex flex-col items-center gap-3 text-center">
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {strings.onboarding.tutorial.heading}
-        </h1>
-        <p className="max-w-md text-sm leading-snug text-text-secondary">
-          {strings.onboarding.tutorial.body}
-        </p>
-      </header>
-
       <ol
-        className="grid w-full grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4"
+        className="flex flex-col gap-2"
         aria-label={strings.onboarding.tutorial.listAriaLabel}
       >
-        <TutorialCard
-          Icon={UserPlus2Icon}
+        <TutorialTip
+          sprite="friends"
           title={cards.invite.title}
           body={cards.invite.body}
         />
-        <TutorialCard
-          Icon={MicIcon}
+        <TutorialTip
+          sprite="microphone"
           title={cards.talk.title}
           body={
             <>
@@ -84,38 +78,38 @@ export function TutorialStep({
             </>
           }
         />
-        <TutorialCard
-          Icon={DoorOpenIcon}
+        <TutorialTip
+          sprite="door"
           title={cards.leave.title}
           body={cards.leave.body}
         />
-        <TutorialCard
-          Icon={BrainCircuitIcon}
-          title={cards.ai.title}
-          body={cards.ai.body}
-        />
+        <TutorialTip sprite="ai" title={cards.ai.title} body={cards.ai.body} />
       </ol>
     </OnboardingStep>
   )
 }
 
-function TutorialCard({
-  Icon,
+// Every tip stays in view, because this page is here to be read. The cursor
+// only marks the one you are on.
+function TutorialTip({
+  sprite,
   title,
   body,
 }: {
-  Icon: typeof UserPlus2Icon
+  sprite: SpriteName
   title: string
   body: React.ReactNode
 }) {
+  const { rowProps } = useCursorRow()
   return (
-    <li className="flex flex-col gap-3 rounded-lg border border-border-default bg-bg-surface p-5">
-      <div className="flex size-9 items-center justify-center rounded-md bg-bg-raised text-text-secondary">
-        <Icon className="size-5" aria-hidden />
-      </div>
-      <div className="flex flex-col gap-1">
-        <h2 className="text-base font-medium text-text-primary">{title}</h2>
-        <p className="text-sm leading-snug text-text-secondary">{body}</p>
+    <li
+      {...rowProps}
+      className="flex min-h-18 items-center gap-5 data-[current]:pixel-cursor"
+    >
+      <Sprite name={sprite} size="lg" />
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <h2 className="text-base font-semibold text-text-primary">{title}</h2>
+        <p className="text-sm">{body}</p>
       </div>
     </li>
   )

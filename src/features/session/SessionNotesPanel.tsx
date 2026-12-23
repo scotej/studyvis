@@ -1,4 +1,5 @@
 import {
+  type ReactNode,
   useEffect,
   useId,
   useLayoutEffect,
@@ -14,7 +15,6 @@ import {
   PlusIcon,
   SendIcon,
   UserIcon,
-  XIcon,
 } from 'lucide-react'
 import { toast } from 'sonner'
 
@@ -38,6 +38,7 @@ import {
 import { getModelUnavailableReason } from '@/features/ai/models'
 import { useIdentity } from '@/features/identity'
 import { signWithKeyring } from '@/lib/db/identity'
+import { cn } from '@/lib/utils'
 import type { TopicAction } from '@/lib/trystero'
 import { useAuditStore } from '@/stores/auditStore'
 import { useSessionStore } from '@/stores/sessionStore'
@@ -722,7 +723,9 @@ export function SessionNotesPanel({
   return (
     <section
       aria-labelledby={headingId}
-      className="relative flex shrink-0 flex-col border-l border-t border-border-subtle bg-bg-surface"
+      // It shrinks before it overflows: at the window minimum the tallest
+      // panel is taller than the column it sits in.
+      className="relative flex min-h-0 shrink flex-col bg-bg-side"
       style={{ height: panelHeight }}
     >
       <div
@@ -747,12 +750,16 @@ export function SessionNotesPanel({
             )
           )
         }}
-        className="absolute -top-2 left-0 z-10 flex h-4 w-full cursor-row-resize items-center justify-center outline-none focus-visible:ring-3 focus-visible:ring-accent-ring"
+        className="group/resize absolute -top-2 left-0 z-10 flex h-4 w-full cursor-row-resize items-center justify-center focus-visible:-outline-offset-2"
       >
-        <GripHorizontalIcon className="size-4 rounded bg-bg-surface text-text-muted" />
+        <span
+          aria-hidden="true"
+          className="absolute inset-x-5 top-1.75 h-0.5 bg-border-subtle group-hover/resize:bg-border-strong"
+        />
+        <GripHorizontalIcon className="relative h-4 w-7 bg-bg-side text-text-muted group-hover/resize:text-text-primary" />
       </div>
 
-      <header className="flex items-center gap-2 border-b border-border-subtle px-2 py-2">
+      <header className="flex shrink-0 items-center gap-2 pt-3 pr-3 pl-5">
         <h2 id={headingId} className="sr-only">
           {copy.heading}
         </h2>
@@ -766,7 +773,7 @@ export function SessionNotesPanel({
         />
         <div
           onKeyDown={handleTabKeyDown}
-          className="flex min-w-0 flex-1 gap-1 overflow-x-auto overscroll-x-contain"
+          className="flex min-w-0 flex-1 gap-4 overflow-x-auto overscroll-x-contain [scrollbar-width:none]"
         >
           {openTabs.map((tab) => {
             const selected = tab === activeTab
@@ -774,12 +781,15 @@ export function SessionNotesPanel({
             return (
               <div
                 key={tab}
+                ref={selected ? revealTab : undefined}
                 data-chat-tab={tab}
-                className={
-                  selected
-                    ? 'flex min-w-20 flex-1 items-center rounded-md bg-bg-sunk ring-1 ring-border-default'
-                    : 'flex min-w-20 flex-1 items-center rounded-md hover:bg-bg-sunk'
-                }
+                // Names over a bar, like Tabs. The bar runs under the close
+                // button too, so the two read as one tab.
+                className={cn(
+                  'flex max-w-36 min-w-12 shrink-0 items-center gap-0.5 pb-1.5',
+                  selected && 'underbar-accent-default',
+                  'has-[[role=tab]:focus-visible]:underbar-accent-cursor'
+                )}
               >
                 <button
                   type="button"
@@ -789,7 +799,7 @@ export function SessionNotesPanel({
                   aria-selected={selected}
                   tabIndex={selected ? 0 : -1}
                   onClick={() => setActiveTab(tab)}
-                  className="flex min-w-0 flex-1 items-center justify-center gap-1.5 px-2 py-1.5 text-xs font-medium text-text-primary outline-none focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-accent-ring"
+                  className="group/tab flex h-7 min-w-0 flex-1 items-center gap-1.5 text-sm font-medium text-text-muted hover:text-text-primary focus-visible:-outline-offset-2 aria-selected:font-semibold aria-selected:text-accent-value"
                 >
                   {tab === 'group' ? (
                     <MessageCircleIcon className="size-3.5 shrink-0" />
@@ -801,14 +811,16 @@ export function SessionNotesPanel({
                   <span className="truncate">{label}</span>
                 </button>
                 {tab !== 'group' && (
-                  <button
+                  <Button
                     type="button"
+                    variant="ghost"
+                    size="icon-xs"
                     onClick={() => closeTab(tab)}
                     aria-label={copy.close(label)}
-                    className="mr-1 rounded p-1 text-text-muted outline-none hover:text-text-primary focus-visible:ring-3 focus-visible:ring-accent-ring"
+                    className="size-6"
                   >
-                    <XIcon className="size-3" />
-                  </button>
+                    <span aria-hidden="true" className="pixel-cross scale-75" />
+                  </Button>
                 )}
               </div>
             )
@@ -820,13 +832,14 @@ export function SessionNotesPanel({
             <Button
               type="button"
               variant="ghost"
-              size="sm"
+              size="icon-sm"
               aria-label={copy.addConversation}
+              className="mb-1"
             >
               <PlusIcon />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-56">
+          <DropdownMenuContent align="end" className="w-72">
             <DropdownMenuLabel>{copy.conversations}</DropdownMenuLabel>
             <DropdownMenuItem onSelect={() => openTab('ai')}>
               <BotIcon />
@@ -847,7 +860,9 @@ export function SessionNotesPanel({
                     onSelect={() => openTab(`dm:${peer.edPubkeyHex}`)}
                   >
                     <UserIcon />
-                    {peer.displayName ?? peer.edPubkeyHex.slice(0, 8)}
+                    <span className="min-w-0 truncate">
+                      {peer.displayName ?? peer.edPubkeyHex.slice(0, 8)}
+                    </span>
                   </DropdownMenuItem>
                 ))}
               </>
@@ -862,127 +877,100 @@ export function SessionNotesPanel({
         role="tabpanel"
         id={panelId}
         aria-labelledby={tabId(activeTab)}
-        className="min-h-0 flex-1 overflow-y-auto outline-none focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-accent-ring"
+        className="min-h-0 flex-1 overflow-y-auto px-5 focus-visible:-outline-offset-2"
       >
         {activeTab === 'group' ? (
           groupEntries.length === 0 ? (
-            <p className="px-4 py-3 text-xs text-text-muted">
-              {noteCopy.empty}
-            </p>
+            <EmptyChat>{noteCopy.empty}</EmptyChat>
           ) : (
             <div role="log" aria-live="polite" aria-relevant="additions">
-              <ul className="flex flex-col gap-1 px-4 py-2">
+              <ul className="flex flex-col gap-2.5 py-3">
                 {groupEntries.map((entry) => (
-                  <li key={entry.id} className="text-sm leading-snug">
-                    <span
-                      className={
-                        entry.mine
-                          ? 'font-medium text-text-secondary'
-                          : 'font-medium text-accent-default'
-                      }
-                    >
-                      {resolveName(entry)}
-                    </span>{' '}
+                  <Message
+                    key={entry.id}
+                    name={resolveName(entry)}
+                    mine={entry.mine}
+                  >
                     {'text' in entry ? (
-                      <span className="whitespace-pre-wrap break-words text-text-primary">
-                        {entry.text}
-                      </span>
+                      entry.text
                     ) : (
                       <button
                         type="button"
                         onClick={() => onOpenImage(entry)}
-                        className="mt-1 block w-full overflow-hidden rounded-md border border-border-subtle bg-bg-sunk text-left outline-none focus-visible:ring-3 focus-visible:ring-accent-ring"
+                        className="group/image mt-1 block w-full text-left"
                         aria-label={imageCopy.openImage(resolveName(entry))}
                       >
                         {reduceMotion && entry.frameCount > 1 ? (
-                          <span className="flex min-h-24 items-center justify-center px-3 text-center text-xs text-text-secondary">
+                          <span className="pixel-notch flex min-h-24 items-center justify-center bg-bg-sunk px-3 text-center text-xs text-text-secondary">
                             {entry.filename}
                           </span>
                         ) : (
-                          <img
-                            src={entry.objectUrl}
-                            alt={imageCopy.imageAlt(resolveName(entry))}
-                            className="max-h-40 w-full object-contain"
-                          />
+                          <span className="pixel-notch block bg-bg-sunk">
+                            <img
+                              src={entry.objectUrl}
+                              alt={imageCopy.imageAlt(resolveName(entry))}
+                              className="max-h-40 w-full object-contain"
+                            />
+                          </span>
                         )}
-                        <span className="block truncate border-t border-border-subtle px-2 py-1 text-xs text-text-secondary">
+                        <span className="mt-1 block truncate text-xs text-accent-value group-hover/image:underline">
                           {entry.filename}
                         </span>
                       </button>
                     )}
-                  </li>
+                  </Message>
                 ))}
               </ul>
             </div>
           )
         ) : activeTab === 'ai' ? (
           !aiAvailable ? (
-            <p className="px-4 py-4 text-sm text-text-muted">
-              {copy.aiDisabled}
-            </p>
+            <EmptyChat>{copy.aiDisabled}</EmptyChat>
           ) : aiMessages.length === 0 ? (
-            <p className="px-4 py-4 text-sm text-text-muted">{copy.aiEmpty}</p>
+            <EmptyChat>{copy.aiEmpty}</EmptyChat>
           ) : (
             <div role="log" aria-live="polite">
-              <ul className="space-y-2 px-3 py-3">
+              <ul className="flex flex-col gap-2.5 py-3">
                 {aiMessages.map((message) => (
-                  <li
+                  <Message
                     key={message.id}
-                    className={
-                      message.role === 'user'
-                        ? 'ml-8 rounded-lg bg-bg-sunk px-3 py-2 text-sm text-text-primary'
-                        : message.failed
-                          ? 'mr-8 rounded-lg border border-danger-border bg-danger-surface px-3 py-2 text-sm text-text-primary'
-                          : 'mr-8 rounded-lg border border-border-default bg-bg-raised px-3 py-2 text-sm text-text-primary'
-                    }
+                    name={message.role === 'user' ? copy.you : copy.ai}
+                    mine={message.role === 'user'}
+                    // A failed question keeps its own look; the answer under
+                    // it is the one that says what went wrong.
+                    failed={message.failed && message.role !== 'user'}
                   >
-                    <span className="mb-1 block text-xs font-medium text-text-secondary">
-                      {message.role === 'user' ? copy.you : copy.ai}
-                    </span>
-                    <span className="whitespace-pre-wrap break-words">
-                      {message.content}
-                    </span>
-                  </li>
+                    {message.content}
+                  </Message>
                 ))}
                 {aiSending && (
-                  <li className="mr-8 rounded-lg border border-border-default bg-bg-raised px-3 py-2 text-sm text-text-muted">
-                    <span className="mb-1 block text-xs font-medium text-text-secondary">
-                      {copy.ai}
-                    </span>
-                    {copy.thinking}
-                  </li>
+                  <Message name={copy.ai} mine={false}>
+                    <span className="text-text-muted">{copy.thinking}</span>
+                  </Message>
                 )}
               </ul>
             </div>
           )
         ) : !activePeer ? (
-          <p className="px-4 py-4 text-sm text-text-muted">
-            {copy.peerUnavailable}
-          </p>
+          <EmptyChat>{copy.peerUnavailable}</EmptyChat>
         ) : activeDirectMessages.length === 0 ? (
-          <p className="px-4 py-4 text-sm text-text-muted">{copy.dmEmpty}</p>
+          <EmptyChat>{copy.dmEmpty}</EmptyChat>
         ) : (
           <div role="log" aria-live="polite">
-            <ul className="space-y-2 px-3 py-3">
+            <ul className="flex flex-col gap-2.5 py-3">
               {activeDirectMessages.map((message) => (
-                <li
+                <Message
                   key={message.id}
-                  className={
+                  name={
                     message.mine
-                      ? 'ml-8 rounded-lg bg-bg-sunk px-3 py-2 text-sm text-text-primary'
-                      : 'mr-8 rounded-lg border border-border-default bg-bg-raised px-3 py-2 text-sm text-text-primary'
-                  }
-                >
-                  <span className="mb-1 block text-xs font-medium text-text-secondary">
-                    {message.mine
                       ? copy.you
                       : (activePeer.displayName ??
-                        activePeer.edPubkeyHex.slice(0, 8))}
-                  </span>
-                  <span className="whitespace-pre-wrap break-words">
-                    {message.text}
-                  </span>
-                </li>
+                        activePeer.edPubkeyHex.slice(0, 8))
+                  }
+                  mine={message.mine}
+                >
+                  {message.text}
+                </Message>
               ))}
             </ul>
           </div>
@@ -990,7 +978,7 @@ export function SessionNotesPanel({
       </div>
 
       <form
-        className="flex items-center gap-2 border-t border-border-subtle px-3 py-2"
+        className="flex shrink-0 items-center gap-1.5 px-5 py-2"
         onSubmit={(event) => {
           event.preventDefault()
           submit()
@@ -1015,10 +1003,11 @@ export function SessionNotesPanel({
             <Button
               type="button"
               variant="ghost"
-              size="sm"
+              size="icon-sm"
               onClick={() => fileInputRef.current?.click()}
               disabled={inputDisabled}
               aria-label={imageCopy.attachImage}
+              className="-ml-2"
             >
               <ImagePlusIcon />
             </Button>
@@ -1037,18 +1026,69 @@ export function SessionNotesPanel({
                 : DIRECT_MESSAGE_MAX_LENGTH
           }
           disabled={inputDisabled}
-          className="h-8 text-sm"
         />
         <Button
           type="submit"
-          variant="ghost"
-          size="sm"
+          variant="outline"
+          size="icon"
           disabled={sendDisabled || draft.trim().length === 0}
           aria-label={sendAriaLabel}
+          className="size-9"
         >
           <SendIcon />
         </Button>
       </form>
     </section>
+  )
+}
+
+// Runs when a tab becomes the open one: the strip scrolls sideways once a few
+// conversations are open, and a tab opened from the menu starts out of view.
+function revealTab(tab: HTMLDivElement | null) {
+  const strip = tab?.parentElement
+  if (!tab || !strip) return
+  const start = tab.offsetLeft - strip.offsetLeft
+  const end = start + tab.offsetWidth
+  if (start < strip.scrollLeft) strip.scrollLeft = start
+  else if (end > strip.scrollLeft + strip.clientWidth)
+    strip.scrollLeft = end - strip.clientWidth
+}
+
+function EmptyChat({ children }: { children: ReactNode }) {
+  return <p className="py-3 text-sm text-text-muted">{children}</p>
+}
+
+// One message: who, then what they said. Yours is a filled tile set to the
+// right and a friend's is open text on the left, so whose it is never depends
+// on the name or the color alone.
+function Message({
+  name,
+  mine,
+  failed = false,
+  children,
+}: {
+  name: string
+  mine: boolean
+  failed?: boolean
+  children: ReactNode
+}) {
+  return (
+    <li
+      className={cn(
+        'text-sm text-text-secondary',
+        mine && 'pixel-notch ml-8 bg-bg-selection px-3 py-2',
+        failed && 'pixel-notch mr-8 bg-bg-danger px-3 py-2'
+      )}
+    >
+      <span
+        className={cn(
+          'block text-xs font-semibold',
+          mine ? 'text-text-secondary' : 'text-text-primary'
+        )}
+      >
+        {name}
+      </span>
+      <div className="break-words whitespace-pre-wrap">{children}</div>
+    </li>
   )
 }

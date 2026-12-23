@@ -7,6 +7,8 @@ import {
 } from '@/features/settings/categories/FriendsCategoryView'
 import type { Friend } from '@/lib/db/friends'
 
+import { SettingsPage } from './settingsPage'
+
 // The live FriendsCategory in SettingsCategories.stories renders the empty
 // state outside Tauri (no friends store, no session history). These fixtures
 // are what actually exercise the detail panel — and what the axe-core gate
@@ -77,13 +79,13 @@ const DETAILS: FriendDetail[] = [
 const meta = {
   title: 'Features/Settings/Friends',
   component: FriendsCategoryView,
-  parameters: { layout: 'padded' },
+  parameters: { layout: 'fullscreen' },
   args: { now: NOW, onRemove: () => {} },
   decorators: [
     (Story) => (
-      <div className="mx-auto w-full max-w-3xl rounded-lg border border-border-subtle bg-bg-base px-8 py-8">
+      <SettingsPage page="friends">
         <Story />
-      </div>
+      </SettingsPage>
     ),
   ],
 } satisfies Meta<typeof FriendsCategoryView>

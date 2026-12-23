@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { userEvent, within } from 'storybook/test'
 
 import { Toaster } from '@/components/ui/sonner'
 import { AddFriendStepView } from '@/features/onboarding/AddFriendStepView'
@@ -20,7 +21,7 @@ const meta = {
     (Story) => (
       <>
         <Story />
-        <Toaster position="bottom-right" />
+        <Toaster />
       </>
     ),
   ],
@@ -71,6 +72,14 @@ export const PermissionsMixed: Story = {
       onBack={() => undefined}
     />
   ),
+}
+
+// The cursor on a row: the dialogue box says what the permission is for.
+export const PermissionsCurrentRow: Story = {
+  ...PermissionsMixed,
+  play: async ({ canvasElement }) => {
+    await userEvent.hover(within(canvasElement).getByText('Microphone'))
+  },
 }
 
 export const PermissionsAllGranted: Story = {
@@ -168,6 +177,13 @@ export const AddFriendInitial: Story = {
       onBack={() => undefined}
     />
   ),
+}
+
+export const AddFriendCurrentRow: Story = {
+  ...AddFriendInitial,
+  play: async ({ canvasElement }) => {
+    await userEvent.hover(within(canvasElement).getByText('Skip for now'))
+  },
 }
 
 export const AddFriendPaired: Story = {

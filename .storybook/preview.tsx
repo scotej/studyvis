@@ -4,7 +4,7 @@
 // `ThemedStoryFrame` component is intentional.
 import type { Preview, Decorator } from '@storybook/react-vite'
 import { useEffect } from 'react'
-import '@fontsource-variable/inter/index.css'
+import '@fontsource-variable/outfit/index.css'
 import '@fontsource-variable/jetbrains-mono/index.css'
 import '../src/design/index.css'
 

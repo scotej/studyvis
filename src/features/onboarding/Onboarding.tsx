@@ -39,7 +39,7 @@ export function Onboarding({ onComplete }: OnboardingProps) {
 
   // Freeze identity/name visibility at the first resolved (non-loading) render.
   // These steps are skipped only for users who already had keys / a name when
-  // onboarding began; recomputing live would shrink the progress-dot count as a
+  // onboarding began; recomputing live would shrink the progress-block count as a
   // new user creates them mid-flow (status flips to "ready").
   const [frozenSkips, setFrozenSkips] = useState<{
     identity: boolean
@@ -136,22 +136,12 @@ export function Onboarding({ onComplete }: OnboardingProps) {
 
   if (status === 'loading') {
     return (
-      <main
-        className="flex min-h-full items-center justify-center bg-bg-base text-text-secondary"
-        aria-busy="true"
-      >
+      <main className="flex h-full flex-col bg-bg-base" aria-busy="true">
         <span className="sr-only">{strings.common.loading}</span>
-        <div
-          aria-hidden
-          className="flex w-full max-w-md flex-col items-center gap-6"
-        >
-          <Skeleton className="size-12 rounded-full" />
-          <div className="flex w-full flex-col items-center gap-3">
-            <Skeleton className="h-7 w-48" />
-            <Skeleton className="h-4 w-64" />
-            <Skeleton className="h-4 w-56" />
-          </div>
-          <Skeleton className="h-10 w-40" />
+        <div aria-hidden className="flex flex-1 flex-col justify-between p-8">
+          <Skeleton className="h-8 w-72" />
+          <Skeleton className="mx-auto size-24" />
+          <Skeleton className="h-24 w-full" />
         </div>
       </main>
     )

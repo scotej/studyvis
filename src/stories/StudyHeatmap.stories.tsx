@@ -1,22 +1,31 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { expect, userEvent, within } from 'storybook/test'
 
+import { CursorHelp, CursorScope } from '@/components/CursorScope'
+import { tokens } from '@/design/tokens'
 import { buildStudyHeatmap } from '@/features/stats/statsData'
 import { StudyHeatmap } from '@/features/stats/StudyHeatmap'
 import type { SessionRecord } from '@/lib/db/sessions'
+import { strings } from '@/strings'
 
 // Renders the pure view over synthetic sessions, the same pattern as
-// FocusInsights.stories.tsx. The decorator reproduces the width the Stats
-// category renders at in production (Settings pane, max-w-2xl) so the
-// 53-column grid is verified against the constraint that actually applies.
+// FocusInsights.stories.tsx. The decorator gives it the page's width and its
+// dialogue box.
 const meta = {
   title: 'Features/Stats/StudyHeatmap',
   component: StudyHeatmap,
   parameters: { layout: 'padded' },
   decorators: [
     (Story) => (
-      <div className="mx-auto w-full max-w-2xl rounded-lg border border-border-subtle bg-bg-base px-8 py-8">
-        <Story />
-      </div>
+      <CursorScope>
+        <div
+          className="mx-auto flex w-full flex-col gap-8 px-4 py-4"
+          style={{ maxWidth: tokens.sizes.pageMaxWidth }}
+        >
+          <Story />
+          <CursorHelp idle={strings.settings.dialogueIdle} sprite="stats" />
+        </div>
+      </CursorScope>
     ),
   ],
 } satisfies Meta<typeof StudyHeatmap>
@@ -71,6 +80,18 @@ function aYearOfStudy(): SessionRecord[] {
 
 export const AYearOfStudy: Story = {
   args: { heatmap: buildStudyHeatmap(aYearOfStudy(), NOW, ZONE, LOCALE) },
+}
+
+// Pointing at a square puts its date and minutes in the dialogue box.
+export const PointingAtADay: Story = {
+  args: AYearOfStudy.args,
+  play: async ({ canvasElement }) => {
+    const squares = canvasElement.querySelectorAll('[role="img"] .pixel-notch')
+    await userEvent.hover(squares[squares.length - 1])
+    await expect(within(canvasElement).getByRole('status')).toHaveTextContent(
+      '2026: 150 min.'
+    )
+  },
 }
 
 // The realistic new-user shape: a handful of days, most of the grid empty.

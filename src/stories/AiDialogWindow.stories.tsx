@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 
 import { AiDialogWindow, type AiDialogRuntime } from '@/features/ai'
 import type { AgentReply } from '@/features/ai'
+import { strings } from '@/strings'
 
 const noopRuntime: AiDialogRuntime = {
   listen: async () => () => {},
@@ -42,6 +43,16 @@ export const Typing: Story = {
   },
 }
 
+export const Pending: Story = {
+  args: {
+    forceState: {
+      text: '5 minute water break',
+      pending: true,
+      response: null,
+    },
+  },
+}
+
 export const Response: Story = {
   args: {
     forceState: {
@@ -61,7 +72,7 @@ export const BreakApproved: Story = {
       text: '',
       pending: false,
       response: {
-        text: 'Approved · 5 min. Resume when the timer hits zero.',
+        text: strings.ai.breakReasons.approved('5 min'),
         tone: 'approved',
       },
     },
@@ -74,8 +85,33 @@ export const BreakDenied: Story = {
       text: '',
       pending: false,
       response: {
-        text: 'Your last break was less than 25 minutes ago — try again in 18 min.',
+        text: strings.ai.breakReasons.cooldown(18),
         tone: 'denied',
+      },
+    },
+  },
+}
+
+// Nothing was decided, so it doesn't say no.
+export const Failed: Story = {
+  args: {
+    forceState: {
+      text: '5 minute water break',
+      pending: false,
+      response: { text: strings.ai.agent.sidecarOff, tone: 'error' },
+    },
+  },
+}
+
+// The window can't grow, so a long answer scrolls under the prompt line.
+export const LongAnswer: Story = {
+  args: {
+    forceState: {
+      text: '',
+      pending: false,
+      response: {
+        text: 'Eigenvectors are the directions a matrix only stretches. Pick a vector, multiply it by the matrix, and look at whether it still points the same way. If it does, the amount it stretched by is the eigenvalue. Start with the characteristic polynomial, solve it for the eigenvalues, then put each one back to find its vectors. Try the two by two case in your notes first, and check your answer by multiplying it out.',
+        tone: 'neutral',
       },
     },
   },
