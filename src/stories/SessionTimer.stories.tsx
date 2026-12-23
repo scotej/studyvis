@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { expect, within } from 'storybook/test'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
 import { BreakCountdownBadge } from '@/components/BreakCountdownBadge'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 
@@ -68,6 +68,52 @@ export const ActiveCustomSelf: Story = {
     endsAt: NOW + 40 * 60_000,
     iAmBroadcaster: true,
     broadcasterName: 'you',
+  },
+}
+
+// The menu, with the cursor on the row under the mouse and the fields that
+// Custom opens.
+export const MenuOpen: Story = {
+  // The button sits at the foot of the session, so the menu opens upward.
+  render: (args) => (
+    <div className="flex h-110 w-90 items-end justify-end">
+      <SessionTimer {...args} />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    await userEvent.click(
+      await within(canvasElement).findByRole('button', {
+        name: strings.pomodoro.triggerIdleAriaLabel,
+      })
+    )
+    const menu = await within(document.body).findByRole('dialog', {
+      name: strings.pomodoro.controlsAriaLabel,
+    })
+    await userEvent.click(within(menu).getByRole('radio', { name: /Custom/ }))
+    await expect(
+      within(menu).getByRole('spinbutton', {
+        name: strings.pomodoro.custom.workAriaLabel,
+      })
+    ).toBeVisible()
+  },
+}
+
+// The game clock, for the person who can stop it.
+export const ClockOpen: Story = {
+  args: ActiveWork25Self.args,
+  play: async ({ canvasElement }) => {
+    await userEvent.click(
+      await within(canvasElement).findByRole('button', { name: /Pomodoro/ })
+    )
+    const menu = await within(document.body).findByRole('dialog', {
+      name: strings.pomodoro.controlsAriaLabel,
+    })
+    // The menu fades in.
+    await waitFor(() =>
+      expect(
+        within(menu).getByRole('button', { name: strings.pomodoro.stopCta })
+      ).toBeVisible()
+    )
   },
 }
 

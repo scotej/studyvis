@@ -1,10 +1,10 @@
-import { CheckIcon, UserPlus2Icon } from 'lucide-react'
-
 import {
   OnboardingStep,
+  StepChoice,
+  StepHelp,
   type OnboardingStepProgress,
 } from '@/components/OnboardingStep'
-import { Button } from '@/components/ui/button'
+import { Sprite } from '@/components/Sprite'
 import { strings } from '@/strings'
 
 export type AddFriendStepViewProps = {
@@ -26,59 +26,55 @@ export function AddFriendStepView({
   onContinue,
   onBack,
 }: AddFriendStepViewProps) {
+  const copy = strings.onboarding.addFriend
   return (
     <OnboardingStep
-      ariaLabel={strings.onboarding.addFriend.ariaLabel}
+      ariaLabel={copy.ariaLabel}
       progress={progress}
+      title={justAdded ? copy.pairedHeading : copy.heading}
       secondaryAction={
         onBack
           ? { label: strings.common.actions.back, onClick: onBack }
           : undefined
       }
-      // Label is intentionally state-aware; the handler is uniform because both
-      // states semantically mean "advance onboarding." Pre-pair, the user is
-      // skipping; post-pair, the user is continuing — same exit, honest copy.
-      primaryAction={{
-        label: justAdded
-          ? strings.common.actions.continue
-          : strings.common.actions.skipForNow,
-        onClick: onContinue,
-      }}
+      // Skipping and continuing are the same exit with honest copy. Before a
+      // friend is paired it is one of the two choices; after, it is the way on.
+      primaryAction={
+        justAdded
+          ? { label: strings.common.actions.continue, onClick: onContinue }
+          : undefined
+      }
+      // One live box for both states, so the news of a pairing is read out.
+      dialogue={
+        <StepHelp
+          sprite="mail"
+          text={justAdded ? copy.paired : copy.body}
+          detail={justAdded ? copy.pairedDetail : copy.bodyDetail}
+        />
+      }
     >
-      <div className="flex w-full max-w-md flex-col items-center gap-6 text-center">
-        {justAdded ? (
-          <div
-            role="status"
-            className="flex w-full flex-col items-center gap-3 rounded-lg border border-status-focused/40 bg-status-focused/10 px-6 py-8"
-          >
-            <CheckIcon className="size-6 text-status-focused" aria-hidden />
-            <p className="text-base font-medium text-text-primary">
-              {strings.onboarding.addFriend.paired}
-            </p>
-            <p className="text-sm text-text-secondary">
-              {strings.onboarding.addFriend.pairedDetail}
-            </p>
-          </div>
-        ) : (
-          <>
-            <header className="flex flex-col items-center gap-3">
-              <UserPlus2Icon
-                className="size-8 text-text-secondary"
-                aria-hidden
-              />
-              <h1 className="text-2xl font-semibold tracking-tight">
-                {strings.onboarding.addFriend.heading}
-              </h1>
-              <p className="max-w-sm text-sm leading-snug text-text-secondary">
-                {strings.onboarding.addFriend.body}
-              </p>
-            </header>
-            <Button onClick={onAdd}>
-              {strings.onboarding.addFriend.addCta}
-            </Button>
-          </>
-        )}
-      </div>
+      {justAdded ? (
+        <div className="flex justify-center">
+          <Sprite name="friends" size="xl" />
+          <span aria-hidden className="pixel-sparkle" />
+        </div>
+      ) : (
+        <div className="flex flex-col gap-2">
+          <StepChoice
+            sprite="friends"
+            label={copy.addCta}
+            help={copy.body}
+            detail={copy.bodyDetail}
+            onClick={onAdd}
+          />
+          <StepChoice
+            sprite="door"
+            label={strings.common.actions.skipForNow}
+            help={copy.skipHelp}
+            onClick={onContinue}
+          />
+        </div>
+      )}
     </OnboardingStep>
   )
 }

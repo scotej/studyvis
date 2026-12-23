@@ -27,6 +27,10 @@ export const Halfway: Story = {
   args: { score: 50 },
 }
 
+export const Low: Story = {
+  args: { score: 22 },
+}
+
 export const Floor: Story = {
   args: { score: 0 },
 }
@@ -35,8 +39,12 @@ export const Compact: Story = {
   args: { size: 120 },
 }
 
-// Plays the §6 motion rule #5 sweep on mount — useful for QA-ing the
-// reveal duration + spring easing.
+export const Large: Story = {
+  args: { size: 288, score: 96 },
+}
+
+// Fills the bar on mount, in the six frames of `ease-step` (DESIGN-SYSTEM.md
+// §6).
 export const Reveal: Story = {
   args: { animate: true },
 }

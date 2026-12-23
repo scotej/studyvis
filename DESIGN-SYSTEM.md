@@ -4,236 +4,57 @@
 
 ## 1. Direction
 
-**Calm Dark — Linear × Things 3.**
+**A pixel game menu, dark or light.** StudyVis uses the pixel UI of [Ankimon](https://github.com/h0tp-ftw/ankimon/blob/main/docs/design-system.md): stepped corners, 2px lines, one gold cursor and a dialogue box that explains things. The two apps should read as one family.
 
 Reasoning, in order:
-1. **Calm**: this is a focused-work app. The UI must not compete with the user's study material for attention.
-2. **Dark by default**: study sessions skew evening / night; long sessions reward low eye-strain.
-3. **Warm, not corporate**: friends-only. The aesthetic should feel personal and a bit cozy, not Slack-grey.
-4. **Native chrome by default; opt-in custom chrome**: native OS decorations are the default and match every install through v1.0.3. V3-P6 ships an opt-in custom frameless chrome (Settings → Appearance → Window style → Custom) — the studyvis wordmark and a platform-correct control cluster, applied at process boot for a clean state. Tokens in §2: `titleBarHeight` and `titleBarMacInset`. The toggle is honest about needing a relaunch.
-5. **Motion sparingly**: a brief transition when a panel opens; nothing decorative, nothing repeating.
+1. **Calm.** This is a focused-work app. A menu that shows names and values, and explains one thing at a time in one place, is quieter than a page of helper text.
+2. **Personal.** Friends only. A small game world is warmer than a dashboard.
+3. **Dark by default.** Sessions skew to the evening. Light is first-class.
+4. **Native chrome by default; opt-in custom chrome.** Settings → Appearance → Window style → Custom draws our own title bar. It needs a relaunch, and the setting says so.
+5. **Motion sparingly.** Things snap, or move in whole frames like a sprite. Nothing floats or bounces, and only the sparkle and a loading placeholder repeat.
 
-What it is **not**:
-- Not Discord (too playful, too colorful).
-- Not Notion (too neutral, too document-flavored).
-- Not Linear (a touch too cold and corporate; we borrow the restraint, not the chill).
-
-The closest reference points: Things 3's typography and quiet confidence; Linear's geometric restraint; Bear's reading-friendly proportions.
+What it is **not**: a pixel font (body text is Outfit, because people read here for hours), a Pokémon theme (no Pokémon, Poké Balls or item sprites: they are Nintendo's, and our sprites are our own), or nostalgia for its own sake. If a pixel detail makes something harder to read, drop the detail.
 
 ## 2. Tokens
 
-`src/design/tokens.ts` is the single source of truth. Tailwind v4's CSS-variable-based config consumes it. Components import from it. No raw color, spacing, or font value appears anywhere else in the codebase — enforced by `scripts/check-tokens.ts` (V1-P2).
+`src/design/tokens.ts` is the single source of truth, and `src/design/index.css` holds the same values as CSS variables, which Tailwind's utilities read. `tests/unit/design-tokens.test.ts` fails if the two drift. No raw color, spacing or font value appears anywhere else (`scripts/check-tokens.ts`).
 
-```ts
-// src/design/tokens.ts
+### Colors
 
-export const tokens = {
-  color: {
-    bg: {
-      base:    '#17130C',   // app canvas
-      surface: '#211A11',   // cards, side panels, list rows
-      raised:  '#2B2317',   // hovered surfaces, popovers, dialogs
-      sunk:    '#100D08',   // text input, scrollable content background
-    },
-    border: {
-      subtle:  '#332A1C',   // divider between rows
-      default: '#3F3422',   // around cards, inputs
-      strong:  '#52442C',   // active focus ring (combined with accent glow)
-    },
-    text: {
-      primary:   '#F0EBE2', // body, headings, important UI labels
-      secondary: '#B0A99C', // captions, helper text, timestamps
-      muted:     '#9A8E80', // placeholder, disabled, low-priority (V3-P5: bumped from #7D766A to clear WCAG AA on every dark surface)
-      inverse:   '#100D08', // text on accent-filled buttons
-    },
-    accent: {
-      default: '#F2B05A',   // primary actions, focused outlines, brand accents
-      hover:   '#F8C079',
-      active:  '#D9974A',
-      muted:   '#A07043',   // accent pill fill (ModelPicker "Gated"); V3-P5 lightened from #7A5C32 to clear inverse-text contrast
-      ring:    '#F2B05A99', // 60% alpha — focus ring; composited ≥3.9:1 on every surface (WCAG 1.4.11)
-    },
-    status: {
-      focused: '#84B061',   // sage green — "user is on task" tile dot
-      warning: '#EBC646',   // amber — "self-warning" badge
-      alerted: '#DC7860',   // muted red — "peers notified, score deducted"
-      offline: '#7D766A',   // friend not currently reachable
-      online:  '#84B061',   // friend currently online (same as focused)
-    },
-    overlay: {
-      scrim:    '#0006',    // 0% color, 40% alpha — modal backdrop
-      glass:    '#211A11CC',// raised over scrim
-    },
-  },
+Use a color for its meaning, never for its hue. Both themes have the same names.
 
-  font: {
-    family: {
-      sans: '"Inter Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif',
-      mono: '"JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace',
-    },
-    size: {
-      xs:    12,  // timestamps, captions
-      sm:    13,  // secondary UI
-      base:  14,  // primary UI default
-      md:    16,  // body
-      lg:    20,  // section heading
-      xl:    24,  // page heading
-      '2xl': 32,  // hero (used sparingly — onboarding only)
-    },
-    weight: {
-      regular:  400,
-      medium:   500,
-      semibold: 600,
-    },
-    lineHeight: {
-      tight:  1.25, // headings
-      snug:   1.4,  // UI
-      normal: 1.5,  // body
-    },
-    letterSpacing: {
-      tight:  '-0.01em', // headings
-      normal: '0em',
-      wide:   '0.04em',  // small uppercase labels (rare)
-    },
-  },
+| Utility | Use it for |
+|-|-|
+| `bg-bg-base`, `bg-bg-side`, `bg-bg-surface` | Page; sidebar and the bars around a page; raised parts |
+| `bg-bg-raised` | Inside the large frame. `pixel-box` paints it, so don't add it yourself |
+| `bg-bg-sunk` | Inside fields and buttons, and behind video |
+| `bg-bg-selection`, `edge-border-selection` | A tile under the mouse, the chosen view, the open section |
+| `bg-bg-head`, `bg-bg-band` | Table headings, every second table row |
+| `edge-border-default`, `edge-border-strong` | Frame of a field or button; the same frame under the mouse |
+| `border-subtle` | The empty part of a meter, a disabled frame |
+| `text-text-primary` | Names, titles, and results nobody can change |
+| `text-text-secondary` | Body text |
+| `text-text-muted` | Captions |
+| `text-text-off`, `text-text-disabled` | A choice that is off; a control that can't be used |
+| `text-accent-value` | Values you can change, small headings and links |
+| `bg-accent-default` | On, selected, and the one main button. Its text is `text-text-inverse` |
+| `accent-cursor` | The gold cursor and keyboard focus. Nothing else |
+| `accent-badge` | A cost to know first, through `<Badge variant="cost">` |
+| `accent-reward` | Something good is waiting, through `pixel-sparkle` |
+| `status-focused`, `status-online` | Focused, connected, done |
+| `status-warning`, `status-alerted` | A warning; off task, an error, or something that can't be undone |
+| `status-offline` | Offline, and the frame of an unchecked control |
+| `sprite-*` | Inside sprites only. The same in both themes |
 
-  space: {
-    0: 0,
-    1: 4,
-    2: 8,
-    3: 12,
-    4: 16,
-    5: 24,
-    6: 32,
-    7: 48,
-    8: 64,
-    9: 96,
-  },
+### Type, space and size
 
-  radius: {
-    none: 0,
-    sm:   4,    // small inputs
-    md:   8,    // buttons, list rows
-    lg:   12,   // cards, video tiles
-    xl:   16,   // modals, large surfaces
-    full: 9999, // pills, dots
-  },
+- **Text:** `text-2xs` 12, `text-xs` 13.6, `text-sm` 14.7, `text-base` 16, `text-lg` 17.6, `text-xl` 21.6, `text-2xl` 27.2, `text-3xl` 40. Outfit is small for its size, so the scale runs a little larger than Tailwind's. Row names are `text-base font-medium`, controls and body text `text-sm`, captions `text-xs`, page titles `text-2xl font-bold tracking-tight`, section titles `text-lg font-bold`.
+- **Numbers** that tick or line up in a column get `tabular-nums`. Mono is only for recovery words, keys, links and logs.
+- **Space** is `tokens.space` (4, 8, 12, 16, 24, 32, 48, 64, 96).
+- **Corners and shadows:** Tailwind's `rounded-*` and `shadow-*` scales are switched off, and `check-tokens` rejects them.
+- **Motion:** `duration-fast` 150, `duration-base` 200, `duration-slow` 300, `duration-reveal` 450. `ease-step` moves in six frames.
 
-  shadow: {
-    none: 'none',
-    sm:   '0 1px 2px rgba(0,0,0,0.30)',
-    md:   '0 4px 12px rgba(0,0,0,0.40)',
-    lg:   '0 12px 32px rgba(0,0,0,0.50)',
-    glow: '0 0 0 3px var(--accent-ring)', // focus ring glow
-  },
-
-  motion: {
-    duration: {
-      instant: 0,
-      fast:    150,
-      base:    200,
-      slow:    300,
-      reveal:  450,  // post-session score reveal only
-    },
-    easing: {
-      out:    'cubic-bezier(0.16, 1, 0.3, 1)',     // default out
-      inOut:  'cubic-bezier(0.65, 0, 0.35, 1)',    // for state changes
-      spring: 'cubic-bezier(0.34, 1.56, 0.64, 1)', // tiny bounce — used once or twice
-    },
-  },
-
-  zIndex: {
-    base:        0,
-    sticky:     10,
-    dropdown:   100,
-    popover:    200,
-    overlay:    300,
-    modal:      400,
-    toast:      500,
-    tooltip:    600,
-    aiDialog:   700,  // floating AI text-box always-on-top window content
-  },
-
-  // sizing/breakpoint tokens used by layout primitives
-  sizes: {
-    contentMaxWidth:        1200,
-    sidebarWidth:            280,
-    auditPanelWidth:         320,
-    videoTileMinHeight:      180,  // floor only; #95 removed the 360 ceiling
-    // V3-P6 opt-in custom window chrome (TitleBar). The band height is
-    // shared across platforms so the wordmark vertical-centre matches on
-    // macOS (overlap onto the system traffic-light area via
-    // TitleBarStyle::Overlay) and Windows (the app-painted frameless
-    // band with our own min/restore/close cluster).
-    titleBarHeight:           38,
-    // Left inset on macOS reserved for the system traffic lights: 12 + 3
-    // × 14 + 2 × 8 + 12 = 78. Windows uses no inset (wordmark sits at the
-    // left edge with the standard inline gap).
-    titleBarMacInset:         78,
-  },
-} as const
-
-export type Tokens = typeof tokens
-```
-
-### Light theme
-
-Same hues as dark; lightness/saturation moved so every text/background pairing clears WCAG AA on the warm-honey canvas. Verified by `scripts/check-contrast.ts` over the pair inventory.
-
-```ts
-export const lightTokens: Tokens = {
-  ...tokens,
-  color: {
-    ...tokens.color,
-    bg: {
-      base:    '#FAF6EE',
-      surface: '#FFFDF8',
-      raised:  '#F3EEE2',
-      sunk:    '#EBE4D5',
-    },
-    border: {
-      subtle:  '#E7E0D0',
-      default: '#D8CFB9',
-      strong:  '#A89A7C',
-    },
-    text: {
-      primary:   '#1F1B12',
-      secondary: '#5C5547',
-      muted:     '#665F50', // darkened from #857C6A to clear AA on every light surface
-      inverse:   '#FFFDF8',
-    },
-    accent: {
-      ...tokens.color.accent,
-      default: '#8C5215',   // darkened so amber-pill + white text and the accent/15 chip both clear 4.5:1
-      hover:   '#774511',
-      active:  '#683C0E',   // explicit override — inherited dark #D9974A is too light for inverse text on light
-      muted:   '#7A5C32',   // explicit override — keep light's inverse text legible after dark muted lightened
-      ring:    '#8C5215CC', // light accent at 80% alpha; the dark ring color is washed out over light, and light needs more of it to clear 3:1
-    },
-    status: {
-      ...tokens.color.status,
-      focused: '#477036',   // each darkened until ≥4.5:1 as text on bg-surface
-      warning: '#7D6314',
-      alerted: '#A24238',
-      online:  '#477036',
-    },
-    overlay: {
-      ...tokens.color.overlay,
-      glass: '#FFFDF8CC',   // explicit override — dark glass band on VideoTile figcaption is muddy under light
-    },
-  },
-  shadow: {
-    ...tokens.shadow,
-    // Warm-canvas-tinted shadows at low alpha. Dark theme shadows (rgba(0,0,0,…))
-    // look muddy on near-white surfaces.
-    sm: '0 1px 2px rgba(43, 35, 23, 0.10)',
-    md: '0 4px 12px rgba(43, 35, 23, 0.12)',
-    lg: '0 12px 32px rgba(43, 35, 23, 0.18)',
-  },
-}
-```
-
-A `theme: "dark" | "light" | "auto"` setting decides which token map is active; the active map writes CSS variables on `:root`. Switching theme is a re-render of the variable layer, no component code changes.
+A `theme: "dark" | "light" | "auto"` setting decides which map is active. Switching theme swaps the variables; no component branches on it.
 
 ## 3. Stack and pinned versions
 
@@ -242,17 +63,48 @@ A `theme: "dark" | "light" | "auto"` setting decides which token map is active; 
 | UI framework | React | 19.x | Vite 8+ |
 | CSS engine | Tailwind CSS | v4.x | Native CSS layers, variable-based theming |
 | Component primitives | shadcn/ui (Radix) | latest as of V1-P2 | Vendored under `src/components/ui/` |
-| Icons | lucide-react | 0.x latest | Stroke 1.5, default size 16 |
-| Font (sans) | Inter Variable | via @fontsource-variable/inter | Bundled, no CDN. Static `@fontsource/inter` is NOT used. |
-| Font (mono) | JetBrains Mono | via @fontsource-variable/jetbrains-mono | Used only for BIP39 display + debug log. |
-| Motion | Tailwind transitions | (built-in) | V1 uses Tailwind transition utilities for the ≤5 motion uses (see §6); framer-motion is not a V1 dep. Reduced-motion mode + any heavier motion library deferred to V3. |
+| Icons | lucide-react | latest | 2px line and square ends, set once in `index.css` (§9) |
+| Font (sans) | Outfit Variable | via @fontsource-variable/outfit | Bundled, no CDN. The same file Ankimon ships. |
+| Font (mono) | JetBrains Mono | via @fontsource-variable/jetbrains-mono | Recovery words, keys, links and logs only. |
+| Motion | Tailwind transitions, `tw-animate-css` | (built-in) | The few uses in §6. |
 | State | Zustand | 5.x | Picked default; Jotai acceptable substitute |
 
 Bumps are fine; downgrades are not without reason.
 
 ## 4. Component inventory
 
-Two layers, with a wall between them.
+### Parts of the pixel UI
+
+`src/design/pixel-ui.css` holds the shapes, as Tailwind utilities. They carry geometry only, so colors stay in the markup where `check-contrast` can see them.
+
+| Utility | What it is | Notes |
+|-|-|-|
+| `pixel-notch` | Stepped corners for a small part | `[--step:3px]` for larger steps on a part with no frame |
+| `edge-*` | A 2px frame inside the part, in a token color | `edge-border-default hover:edge-border-strong focus-visible:edge-accent-cursor` |
+| `pixel-box` | The large stepped frame | Dialogue boxes, pop-ups, open menus. At most one of each per screen. It paints its own fill, so give it no background, and takes 12px a side |
+| `pixel-ring` | Deeper corner steps with an unbroken line, colored by `edge-*` | Radio buttons, hollow dots, and `<Button variant="jagged">` |
+| `pixel-cursor` | The gold cursor, in the left margin | On the name of the current row. `[--cursor-x:6px]` moves it inside a menu item |
+| `pixel-bevel`, `pixel-focus-fill` | The main button's edges; focus on a filled part | Already in `Button` |
+| `pixel-chevron`, `pixel-tick`, `pixel-cross` | Small pictures in the text color | `rotate-180` turns the chevron |
+| `pixel-sparkle` | Something good is waiting | Never for an error or a cost |
+| `underbar-*` | The bar under the open tab | Already in `Tabs` |
+
+Two things to know when you build a part:
+- `pixel-notch` clips everything outside the part, so an outline or an outset ring disappears. Turn the outline off and use `focus-visible:edge-accent-cursor`. On anything without stepped corners, leave focus alone: the base style already draws a gold outline.
+- It also makes the part a layer of its own. An icon laid over a field must come after it in the markup.
+
+### Rows and the dialogue box
+
+This is how a page of settings, friends or sessions works. Use `PageShell`, or `CursorScope` with `CursorHelp` inside another layout.
+
+- A row is a name on the left and its control on the right, with no box, stripe or line. `SettingsRow` does all of it. For another kind of row, call `useCursorRow()`, spread `rowProps`, put `data-cursor-name` on the name, and portal its explanation into `slot`.
+- One gold cursor marks the row in use. The mouse, a click and the keyboard move the same one. There is none until someone points or presses a key.
+- The dialogue box explains the row with the cursor. Its first sentence says what happens to you; the rest is the detail.
+- Keep a **note** under the name for what must be in view whatever the cursor is on: an error, a live status, or a consequence for privacy or for data. A description is never a note.
+- A click anywhere on a row works its control: it flips the switch, takes the next choice or goes to the field. A plain button only takes the focus, so a stray click never deletes anything.
+- The arrow keys work like a D-pad: sections on the left, rows on the right. Left and right turn a switch off and on. Enter and Space work the row. Escape closes a pop-up, or Settings during a session. The focus follows the cursor, so the keys always work the row that is marked.
+
+Two layers of components, with a wall between them.
 
 ### `src/components/ui/` — primitives (vendored shadcn)
 
@@ -260,29 +112,30 @@ These are the only components allowed to read raw HTML / Radix primitives. Modif
 
 | Component | Notes |
 |-|-|
-| `Button` | Variants: `default`, `secondary`, `ghost`, `destructive`, `outline`, `link`. Sizes: `default`, `xs`, `sm`, `lg`, `icon`, `icon-xs`, `icon-sm`, `icon-lg`. |
+| `Button` | `default` is the one main action of a screen. `outline` and `secondary` are the framed button. `ghost` has no frame until it's used: icons in a bar, quiet ways out. `destructive` can't be undone. `jagged` is a lone button beside a page title. `link`. Mark a toggle with `aria-pressed` and the open one of a few views with `aria-current="true"`; the button then draws itself as chosen. |
 | `Input` | Single-line text. |
 | `Textarea` | |
 | `Label` | |
-| `Dialog` | Modal centered. Backdrop is `overlay.scrim`. |
+| `Dialog` | Pop-up in the large frame, over the scrim. Actions sit at the bottom right, the main one last. |
 | `Sheet` | Side-panel sliding modal. |
-| `Popover` | Floating anchor. |
-| `DropdownMenu` | |
+| `Popover` | The large frame, anchored. |
+| `DropdownMenu` | The large frame. The gold cursor follows the mouse and the arrow keys; the chosen item is in the value color with a tick. |
 | `Tooltip` | Default delay 400 ms. |
-| `Toast` | `sonner`-backed (`src/components/ui/sonner.tsx`). Bottom-right. Auto-dismiss 4 s default. |
-| `Avatar` | With fallback initials. Always circular, sizes 24/32/48. |
-| `Badge` | Pill. Variants: `default`, `secondary`, `destructive`, `outline`, `ghost`, `link`. Status-toned variants (focused / warning / alerted) are V2 polish. |
-| `Switch` | |
+| `Toast` | `sonner`-backed (`src/components/ui/sonner.tsx`). The large frame in the middle, just under the title row, which is free on every screen. Auto-dismiss 4 s default. |
+| `Avatar` | Initials on a stepped tile, sizes 24/32/48. |
+| `Badge` | `default` for the one state that matters most, `secondary` or `outline` for any other, `destructive`, and `cost` for something to know before choosing. Two words at most. |
+| `Switch` | On is solid, off is hollow, and it says On or Off. `size="sm"` drops the word, for a switch with its own caption. |
 | `Checkbox` | Square check control (distinct from `Switch`; boolean opt-in). |
 | `Slider` | |
-| `RadioGroup` | One-of-N selection. Used by Settings → Appearance (theme) and Settings → Network (TURN preference). |
-| `Tabs` | |
+| `RadioGroup` | One of a list, when each choice needs a line of explanation. |
+| `Stepper` | Up to four short named choices between two arrows. A radio group underneath. Never for on/off. |
+| `Tabs` | Names over a bar; the open one is in the value color. |
 | `ScrollArea` | Custom scrollbars, themed. |
 | `Separator` | |
-| `Card` | |
-| `Progress` | |
-| `Skeleton` | Loading placeholder block — the app's only sanctioned loading affordance, no spinners (§6, §10). |
-| `Kbd` | Inline keyboard-cap rendering for shortcut hints. |
+| `Card` | A raised block with no frame. |
+| `Progress` | A flat meter. Put the number beside it. |
+| `Skeleton` | Loading placeholder block. The only loading affordance: no spinners (§6, §10). |
+| `Kbd` | A keycap. |
 
 ### `src/components/` — app-specific (composed, never raw)
 
@@ -290,6 +143,12 @@ These components only import from `ui/`, `design/tokens.ts`, and shared utilitie
 
 | Component | Purpose |
 |-|-|
+| `PageShell`, `SidebarItem` | The frame of a full page: sidebar, title row, scrolling rows and the dialogue box (§12). Home and Settings use it. |
+| `DialogueBox`, `DialogueText` | The large frame with a sprite, one sentence and an optional detail. |
+| `CursorScope`, `CursorRows`, `CursorHelp`, `CursorIdle`, `useCursorRow` | The one gold cursor of a list, the arrow keys that move it, and the dialogue box that explains the row it is on. `CursorIdle` gives the box a page's own words before there is a cursor. |
+| `RecordTable` | Records to compare: headings, shaded rows, numbers on the right and the cursor in the margin. |
+| `Figure` | A big read-only number over its plain name, explained in the dialogue box. |
+| `Sprite` | A pixel picture from `src/design/sprites.ts` (§9). |
 | `VideoTile` | One peer's video + name + per-tile status dot + PTT indicator. `variant="screen"` renders a shared screen instead of a face: letterboxed rather than cropped, no status dot / PTT / volume, and an expand control. Remote camera tiles also expose fullscreen while video is available. |
 | `VideoGrid` | Mesh layout of tiles. 1–8 children, since each of the (max 4) people can publish a screen alongside their camera. Aspect-aware. |
 | `ScreenShareViewer` | Native fullscreen view of one shared screen or friend's camera, opened from the tile's expand control. The extra video is muted so playback retains the grid tile's output and volume settings. The modal fills the webview as a browser fallback; Escape or leaving native fullscreen closes it rather than arming leave-the-session. |
@@ -298,30 +157,30 @@ These components only import from `ui/`, `design/tokens.ts`, and shared utilitie
 | `AudioDevicePicker` | Session-footer dropdown that swaps the active microphone mid-session without renegotiating SDP; refreshes on `devicechange`. |
 | `FocusIndicator` | Per-tile dot: `focused` / `warning` / `alerted` / `offline`. |
 | `PttIndicator` | Visible while a peer is transmitting audio. |
-| `SelfWarningBadge` | Silent, off-task-user-only warning surface, fixed bottom-right above the audit panel; `aria-live=polite`, presentational (TTL owned by the alerts store). Hover/focus reveals a dismiss `X` that clears it early. |
-| `BreakCountdownBadge` | Fixed bottom-right countdown badge while an approved break is active; ticks mm:ss once per second. |
-| `MediaErrorBanner` | Inline recovery banner when camera/mic acquisition fails at session join; calm copy keyed on the error name + "Try again". |
+| `SelfWarningBadge` | Silent warning that only the person who is off task sees. In a session it sits between the log and the chat, so it covers neither; `aria-live=polite`, presentational (TTL owned by the alerts store). Hover/focus reveals a dismiss X that clears it early. |
+| `BreakCountdownBadge` | Countdown while an approved break is active, in the same place; ticks mm:ss once per second. |
+| `MediaErrorBanner` | Dialogue box when camera/mic acquisition fails at session join; calm copy keyed on the error name + "Try again". |
 | `ScreenCapturePermissionOverlay` | Dialog tutorial for the macOS screen-recording grant when `getDisplayMedia` is denied; deep-links to System Settings, textual fallback elsewhere. |
 | `AuditLogPanel` | Right-rail panel listing `AuditEvent`s. |
 | `AuditLogRow` | Single event with avatar + action + timestamp. |
 | `AiStatusChip` | Persistent read-out of whether the camera is being analyzed (`off` / `active` / `paused` / `error`); status by icon + label, never color alone. |
-| `AiTextBox` | Floating dialog for `Ctrl+]` AI input. Renders in always-on-top window. |
-| `AiResponseBubble` | AI's text reply in the same dialog. |
-| `ScoreGauge` | Post-session arc gauge from 0–100. |
+| `AiTextBox` | The `>` prompt line of the floating `Ctrl+]` AI dialog. Renders in an always-on-top window. |
+| `AiResponseBubble` | The AI's answer as dialogue text, with a tick, a cross or a warning. |
+| `ScoreGauge` | The post-session focus score: the number over a health bar. |
 | `SessionTimer` | Pomodoro timer with phase indicator, broadcaster badge if you're broadcasting. |
 | `PairQrCode` | Renders an arbitrary string as a scannable QR image (`Skeleton` placeholder while encoding). Generic — knows nothing about pairing. |
 | `PairQrScanner` | Opens the webcam and scans each frame for a QR code, firing `onDecode` with the raw payload; releases the camera on unmount / first decode. |
-| `RelayDiagnostics` | Settings → Network: live per-relay connection status (one row per signaling WebSocket, polled while mounted). Status by glyph + text, never color alone. |
-| `OnboardingStep` | Full-bleed onboarding surface, single CTA, optional secondary. |
+| `RelayDiagnostics` | Settings → Network: one row that says how many relays are connected, and opens to a table for each transport. Status by glyph + text, never color alone. |
+| `OnboardingStep` | The frame of every screen with one thing to do (onboarding, recovery, a load error, an interrupted session): title, the step, a dialogue box and the ways on. Exports `StepChoice`, a large menu row, and `StepHelp`, the box for a step with rows. |
 | `BipBackupPanel` | Mono-font 24-word display + copy + "I've saved them" confirmation. Standalone component (`src/components/BipBackupPanel.tsx`), imported by `IdentitySetup.tsx`, with its own Storybook story. |
-| `SettingsLayout` | Left rail + right pane shell. |
-| `SettingsRow` | Label + control + helper text. |
+| `SettingsLayout` | Settings sections, the search field and the page they open, in a `PageShell`. |
+| `SettingsRow` | Name on the left, control on the right. `help` goes to the dialogue box; `note` stays in view. |
 | `KeybindCapture` | Listens for next key combo, displays `Kbd`s. |
-| `Disclosure` | Native default-collapsed `<details>` disclosure (Settings → Network → Advanced, AI model guide); instant chevron rotation, no transition. |
+| `Disclosure` | Collapsed-by-default section (Settings → Network, the browser companion). On a page with a dialogue box it is a row with the cursor. Opens at once, no transition. |
 | `TitleBar` | Opt-in custom window chrome: §15 wordmark left, OS-correct controls (macOS keeps the native traffic lights; Windows and Linux render min / restore / close), drag region between. |
 | `UpdateReadyBanner` | Quiet "update ready" banner (X6) shown once the new version is downloaded and signature-verified; `Restart now` / `Later`, never mid-session. |
 | `ErrorBoundary` | Class-component render-fault boundary: catches an uncaught render throw, keeps the app shell mounted, offers a retry that remounts the subtree. |
-| `Logo` | App mark: rounded square + focus dot, sizes 24/32/48/96, `monochrome` variant. |
+| `Logo` | App mark: a stepped square with the focus dot in it, sizes 24/32/48/96, `monochrome` variant. |
 
 Feature-owned surfaces — the friends list, the add-friend flow, the model picker (its download and benchmark progress render inline on the card, not as a separate component), cross-session focus insights, the identity-load-error screen, and the onboarding / settings / session views — live under `src/features/*` and obey the same wall (`eslint.config.js` applies the Radix restriction tree-wide). New modules must have stories; 33 feature components that predate the gate remain a frozen, explicitly listed coverage baseline in `scripts/check-stories.ts`.
 
@@ -335,145 +194,132 @@ Three modes wired through the same token map:
 
 Theme switch is purely a re-render of the variable layer; component logic does not branch on theme.
 
-One sanctioned static texture exists: `.texture-cardstock` (`src/design/index.css`), a whisper-quiet graph-paper grid + top wash derived entirely from the live theme variables, used on the add-friend dialog surface (user-requested, 2026-07). It is a static background layer — §6's "no decorative motion" rules are untouched. Any further decorative surface remains a §7-rule-3 discussion, not a copy-paste.
+There is no decorative texture or gradient. The page is flat, so the frames and the cursor stand out.
 
 ## 6. Motion
 
-Use motion only when it serves comprehension. Five permitted uses:
+State changes snap: a frame turns gold, a switch flips, a row takes the cursor. There are no transitions on hover, focus or selection. Motion has four uses:
 
-1. **Modal / dialog enter-leave**: `fast` duration, `out` easing, fade + zoom-in. Wired through `tw-animate-css` (V3-P8); `--tw-enter-duration` / `--tw-exit-duration` map to `--duration-fast` in `src/design/index.css`.
-2. **Sheet / side-panel enter-leave**: `base` duration, `out` easing, slide-from-edge. Same plugin; the Sheet primitive overrides duration to `base` per side.
-3. **AI dialog appear**: `base` duration, `out` easing, fade-in (no slide; positional stability). Same plugin family; the floating Tauri window inherits the fade.
-4. **Audit log new row**: `fast` duration, `out` easing, fade + 6-px slide-down. New row only — no re-shuffles.
-5. **Post-session score reveal**: `reveal` duration, `spring` easing, gauge sweep from 0 to final score. Sound: none. Implemented directly in `ScoreGauge` using `tokens.motion.duration.reveal` + `tokens.motion.easing.spring`.
+1. **Pop-ups, menus and the AI dialog** fade in and out over `fast`. No zoom and no slide.
+2. **Side panels** slide from their edge over `base`.
+3. **Meters and the score** move in whole frames: `ease-step`, over `base`, or `reveal` for the post-session score.
+4. **The sparkle** twinkles, frame by frame, on something good that is waiting. It and the pulse of a `Skeleton` are the only things that repeat.
 
-State-change transitions on `color` / `background-color` / `border-color` / `opacity` are also allowed for discrete UI state changes (hover, focus, selected / `aria-current`, transient indicator visibility such as the PTT mic dot or a progress-step fill), with `duration: fast` and `easing: out`. These are not animations — they soften the swap between two stable states.
+Everything else is instant. No lifts, bounces or spinners; loading uses `Skeleton`. Recharts runs with `isAnimationActive={false}`. `[data-reduce-motion='true']` on `<html>` is the global kill switch and collapses every transition and animation to ~1ms through `@layer base` in `index.css`, so a new motion site is gated by default.
 
-Everything else — layout, transform, and decorative motion — is instant. No card lifts, no slide-ins, no scale-on-hover, no bounces, no spinning loaders (use the vendored `Skeleton` primitive instead — `src/components/ui/skeleton.tsx`). Recharts is configured with `isAnimationActive={false}` so the stats bars paint without an entrance sweep. Reduced-motion (V3-P7) is the global kill switch: `[data-reduce-motion='true']` on `<html>` collapses every transition and animation to ~1ms via `@layer base` in `index.css`, so any motion site is gated by default — new sites never need per-component handling.
+## 7. Rules that keep it consistent
 
-## 7. Six rules that keep it consistent
+How a screen looks:
 
-1. **All color, spacing, font, radius, shadow, motion values come from `tokens.ts`.** No hex codes, no `px` literals, no `cubic-bezier` strings outside the tokens file. Pre-commit: `scripts/check-tokens.ts` greps the codebase and fails the build on violations.
-2. **All primitives come from `src/components/ui/`.** Application code imports from `components/`, `components/` imports from `ui/`. Reverse imports are an ESLint error.
-3. **One typeface, one accent.** A new design that needs a second accent color or a third font is a redesign — open a discussion, not a hex value.
-4. **Every new primitive and composed component gets a Storybook story.** `npm run check-a11y` runs axe-core over every story that exists in CI, and `npm run check-stories` (pre-commit + CI) is the coverage half: it resolves coverage by import across `src/components/**` and `src/features/**`, so a new component without a story fails the build rather than relying on review. Three older component-level exceptions (one UI primitive and two composed components) and the 33 feature components that predate the gate are frozen in explicit lists in `scripts/check-stories.ts`; those lists may only shrink.
-5. **`/style` is a curated dev-only primitive/status gallery.** Smoke-check it before each release; it is visible in dev builds and hidden in production. It keeps the represented primitive-layer states visible but is not an exhaustive coverage gate. Storybook is the canonical exhibit for covered components, and axe-core runs against each existing story (`npm run check-a11y`). The frozen baselines in rule 4 are not represented automatically.
-6. **No inline `style={...}` with raw values.** All styling is Tailwind classes (which derive from the token map) or component variants. Inline `style` allowed only for genuinely dynamic numeric values (e.g. video tile aspect ratio); ESLint rule forbids string literals in `style`.
+1. **Show, don't decorate.** Leave rows without boxes, stripes or dividing lines. Group them with space and a small heading. Only a table shades its rows, so that the eye can follow them across.
+2. **Use one cursor.** Gold means "you are here", for the mouse and the keyboard alike. Never use it for anything else that can be selected.
+3. **Step the corners.** Never use `rounded-*`. Lines are 2px and drawn inside the part. A corner with a gap in its line looks broken: use `pixel-ring` or `pixel-box` for deeper steps.
+4. **Line things up.** Names start under the page title. Controls end at the same right edge. The cursor hangs in the left margin.
+5. **Explain in the dialogue box.** Don't put a description under each row, and don't add text that appears and moves the page.
+6. **Use few boxes.** A frame inside a frame makes both matter less. Line things up or dim the page before you draw another box.
+7. **Fill only small things with blue.** Tiles, the open section and chosen buttons get a filled highlight. Full-width rows get the cursor alone.
+8. **Make read-only look read-only.** Blue text is something you can change or press. Results, counts and times are `text-text-primary`.
+9. **Put records in a table.** Two or more columns to compare get headings, numbers aligned right and shaded rows. Loose text pushed to both edges loses the eye.
+10. **Fit the page.** Nothing should scroll for a few pixels. Move a long list behind a button before you squeeze the rows.
+11. **Say it in words too.** Never rely on color alone.
+
+How the code keeps it that way:
+
+12. **All color, space, font and motion values come from `tokens.ts`.** No hex codes, `px` literals, `cubic-bezier` strings, `rounded-*` or `shadow-*` outside the design folder. `scripts/check-tokens.ts` fails the build.
+13. **All primitives come from `src/components/ui/`.** Application code imports from `components/`, `components/` imports from `ui/`. Reverse imports are an ESLint error.
+14. **One typeface, one accent.** A second of either is a redesign, not a hex value.
+15. **Every new primitive and composed component gets a Storybook story.** `npm run check-a11y` runs axe-core over every story that exists in CI, and `npm run check-stories` (pre-commit + CI) is the coverage half: it resolves coverage by import across `src/components/**` and `src/features/**`, so a new component without a story fails the build rather than relying on review. Three older component-level exceptions (one UI primitive and two composed components) and the 33 feature components that predate the gate are frozen in explicit lists in `scripts/check-stories.ts`; those lists may only shrink.
+16. **`/style` is a curated dev-only primitive/status gallery.** Smoke-check it before each release; it is visible in dev builds and hidden in production. Storybook is the canonical exhibit for covered components.
+17. **No inline `style={...}` with raw values.** Inline `style` is only for genuinely dynamic numbers, such as a tile's width; ESLint forbids string literals in `style`.
 
 ## 8. Wireframes (ASCII)
 
-### 8.1 Onboarding — step 3 of 5 (BIP39 backup)
+`╔═╗` is the large stepped frame, `┌─┐` a small stepped part, `▶` the gold cursor and `[■]` a sprite.
+
+### 8.1 Onboarding — recovery words
+
+A step the person must take next gets its own screen. The title and the controls share the page's left edge; the dialogue box asks for the step, and the way forward is at the bottom right.
 
 ```
 ┌──────────────────────────────────────────────────────────────────────┐
 │                                                                      │
-│                                                                  ··· │
+│   Save these 24 words                                   ■ ■ ■ □ □    │
 │                                                                      │
+│    1 ocean        9 quartz      17 lantern                           │
+│    2 ladder      10 fountain    18 pebble                            │
+│    3 cinnamon    11 pencil      19 vapor                             │
+│    4 trumpet     12 bridge      20 oasis                             │
+│    5 cobalt      13 mosaic      21 cipher                            │
+│    6 hammock     14 thistle     22 maple                             │
+│    7 pine        15 rumor       23 garnet                            │
+│    8 mirror      16 saffron     24 horizon            ┌ Copy ┐       │
 │                                                                      │
-│                Save these 24 words somewhere safe                    │
+│   ☐ I've saved these words                                           │
 │                                                                      │
-│       If you lose this laptop, these words are the only way to       │
-│        recover this identity. Pen and paper. No cloud sync.          │
-│                                                                      │
-│                                                                      │
-│   ┌────────────────────────────────────────────────────────────┐    │
-│   │  01 ocean        09 quartz       17 lantern               │    │
-│   │  02 ladder       10 fountain     18 pebble                │    │
-│   │  03 cinnamon     11 pencil       19 vapor                 │    │
-│   │  04 trumpet      12 bridge       20 oasis                 │    │
-│   │  05 cobalt       13 mosaic       21 cipher                │    │
-│   │  06 hammock      14 thistle      22 maple                 │    │
-│   │  07 pine         15 rumor        23 garnet                │    │
-│   │  08 mirror       16 saffron      24 horizon               │    │
-│   │                                                            │    │
-│   │                       [ Copy to clipboard ]                │    │
-│   └────────────────────────────────────────────────────────────┘    │
-│                                                                      │
-│                                                                      │
-│       ☐ I've saved these words. I understand losing them              │
-│         means losing this identity.                                  │
-│                                                                      │
-│                                                                      │
-│                                              [Back]   [Continue]    │
-│                                                                      │
+│  ╔════════════════════════════════════════════════════════════════╗  │
+│  ║ [■]  These words are the only way to get your identity back.   ║  │
+│  ║      Pen and paper. There is no cloud copy.                    ║  │
+│  ╚════════════════════════════════════════════════════════════════╝  │
+│                                              ┌ Back ┐  ┌ Continue ┐  │
 └──────────────────────────────────────────────────────────────────────┘
 ```
 
-Mono font for the wordlist. Accent only on the active "Continue" button (disabled until checkbox is true).
+### 8.2 Home
 
-### 8.2 Friends list (idle, in tray-restored window)
+```
+┌────────────────┬─────────────────────────────────────────────────────┐
+│ STUDYVIS       │  Friends                                            │
+│                │                                                     │
+│ ┌────────────┐ │  Name                 Last together                 │
+│ │[■] Friends │ │ ▶■ Alice              yesterday          ┌ Invite ┐ │
+│ └────────────┘ │    Available                                        │
+│  [■] Sessions  │  ■ Bo                 4 days ago         ┌ Invite ┐ │
+│  [■] Stats     │    Available                                        │
+│  [■] Settings  │  □ Mei                2 weeks ago                   │
+│                │    Offline                                          │
+│                │                                                     │
+│                │ ╔═════════════════════════════════════════════════╗ │
+│ ┌────────────┐ │ ║ [■]  Alice is available.                        ║ │
+│ │ Add friend │ │ ║      Invite them to start a session.            ║ │
+│ └────────────┘ │ ╚═════════════════════════════════════════════════╝ │
+└────────────────┴─────────────────────────────────────────────────────┘
+```
+
+The dot is solid green online, solid amber on a limited connection and hollow offline, and the words under the name say the same. Invite is on every online row. Sessions, Stats and Settings open Settings at that section.
+
+### 8.3 Session
 
 ```
 ┌──────────────────────────────────────────────────────────────────────┐
-│  StudyVis                                              ─  □  ✕      │
-├──────────────────────────────────────────────────────────────────────┤
-│                                                                      │
-│   Friends                                          [+ Add friend]   │
-│   ─────────                                                          │
-│                                                                      │
-│   ●  Alice                       last together · yesterday          │
-│      Available                                       [ Invite ]    │
-│   ─────────────────────────────────────────────────────────────     │
-│   ●  Bo                          last together · 4 days ago         │
-│      Available                                       [ Invite ]    │
-│   ─────────────────────────────────────────────────────────────     │
-│   ○  Mei                         last together · 2 weeks ago        │
-│      Offline                                                         │
-│   ─────────────────────────────────────────────────────────────     │
-│                                                                      │
-│                                                                      │
-│                                                                      │
-│   Settings                                                Theme: ●  │
+│ Linear algebra                         Settings  Invite   ┌ Leave ┐  │
+├───────────────────────────────────────────────────┬──────────────────┤
+│ ┌───────────────────┐  ┌───────────────────┐      │ Session log      │
+│ │                   │  │                   │      │ [■] You joined   │
+│ │      [video]      │  │      [video]      │      │     just now     │
+│ │ ■ You             │  │ ■ Alice           │      │ [■] Alice joined │
+│ └───────────────────┘  └───────────────────┘      │     3m ago       │
+│          ┌───────────────────┐                    │                  │
+│          │      [video]      │                    ├──────────────────┤
+│          │ ■ Bo              │                    │ Notes            │
+│          └───────────────────┘                    │ ┌──────────────┐ │
+├───────────────────────────────────────────────────┴─┴──────────────┴─┤
+│ [⌘][[] Hold to talk   ┌mic┐┌cam┐┌screen┐      Focus 25:00  ┌Timer ⌄┐ │
 └──────────────────────────────────────────────────────────────────────┘
 ```
 
-Online dot uses `status.online`; offline uses `status.offline`. The Invite button on online friend rows is always visible at reduced emphasis (`outline` variant at rest) so the action is discoverable on first look and reachable on touch, and elevates to the `accent` fill on row hover / keyboard focus to keep the list calm.
-
-### 8.3 Session view (3 peers, AI off — V1)
-
-```
-┌──────────────────────────────────────────────────────────────────────┐
-│  Studying with Alice, Bo                              ─  □  ✕      │
-├──────────────────────────────────────────────────────────────────────┤
-│                                                  ┌────────────────┐ │
-│ ┌─────────────────┐  ┌─────────────────┐         │   Session log  │ │
-│ │                 │  │                 │         ├────────────────┤ │
-│ │     [video]     │  │     [video]     │         │ 00:00 You join │ │
-│ │                 │  │                 │         │ 00:03 Alice j. │ │
-│ │ ●  You          │  │ ●  Alice        │         │ 00:21 Bo joins │ │
-│ └─────────────────┘  └─────────────────┘         │ 12:10 Bo break │ │
-│                                                  │ 12:15 Bo back  │ │
-│ ┌─────────────────┐                              │                │ │
-│ │                 │                              │                │ │
-│ │     [video]     │                              │                │ │
-│ │                 │                              │                │ │
-│ │ ●  Bo           │                              │                │ │
-│ └─────────────────┘                              │                │ │
-│                                                  └────────────────┘ │
-│                                                                      │
-│  hold ⌘[  to talk        ⏱  free-form         [ Pomodoro ▾ ] [Leave]│
-└──────────────────────────────────────────────────────────────────────┘
-```
-
-Tile dot is `status.focused` (sage green) for V1 since AI is off; in V2 it shifts based on AI judgment.
+Video comes first. The bars around it are `bg-bg-side` and carry no frames of their own. A tile's frame turns red when its person is off task, and says why.
 
 ### 8.4 Floating AI dialog (V2, `Ctrl+]`)
 
 ```
-                            ┌──────────────────────────────────┐
-                            │  Ask the AI                    × │
-                            ├──────────────────────────────────┤
-                            │                                  │
-                            │  > 5 minute water break please   │
-                            │                                  │
-                            │                                  │
-                            │  ─────────────                   │
-                            │                                  │
-                            │  Approved · 5 minutes.           │
-                            │  You've been working for 28 min, │
-                            │  this is your second break.      │
-                            │                                  │
-                            └──────────────────────────────────┘
+                    ╔══════════════════════════════════╗
+                    ║ [■]  Ask the AI                × ║
+                    ║                                  ║
+                    ║  > 5 minute water break please   ║
+                    ║                                  ║
+                    ║ [✓]  Take your break             ║
+                    ║      Approved: 5 min.            ║
+                    ╚══════════════════════════════════╝
 ```
 
 This window:
@@ -482,63 +328,65 @@ This window:
 - Centered on the active screen.
 - `Esc` closes; `Enter` submits; click outside also closes.
 
-### 8.5 Settings — appearance pane
+### 8.5 Settings — appearance page
 
 ```
-┌──────────────────────────────────────────────────────────────────────┐
-│  Settings                                              ─  □  ✕      │
-├────────────────┬─────────────────────────────────────────────────────┤
-│  YOU           │                                                     │
-│  ◦ Identity    │   Appearance                                        │
-│  ◦ Friends     │   ───────────                                       │
-│  STUDY         │                                                     │
-│  ◦ Sessions    │   Theme                                             │
-│  ◦ Stats       │     ○  Dark   ○  Light   ●  Auto (follow system)    │
-│  ◦ AI          │                                                     │
-│  APP           │   Reduce motion           [  ◐  ]                   │
-│ ▌◦ Appearance  │     Replaces transitions with fades.                │
-│  ◦ Notificat…  │                                                     │
-│  ◦ Shortcuts   │   Window                                            │
-│  SYSTEM        │   ───────                                           │
-│  ◦ Network     │   Window style   ● System  ○ Custom                 │
-│  ◦ Advanced    │   Remember size and position   [  ◐  ]              │
-│  ◦ About       │   Window size                       [ Reset ]       │
+┌────────────────┬─────────────────────────────────────────────────────┐
+│ ‹ SETTINGS     │  Appearance                       ┌ Search      / ┐ │
+│                │                                                     │
+│  [■] Identity  │  Theme                              ‹   Dark   ›    │
+│  [■] Friends   │ ▶Reduce motion                          Off [▪  ]   │
+│                │                                                     │
+│  [■] Sessions  │  Window                                             │
+│  [■] Stats     │  Window style                       ‹  System  ›    │
+│  [■] AI        │  Remember size and position              On [  ▪]   │
+│ ┌────────────┐ │  Window size                             ┌ Reset ┐  │
+│ │[■] Appear… │ │                                                     │
+│ └────────────┘ │                                                     │
+│  [■] Notific…  │ ╔═════════════════════════════════════════════════╗ │
+│  [■] Shortcuts │ ║ [■]  Takes the movement out of menus, meters    ║ │
+│                │ ║      and pop-ups. If your computer already asks ║ │
+│  [■] Network   │ ║      for less motion, StudyVis follows it.      ║ │
+│  [■] Advanced  │ ╚═════════════════════════════════════════════════╝ │
+│  [■] About     │                                                     │
 └────────────────┴─────────────────────────────────────────────────────┘
 ```
 
-Settings categories: eleven panes in four nav groups — **You** (Identity, Friends), **Study** (Sessions, Stats, AI), **App** (Appearance, Notifications, Shortcuts), **System** (Network, Advanced, About). Each nav item carries a 16px stroke-1.5 lucide glyph (`◦` above); the active item gets `bg.raised` + medium weight + a 2px accent edge (`▌`), never color alone. A search field tops the rail: it filters the panes by label, group heading, and a set of concept keywords (so "theme", "window size", "ptt", "relay" each resolve — the query is tokenised, matching when every whitespace-separated token lands in some searchable text) and is keyboard-first — type, `ArrowDown` into the list, arrow through it, `Enter` to open the first match, `Esc` to clear the query before it bubbles up to close the panel. A non-matching query shows a calm "No settings match." line; a polite live region announces the result count. AI is hidden in V1. Stats (added in V3-P1) is a local-only dashboard computed from the on-device sessions + friends tables; it transmits nothing. About shows app version + license string + a link to GitHub Releases (added in V1-P12). The Appearance pane hosts a second **Window** section: window style (V3-P6 custom chrome), remember-window-layout (on by default; geometry restored by Rust at boot before `show()`), and reset-to-default-size.
+Eleven sections in four groups — You (Identity, Friends), Study (Sessions, Stats, AI), App (Appearance, Notifications, Shortcuts), System (Network, Advanced, About) — with a gap between groups. `/` goes to the search field from anywhere. The search filters the sections by label, group and a set of concept keywords, so "theme", "window size", "ptt" and "relay" each resolve: every word of the query must land in some searchable text. Type, `ArrowDown` into the sections, `Enter` to open the first match, `Esc` to clear the query before it bubbles up and closes Settings. No match shows "No settings match."; a polite live region announces the count. Stats is computed on this device and sends nothing.
 
-## 9. Iconography
+## 9. Pictures
 
-- **Source**: `lucide-react` only.
-- **Stroke**: 1.5.
-- **Sizes**: 14, 16 (default), 20, 24. No other sizes.
-- **Color**: inherits text color via `currentColor`. Status icons may take a status-token color.
-- **Custom**: only the StudyVis logo (a small mark — designed in V1-P2). No other custom icons in V1–V2.
+- **Sprites** (`<Sprite name="…">`, `src/design/sprites.ts`) are for navigation, dialogue boxes and large prompts. They are 14 × 14 grids drawn at 28, 42, 56 or 84, so every pixel is whole. The art is ours: no Pokémon, Poké Balls or other borrowed characters. Pick the one that shows the subject, and don't show the same one twice on a screen for two different things. They are decorative, so the words beside them must make sense alone.
+- **Icons** (`lucide-react`) are for small controls: a microphone, a camera, a paperclip. Sizes 14, 16 (default), 20. `index.css` gives them all a 2px line with square ends, so don't pass `strokeWidth`.
+- **Shapes** (`pixel-chevron`, `pixel-tick`, `pixel-cross`) replace the lucide chevron, check and X.
+- **Color:** icons take the text color. A status icon may take a status color.
 
 ## 10. Empty / loading / error states
 
 Every component that fetches or computes anything async ships three states:
 
-- **Empty**: `text.secondary` copy, no-op CTA when applicable. Friend list with zero friends shows: *"Add a friend to start studying together."* with the same `[+ Add friend]` button as the populated state.
-- **Loading**: shadcn `Skeleton` shaped like the eventual content. No spinners. No "loading…" text.
-- **Error**: inline `Toast` for transient errors. For blocking errors (no internet during pairing), a small inline banner with a `Retry` button. Never a modal-of-doom.
+- **Empty**: one line of `text-text-muted`, and the action that fills it when there is one. On a page with a dialogue box, the box says it: *"Add a friend to start studying together."*
+- **Loading**: `Skeleton` shaped like the eventual content. No spinners. No "loading…" text.
+- **Error**: a toast for something that passes. For something that blocks, a line of `text-status-alerted` where the content would be, with a Retry button. Never a modal-of-doom.
 
 ## 11. Accessibility
 
 - Every interactive element keyboard-reachable (Tab order matches DOM order; `tabIndex={0}` only when needed).
-- Visible focus ring on the focused element, painted by `focus-visible:ring-3 focus-visible:ring-accent-ring` (the `shadow.glow` token describes the same 3px/`accent.ring` geometry but is not what the primitives use). Implementation uses the existing tokens via per-component `focus-visible:` utilities (every primitive in `src/components/ui/` and the V3-P6 `<TitleBar />` controls ship one); the global `:focus-visible { outline: none }` reset relies on this convention. The axe-core gate (`npm run check-a11y`) covers DOM and ARIA semantics; pixel-level focus-indicator visibility requires a manual walk-through on the live app.
+- Focus is always gold. The base style in `index.css` outlines whatever has keyboard focus. Parts with stepped corners clip an outline, so they turn it off and draw `focus-visible:edge-accent-cursor`; a row shows the cursor instead. Never remove one without the other. The axe-core gate covers DOM and ARIA semantics; whether focus can be seen needs a manual walk-through on the live app.
+- In a row, the control is the tab stop. The name takes focus from the arrow keys, and is a tab stop of its own only when the row has nothing else to focus. It has no role: the control already says what it is and whether it is on. The dialogue box is a `role="status"`, so moving the cursor reads the explanation out.
 - Icon-only buttons get `aria-label`.
 - Color contrast ≥ WCAG AA on all text + background pairings (verified by `scripts/check-contrast.ts` over both themes; V3-P5).
 - Dynamic events (audit log) use `role="log"` + `aria-live="polite"`; alerts use `role="alert"` + `aria-live="assertive"`; status surfaces (AI response bubble, self-warning badge, break countdown) use `role="status"` + `aria-live="polite"`.
 - Dialog focus trap + focus-restore-on-close via Radix.
-- No information conveyed by color alone — status dots also have shape (●/○) or label.
-- One `h1` per route, no skipped levels. `Home`/`SessionView` use a visually-hidden `h1`; other routes have visible headings.
+- No information conveyed by color alone — status dots are also solid or hollow, or have a label; a switch also says On or Off.
+- One `h1` per route, no skipped levels. In a `PageShell` it is the sidebar title and the page title is the `h2`. `SessionView` uses a visually-hidden `h1`.
 - Reduced motion (V3-P7): `[data-reduce-motion='true']` on the document element collapses every animation and transition to ~1ms via a `@layer base` CSS rule. The attribute is set OR-of-two-sources (the V1-P11 setting and `prefers-reduced-motion: reduce`), pre-painted by an inline script in `index.html` / `ai-dialog.html`, kept in sync after hydration by `<ApplyReduceMotion />` (the central source in `src/design/reduce-motion.ts`). Because the kill switch is CSS-driven and not per-component, new motion sites are gated by default — no future component can forget.
 
 V3 includes screen-reader semantics, reduced-motion mode, and an axe-core CI gate over every existing Storybook story. Axe is a static rendered audit, not proof of a full screen-reader interaction pass; changed flows still require a manual assistive-technology walk-through. Customizable font sizing is **deferred to post-1.0**.
 
 ## 12. Layout grids
+
+A full page uses `PageShell`: a sidebar, then a title row, rows that scroll and a dialogue box that stays put. The title, the rows and the box share one left and right edge. Screens where the person must do one thing (onboarding, recovery, an interrupted session) drop the sidebar and keep the rest. The session is the exception: video gets the room.
 
 The LAN companion (#365) reuses the session's video, chat, audit, timer and report
 components. Its session rail stacks below video on tablet widths instead of
@@ -567,14 +415,12 @@ and a "Can't connect?" checklist.
 
 - **Window minimum**: 1024 × 640.
 - **Window default on first launch**: 1280 × 800.
-- **Content max width** (onboarding): 1200 (`sizes.contentMaxWidth`).
-- **Reading max width** (Home/FriendsList, Report, other text-dense screens): 896 (`sizes.readingMaxWidth`). A 1200-wide measure on a list of friends or a report timeline hurts readability; these screens share one narrower measure instead of the page max.
-- **Settings max width** (settings pane content): 768 (`sizes.settingsMaxWidth`). Settings rows pair a left label with a right-aligned control; at 1200 the control sat ~700 px from its label at the window minimum, so settings use a tighter measure than onboarding. All three come from `tokens.sizes` — no hard-coded `1200`/`896`/`768` literals anywhere in app code.
+- **Page max width** (Home, Settings, Report, onboarding and any page of rows): 940 (`sizes.pageMaxWidth`).
 - **Audit log panel**: fixed 320 wide, full height of session view.
-- **Post-session report timeline**: 360 high by default, resizable from 240 to 640 (`sizes.reportTimeline*`). Overflow stays inside the themed `ScrollArea`; its narrow scrollbar appears only while the timeline is hovered or actively scrolled, so long reports remain readable without adding a permanent visual rail.
-- **Sidebar (settings)**: fluid — `clamp(224px, 22vw, 280px)` (`sizes.settingsRailMinWidth` → `sizes.sidebarWidth`, expressed as `--settings-rail-width` in `src/design/index.css`). A fixed 280 was 27% of the window at the 1024 minimum and squeezed the content column below its 768 measure; wide windows still get the full 280.
+- **Post-session report timeline**: up to 360 high by default, as short as its rows, resizable from 240 to 640 (`sizes.reportTimeline*`). Overflow stays inside the themed `ScrollArea`; its narrow scrollbar appears only while the timeline is hovered or actively scrolled, so long reports remain readable without adding a permanent visual rail.
+- **Sidebar**: fluid — `clamp(210px, 20.5vw, 248px)` (`sizes.sidebarMinWidth` → `sizes.sidebarWidth`, expressed as `--sidebar-width` in `src/design/index.css`). All eleven Settings sections fit in it at the 640 minimum height.
 - **Video grid**: flex-wrap, filling everything the session view has between the media banner and the footer. Tiles are always 16:9, and are sized to the largest they can be: the grid measures its slot and picks the row/column split that maximizes tile size for the current tile count, so two people in a window shorter than 32:9 of usable area stack rather than sit side by side (#95). Floor of 180 px tall (`sizes.videoTileMinHeight`) — reachable only with several screen shares open at the window minimum, and the grid scrolls internally rather than shrink past it. The floor protects against the *height* running out, not the width: a tile is never widened past its own column to reach it, because that costs a whole column the moment a scrollbar appears. The grid also reserves a stable scrollbar gutter, so its measured width doesn't move when it starts scrolling. No ceiling.
-- **Spacing**: page padding `space.5` (24); section gap `space.6` (32); inline gap `space.3` (12). The route shells (Home, Onboarding, Report) use `px-4 py-4 sm:px-6 sm:py-6` so the page padding steps down to `space.4` (16) below the `sm` breakpoint — a deliberate responsive concession; ≥ `sm` (the realistic minimum window) is on-grid at `space.5`. The Settings pane uses a constant `px-6 py-6`: its `sm:` step-down could never trigger inside the 1024-minimum window, and dead phone branches mislead edits (the same rationale removed the `sm:` variants inside the settings categories and the dialog/input primitives).
+- **Spacing**: page margin `space.6` (32), which the cursor hangs in; 72 for the title row; rows at least 50 tall; 20 between groups of rows; inline gap `space.3` (12).
 - **Custom titlebar (V3-P6, opt-in)**: 38 px tall (`sizes.titleBarHeight`). macOS reserves 78 px on the left (`sizes.titleBarMacInset`) for the system traffic-light cluster; the wordmark sits to its right. Windows and Linux host the app-painted min/restore/close cluster on the right edge. Native chrome is the default; this row of the grid only applies when the user has opted in.
 
 ## 13. Sound
@@ -601,17 +447,26 @@ Short, direct, second person, no hype. The product is for friends; sound like a 
 
 Period at the end of full sentences, none on labels, none on button text. Use contractions — "Couldn't" reads as a friend; "Could not" reads as a form letter.
 
+Rows and the dialogue box have a few rules of their own:
+
+- Names are two to four words in sentence case: "Reduce motion".
+- An explanation says what happens to you, in one sentence. Put a detail in a second sentence only if it's needed.
+- Name choices by their effect: "Match system", not "Auto".
+- Say why something can't be done, and what happens instead.
+- Write times as "12 hours ago". Leave exact times out unless they're needed.
+- Leave out a sentence that repeats what the screen already shows.
+
 ## 15. Brand mark
 
-- Wordmark: "studyvis" lowercase, `font.weight.semibold`, `font.letterSpacing.tight`, in `text.primary`.
-- Standalone mark: a small geometric form to be drafted in V1-P2 (placeholder: a sage-green circle inscribed in an amber square at radius `lg`). Designed once, used in installer icon + tray icon + about dialog.
+- Wordmark: "studyvis", bold. In capitals as the title of the Home sidebar, lowercase in the title bar.
+- Standalone mark: a square with stepped corners and the focus dot in it. The installer, dock and tray icons still use the original rounded mark; changing them is a release decision of its own.
 - Tray icon: monochrome, 16/20/22/24 px depending on OS, white on dark systems, dark on light.
 
 ## 16. What changes when
 
 - **Token additions**: bump a minor version number in `tokens.ts` comment header. Note in `CHANGELOG.md` (added in V1 polish).
 - **Token replacements** (e.g. accent hue changes): require updating wireframes here, reviewing affected components, and a `/style` page diff.
-- **New component in `ui/`**: requires a Storybook story, a `/style` page entry, and an ESLint allowlist update (because `ui/` is the only place Radix imports are allowed).
+- **New component in `ui/`**: requires a Storybook story and a `/style` page entry.
 - **New component in `components/`**: requires a Storybook story.
 - **Theme variant additions** (e.g. sepia): treated as a new release feature, not a tokens.ts edit.
 

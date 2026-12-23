@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { MinusIcon, SquareIcon, CopyIcon, XIcon } from 'lucide-react'
 
 import {
   detectChromePlatform,
@@ -127,7 +126,7 @@ export function TitleBar({
       role="banner"
       aria-label={strings.chrome.titleBar.ariaLabel}
       className={cn(
-        'relative flex w-full shrink-0 select-none items-center border-b border-border-subtle bg-bg-base',
+        'relative flex w-full shrink-0 items-center bg-bg-side select-none',
         className
       )}
       style={{ height: titleBarHeightPx() }}
@@ -143,11 +142,11 @@ export function TitleBar({
         style={{ paddingLeft: leftInset }}
       >
         <span
-          className="pointer-events-none text-sm font-semibold tracking-tight text-text-primary"
-          // §15 wordmark: lowercase, semibold, letter-spacing tight. No
-          // logo glyph here — the menubar / tray surfaces carry the icon,
-          // the chrome band carries the word. `pointer-events: none` lets
-          // mousedown on the text pass through to the drag-region parent.
+          className="pointer-events-none text-sm font-bold tracking-wide text-text-primary"
+          // §15 wordmark: lowercase and bold. No logo here — the menubar /
+          // tray surfaces carry the icon, the chrome band carries the word.
+          // `pointer-events: none` lets mousedown on the text pass through to
+          // the drag-region parent.
         >
           {strings.chrome.titleBar.wordmark}
         </span>
@@ -196,14 +195,12 @@ function ControlButton({
           : buttons.maximize
         : buttons.close
 
-  // Close button: subtle by default, alerted (red) only on hover, with
-  // text-inverse for legibility. The hover pairing already exists in
-  // `scripts/check-contrast.ts` PAIRINGS as `text-inverse on bg-status-alerted`.
-  // Minimize/maximize: surface-hover-only with the same idle iconography.
-  const isClose = control === 'close'
-  const hoverCls = isClose
-    ? 'hover:bg-status-alerted hover:text-text-inverse'
-    : 'hover:bg-bg-raised'
+  // Close turns red under the mouse; the other two get the fill of any quiet
+  // control.
+  const hoverCls =
+    control === 'close'
+      ? 'hover:bg-status-alerted hover:text-text-inverse'
+      : 'hover:bg-bg-selection hover:text-text-primary focus-visible:text-text-primary'
 
   return (
     <button
@@ -211,32 +208,39 @@ function ControlButton({
       aria-label={label}
       onClick={onActivate}
       className={cn(
-        'flex h-full w-12 items-center justify-center text-text-secondary outline-none transition-colors duration-fast ease-out-token',
-        // Match the repo focus-visible convention (SettingsLayout nav
-        // buttons, KeybindCapture): accent ring at 3 px width. `ring-inset`
-        // keeps the ring inside the button bounds since these sit flush
-        // with the window edge — an outset ring would clip against the
-        // top/right edges in custom-chrome mode.
-        'focus-visible:bg-bg-raised focus-visible:text-text-primary focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-accent-ring',
+        // Focus is a frame inside the button. These sit flush with the window
+        // edge, where the base outline would be cut off.
+        'flex h-full w-12 items-center justify-center text-text-secondary outline-none focus-visible:edge-accent-cursor',
         hoverCls
       )}
     >
-      <ControlGlyph control={control} isMaximized={isMaximized} />
+      <svg
+        aria-hidden="true"
+        width={GLYPH_GRID * 2}
+        height={GLYPH_GRID * 2}
+        viewBox={`0 0 ${GLYPH_GRID} ${GLYPH_GRID}`}
+        shapeRendering="crispEdges"
+      >
+        <path fill="currentColor" d={GLYPHS[glyphOf(control, isMaximized)]} />
+      </svg>
     </button>
   )
 }
 
-function ControlGlyph({
-  control,
-  isMaximized,
-}: {
-  control: WindowControl
+// Two screen pixels to a cell, like every other line in the app.
+const GLYPH_GRID = 6
+
+const GLYPHS = {
+  minimize: 'M0 3h6v1H0z',
+  maximize: 'M0 0h6v6H0zM1 1v4h4V1z',
+  restore: 'M2 0h4v4H5V1H2zM0 2h4v4H0zM1 3v2h2V3z',
+  close:
+    'M0 0h1v1H0zM5 0h1v1H5zM1 1h1v1H1zM4 1h1v1H4zM2 2h2v2H2zM1 4h1v1H1zM4 4h1v1H4zM0 5h1v1H0zM5 5h1v1H5z',
+} as const
+
+function glyphOf(
+  control: WindowControl,
   isMaximized: boolean
-}) {
-  // 12-px glyphs; lucide-react ships with 1.5 stroke matching DESIGN-SYSTEM §9.
-  if (control === 'minimize') return <MinusIcon size={12} strokeWidth={1.5} />
-  if (control === 'close') return <XIcon size={12} strokeWidth={1.5} />
-  // maximize / restore
-  if (isMaximized) return <CopyIcon size={12} strokeWidth={1.5} />
-  return <SquareIcon size={12} strokeWidth={1.5} />
+): keyof typeof GLYPHS {
+  return control === 'maximize' && isMaximized ? 'restore' : control
 }

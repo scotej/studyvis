@@ -11,16 +11,22 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-const items = Array.from({ length: 30 }, (_, i) => `Audit row ${i + 1}`)
+const items = Array.from({ length: 30 }, (_, i) => ({
+  name: ['Alice joined', 'Bo started a break', 'You shared a screen'][i % 3],
+  when: `${i + 1}m ago`,
+}))
 
 export const Default: Story = {
   render: () => (
-    <ScrollArea className="h-64 w-72 rounded-md border border-border-default bg-bg-surface p-3">
-      <div className="flex flex-col gap-2 text-sm">
-        {items.map((s) => (
-          <div key={s}>{s}</div>
+    <ScrollArea className="h-64 w-80 pixel-notch bg-bg-surface [--step:3px]">
+      <ul className="flex flex-col gap-2.5 p-4 text-sm">
+        {items.map(({ name, when }) => (
+          <li key={when} className="flex justify-between gap-4">
+            <span className="text-text-primary">{name}</span>
+            <span className="text-text-muted tabular-nums">{when}</span>
+          </li>
         ))}
-      </div>
+      </ul>
     </ScrollArea>
   ),
 }

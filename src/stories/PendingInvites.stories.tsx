@@ -33,6 +33,7 @@ function entry(
 const meta = {
   title: 'Friends/PendingInvites',
   component: PendingInvitesView,
+  parameters: { layout: 'fullscreen' },
   args: {
     now: NOW,
     onAccept: () => {},

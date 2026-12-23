@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { UserPlusIcon } from 'lucide-react'
 
+import { moveCursor, onRowClick, useCursorRow } from '@/components/cursor'
+import { CursorScope } from '@/components/CursorScope'
+import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -100,75 +102,102 @@ export function SessionInviteDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent aria-describedby="session-invite-description">
         <DialogHeader>
-          <div className="flex items-center gap-3">
-            <span
-              aria-hidden="true"
-              className="flex size-9 items-center justify-center rounded-full bg-accent-default/15 text-accent-default"
-            >
-              <UserPlusIcon className="size-5" />
-            </span>
-            <DialogTitle>{strings.session.invite.dialogTitle}</DialogTitle>
-          </div>
+          <DialogTitle>{strings.session.invite.dialogTitle}</DialogTitle>
           <DialogDescription id="session-invite-description">
             {strings.session.invite.dialogDescription}
           </DialogDescription>
         </DialogHeader>
         {error ? (
-          <p role="alert" className="text-sm text-text-primary">
+          <p role="alert" className="text-sm text-status-alerted">
             {error}
           </p>
         ) : null}
         {full ? (
-          <p className="text-sm text-text-secondary">{strings.session.full}</p>
+          <p className="text-sm text-text-primary">{strings.session.full}</p>
         ) : rows.length === 0 ? (
-          <p className="text-sm text-text-secondary">
+          <p className="text-sm text-text-primary">
             {strings.session.invite.emptyOnline}
           </p>
         ) : (
-          <ul
-            className="flex flex-col gap-2"
-            aria-label={strings.session.invite.listAriaLabel}
-          >
-            {rows.map((friend) => {
-              const name =
-                friend.display_name?.trim() ||
-                strings.friends.addDialog.defaultFriendName
-              const alreadyInvited = invited.has(friend.ed_pubkey_hex)
-              const isSending = sending.has(friend.ed_pubkey_hex)
-              return (
-                <li
+          <CursorScope>
+            <ul
+              className="flex max-h-75 flex-col overflow-y-auto pl-5 -ml-5"
+              aria-label={strings.session.invite.listAriaLabel}
+              onKeyDown={(event) => {
+                if (moveCursor(event)) event.preventDefault()
+              }}
+            >
+              {rows.map((friend) => (
+                <InviteRow
                   key={friend.ed_pubkey_hex}
-                  className="flex items-center justify-between gap-3 rounded-md border border-border-subtle bg-bg-surface px-3 py-2"
-                >
-                  <span className="truncate text-sm text-text-primary">
-                    {name}
-                  </span>
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="sm"
-                    disabled={alreadyInvited || isSending}
-                    onClick={() => void handleInvite(friend)}
-                    aria-label={
-                      isSending
-                        ? strings.session.invite.sendingAriaLabel(name)
-                        : alreadyInvited
-                          ? strings.session.invite.invitedAriaLabel(name)
-                          : strings.session.invite.rowInviteAriaLabel(name)
-                    }
-                  >
-                    {isSending
-                      ? strings.session.invite.sendingLabel
-                      : alreadyInvited
-                        ? strings.session.invite.invitedLabel
-                        : strings.session.invite.rowCta}
-                  </Button>
-                </li>
-              )
-            })}
-          </ul>
+                  name={
+                    friend.display_name?.trim() ||
+                    strings.friends.addDialog.defaultFriendName
+                  }
+                  invited={invited.has(friend.ed_pubkey_hex)}
+                  sending={sending.has(friend.ed_pubkey_hex)}
+                  onInvite={() => void handleInvite(friend)}
+                />
+              ))}
+            </ul>
+          </CursorScope>
         )}
       </DialogContent>
     </Dialog>
+  )
+}
+
+function InviteRow({
+  name,
+  invited,
+  sending,
+  onInvite,
+}: {
+  name: string
+  invited: boolean
+  sending: boolean
+  onInvite: () => void
+}) {
+  const { rowProps } = useCursorRow()
+  return (
+    <li
+      {...rowProps}
+      onClick={onRowClick}
+      className="group/row flex min-h-12.5 items-center justify-between gap-5"
+    >
+      <span
+        data-cursor-name
+        // The arrow keys move between rows by focusing the name. Tab goes
+        // straight to the button.
+        tabIndex={-1}
+        className="flex min-w-0 items-center gap-3 text-base font-medium text-text-primary outline-none [--cursor-x:-15px] group-data-[current]/row:pixel-cursor"
+      >
+        <Avatar aria-hidden="true">
+          <AvatarFallback>{name.slice(0, 2).toUpperCase()}</AvatarFallback>
+        </Avatar>
+        <span className="truncate">{name}</span>
+      </span>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        disabled={invited || sending}
+        onClick={onInvite}
+        aria-label={
+          sending
+            ? strings.session.invite.sendingAriaLabel(name)
+            : invited
+              ? strings.session.invite.invitedAriaLabel(name)
+              : strings.session.invite.rowInviteAriaLabel(name)
+        }
+      >
+        {invited ? <span aria-hidden="true" className="pixel-tick" /> : null}
+        {sending
+          ? strings.session.invite.sendingLabel
+          : invited
+            ? strings.session.invite.invitedLabel
+            : strings.session.invite.rowCta}
+      </Button>
+    </li>
   )
 }

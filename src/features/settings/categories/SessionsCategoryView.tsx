@@ -3,18 +3,22 @@
 // per-session report action, without needing a desktop runtime.
 
 import { useCallback, useEffect, useRef } from 'react'
-import { FileTextIcon, Trash2Icon } from 'lucide-react'
 
+import { CursorIdle } from '@/components/CursorScope'
+import { onRowClick } from '@/components/cursor'
 import {
-  SettingsRow,
-  SettingsSection,
-  settingsRowChrome,
-} from '@/components/SettingsRow'
+  RecordCell,
+  RecordGroup,
+  RecordRow,
+  RecordTable,
+} from '@/components/RecordTable'
+import { SettingsRow, SettingsSection } from '@/components/SettingsRow'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import type { SessionRecord } from '@/lib/db/sessions'
-import { cn } from '@/lib/utils'
 import { strings } from '@/strings'
+
+import { sessionFacts } from './sessionFacts'
 
 export type SessionHistoryStatus = 'loading' | 'ready' | 'error'
 
@@ -32,6 +36,7 @@ export type SessionsCategoryViewProps = {
   // The stateful container owns dialog-close focus restoration, so it needs
   // the same heading fallback the historical-report route uses.
   onHeadingRef?: (heading: HTMLHeadingElement | null) => void
+  now?: number
 }
 
 export function SessionsCategoryView({
@@ -44,6 +49,7 @@ export function SessionsCategoryView({
   focusSessionId,
   onFocusRestored,
   onHeadingRef,
+  now,
 }: SessionsCategoryViewProps) {
   const copy = strings.settings.sessions
   const reportButtonRefs = useRef(new Map<string, HTMLButtonElement>())
@@ -75,155 +81,158 @@ export function SessionsCategoryView({
   }, [focusSessionId, onFocusRestored, sessions, status])
 
   return (
-    <SettingsSection heading={copy.heading} headingRef={setHeadingRef}>
-      {status === 'loading' ? <SessionListSkeleton /> : null}
-      {status === 'error' ? (
-        <SettingsRow
-          label={copy.loadErrorLabel}
-          help={error ?? copy.loadErrorHelp}
-          control={
-            <Button variant="ghost" size="sm" onClick={onRetry}>
-              {strings.common.actions.retry}
-            </Button>
-          }
-        />
-      ) : null}
-      {status === 'ready' && sessions.length === 0 ? (
-        <SettingsRow label={copy.emptyLabel} help={copy.emptyHelp} />
-      ) : null}
-      {status === 'ready'
-        ? sessions.map((session, index) => {
-            const startedAt = formatStartedAt(session.started_at)
-            const ordinal = index + 1
-            return (
-              <SettingsRow
-                key={session.id}
-                label={startedAt}
-                help={formatSessionMeta(session)}
-                control={
-                  <div className="flex items-center gap-1">
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => onOpenSession(session.id)}
-                      aria-label={copy.review.ariaLabel(ordinal, startedAt)}
-                      ref={(button) => {
-                        if (button) {
-                          reportButtonRefs.current.set(session.id, button)
-                        } else {
-                          reportButtonRefs.current.delete(session.id)
-                        }
-                      }}
+    // The page title already says "Sessions", so the heading that takes the
+    // focus back can't be seen; the outline goes around its list instead.
+    <div className="relative outline-offset-2 outline-accent-cursor has-[h3:focus-visible]:outline-2">
+      <SettingsSection
+        heading={copy.heading}
+        headingRef={setHeadingRef}
+        hideHeading
+      >
+        {status === 'error' ? (
+          <SettingsRow
+            label={copy.loadErrorLabel}
+            help={copy.loadErrorRowHelp}
+            note={
+              <span className="text-status-alerted">
+                {error ?? copy.loadErrorHelp}
+              </span>
+            }
+            control={
+              <Button variant="outline" size="sm" onClick={onRetry}>
+                {strings.common.actions.retry}
+              </Button>
+            }
+          />
+        ) : null}
+        {status === 'ready' && sessions.length === 0 ? (
+          <>
+            <CursorIdle text={copy.emptyHelp} />
+            <SettingsRow label={copy.emptyLabel} help={copy.emptyHelp} />
+          </>
+        ) : null}
+        {status === 'loading' ? <SessionListSkeleton /> : null}
+        {status === 'ready' && sessions.length > 0 ? (
+          <RecordTable aria-label={copy.heading} columns={COLUMNS}>
+            <RecordGroup>
+              {sessions.map((session, index) => {
+                const facts = sessionFacts(session, now)
+                const ordinal = index + 1
+                return (
+                  <RecordRow
+                    key={session.id}
+                    onClick={onRowClick}
+                    help={
+                      session.started_at === null
+                        ? copy.rowHelp
+                        : `${copy.rowHelp} ${copy.rowStarted(facts.startedAt)}`
+                    }
+                    name={
+                      <span className="flex min-h-8.5 flex-col justify-center whitespace-nowrap">
+                        {facts.when}
+                        {facts.date ? (
+                          <span className="text-xs font-normal text-text-muted">
+                            {facts.date}
+                          </span>
+                        ) : null}
+                      </span>
+                    }
+                  >
+                    {/* The one column that gives way, so a long topic wraps
+                        rather than pushing the buttons off the page. */}
+                    <RecordCell className="w-full max-w-0 align-middle">
+                      <span className="line-clamp-2" title={facts.title}>
+                        {facts.title}
+                      </span>
+                      {facts.detail ? (
+                        <span className="block text-xs text-text-muted">
+                          {facts.detail}
+                        </span>
+                      ) : null}
+                    </RecordCell>
+                    <RecordCell
+                      numeric
+                      className="align-middle whitespace-nowrap"
                     >
-                      <FileTextIcon /> {copy.review.cta}
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={(event) =>
-                        onDelete(session, event.currentTarget)
-                      }
-                      aria-label={copy.delete.ariaLabel(ordinal, startedAt)}
+                      {facts.length}
+                    </RecordCell>
+                    <RecordCell
+                      numeric
+                      className="align-middle whitespace-nowrap"
                     >
-                      <Trash2Icon /> {copy.delete.cta}
-                    </Button>
-                  </div>
-                }
-              />
-            )
-          })
-        : null}
-    </SettingsSection>
-  )
-}
-
-function formatStartedAt(ts: number | null): string {
-  if (ts === null) return strings.settings.sessions.missing
-  const d = new Date(ts)
-  return d.toLocaleString(undefined, {
-    year: 'numeric',
-    month: 'short',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
-}
-
-function formatSessionMeta(session: SessionRecord): string {
-  const meta = strings.settings.sessions.meta
-  const parts: string[] = []
-
-  if (session.total_minutes !== null) {
-    parts.push(meta.minutes(session.total_minutes))
-  }
-
-  const peers = decodePeers(session.peer_pubkeys)
-  if (peers !== null) {
-    parts.push(
-      peers.length === 0
-        ? meta.solo
-        : peers.length === 1
-          ? meta.oneFriend
-          : meta.manyFriends(peers.length)
-    )
-  }
-  // I83 — a scored session shows its score; a session that recorded AI as ON
-  // and still has no score says so. A row with ai_enabled 0 or NULL adds
-  // nothing, because "AI was off" and "we never recorded it" are not claims
-  // this list should invent.
-  const scoreLabel =
-    session.score != null
-      ? meta.score(session.score)
-      : session.ai_enabled === 1
-        ? meta.notMeasured
-        : null
-  if (scoreLabel) parts.push(scoreLabel)
-
-  return parts.length > 0 ? parts.join(' · ') : meta.unknown
-}
-
-// Mirrors a ready SettingsRow's silhouette (py-4 + gap-1 label column,
-// border-b, an h-8 bar where the action buttons sit) so resolving from
-// loading to ready swaps content without a jump or a border pop-in.
-function SessionRowSkeleton() {
-  return (
-    <div
-      className={cn(
-        'flex items-center justify-between gap-6',
-        settingsRowChrome
-      )}
-    >
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <Skeleton className="h-4 w-1/3" />
-        <Skeleton className="h-3 w-1/4" />
-      </div>
-      <Skeleton className="h-8 w-48 shrink-0" />
+                      {facts.score}
+                    </RecordCell>
+                    <RecordCell className="align-middle">
+                      <div className="flex items-center justify-end gap-2">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => onOpenSession(session.id)}
+                          aria-label={copy.review.ariaLabel(
+                            ordinal,
+                            facts.startedAt
+                          )}
+                          ref={(button) => {
+                            if (button) {
+                              reportButtonRefs.current.set(session.id, button)
+                            } else {
+                              reportButtonRefs.current.delete(session.id)
+                            }
+                          }}
+                        >
+                          {copy.review.cta}
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="destructive"
+                          size="sm"
+                          onClick={(event) =>
+                            onDelete(session, event.currentTarget)
+                          }
+                          aria-label={copy.delete.ariaLabel(
+                            ordinal,
+                            facts.startedAt
+                          )}
+                        >
+                          {copy.delete.cta}
+                        </Button>
+                      </div>
+                    </RecordCell>
+                  </RecordRow>
+                )
+              })}
+            </RecordGroup>
+          </RecordTable>
+        ) : null}
+      </SettingsSection>
     </div>
   )
 }
 
+const COLUMNS = [
+  { label: strings.settings.sessions.columns.when },
+  { label: strings.settings.sessions.columns.topic },
+  { label: strings.settings.sessions.columns.length, numeric: true },
+  { label: strings.settings.sessions.columns.score, numeric: true },
+  { label: strings.settings.sessions.columns.actions, numeric: true },
+]
+
+// Shaped like the table: a bar for the headings, then rows as tall as the real
+// ones, so resolving from loading to ready swaps content without a jump.
 function SessionListSkeleton() {
   return (
     <div role="status" aria-label={strings.settings.sessions.loadingAriaLabel}>
-      <SessionRowSkeleton />
-      <SessionRowSkeleton />
-      <SessionRowSkeleton />
+      <div className="h-8 bg-bg-head" />
+      {[0, 1, 2].map((row) => (
+        <div
+          key={row}
+          className="flex h-15 items-center justify-between gap-6 px-3"
+        >
+          <Skeleton className="h-4 w-1/3 bg-bg-head" />
+          <Skeleton className="h-8 w-46 shrink-0 bg-bg-head" />
+        </div>
+      ))}
     </div>
   )
-}
-
-function decodePeers(raw: string | null): string[] | null {
-  if (!raw) return null
-  try {
-    const parsed = JSON.parse(raw)
-    if (Array.isArray(parsed)) {
-      return parsed.filter((v): v is string => typeof v === 'string')
-    }
-  } catch {
-    // Malformed JSON is not evidence of a solo session. The report layer (V2)
-    // will attempt its own recovery; history keeps the list metadata honest.
-  }
-  return null
 }

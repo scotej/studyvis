@@ -56,8 +56,8 @@ function useColorStream(
 const PEERS: ReadonlyArray<{ name: string; color: string }> = [
   { name: 'You', color: tokens.color.accent.default },
   { name: 'Alice', color: tokens.color.status.focused },
-  { name: 'Bo', color: tokens.color.accent.muted },
-  { name: 'Mei', color: tokens.color.accent.active },
+  { name: 'Bo', color: tokens.color.sprite.blue },
+  { name: 'Mei', color: tokens.color.sprite.moss },
 ]
 
 // #95 — the grid sizes its tiles from the slot it is given, so these stories

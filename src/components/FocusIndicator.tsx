@@ -1,9 +1,6 @@
 import {
   AlertCircle,
-  Circle,
   CircleDashed,
-  CircleDot,
-  CircleOff,
   Coffee,
   RefreshCw,
   TriangleAlert,
@@ -22,22 +19,19 @@ export type V2FocusState = 'focused' | 'warning' | 'alerted' | 'offline'
 export type ConnectionFocusState = 'connecting' | 'failed' | 'reconnecting'
 export type FocusState = V1FocusState | V2FocusState | ConnectionFocusState
 
-// Each state gets a grayscale-distinct glyph so the status reads without
-// relying on color (WCAG 1.4.1). `online` (hollow ring) and `focused`
-// (filled center) share a token color but differ by shape; `warning`
-// (circle), `alerted` (triangle), and `on_break` (cup) are tellable apart by
-// silhouette alone. F4 adds `connecting` (dashed ring) and `failed` (unplug)
-// — both shape-distinct from the rest. Icon precedents:
-// SelfWarningBadge=AlertCircle, BreakCountdownBadge=Coffee. #264 adds
-// `reconnecting` (circling arrows) for a peer whose transport dropped while
-// the session holds their place.
-const STATE_ICONS: Record<FocusState, LucideIcon> = {
-  online: Circle,
+// Each state gets a grayscale-distinct mark so the status reads without
+// relying on color (WCAG 1.4.1). The three everyday states are pixel dots:
+// `online` is solid, `offline` is hollow and `focused` is a ring with a dot in
+// it, like the app mark. The rest are icons, tellable apart by silhouette
+// alone: `warning` (circle), `alerted` (triangle), `on_break` (cup). F4 adds
+// `connecting` (dashed ring) and `failed` (unplug); #264 adds `reconnecting`
+// (circling arrows) for a peer whose transport dropped while the session holds
+// their place.
+type DotState = 'online' | 'focused' | 'offline'
+const STATE_ICONS: Record<Exclude<FocusState, DotState>, LucideIcon> = {
   on_break: Coffee,
-  focused: CircleDot,
   warning: AlertCircle,
   alerted: TriangleAlert,
-  offline: CircleOff,
   connecting: CircleDashed,
   failed: Unplug,
   reconnecting: RefreshCw,
@@ -47,13 +41,10 @@ const STATE_ICONS: Record<FocusState, LucideIcon> = {
 // shares the amber `status-warning` (in-progress) and `failed` shares the red
 // `status-alerted` (problem) — both pairings already clear WCAG AA in
 // check-contrast.ts.
-const STATE_COLORS: Record<FocusState, string> = {
-  online: 'text-status-online',
+const STATE_COLORS: Record<Exclude<FocusState, DotState>, string> = {
   on_break: 'text-status-warning',
-  focused: 'text-status-focused',
   warning: 'text-status-warning',
   alerted: 'text-status-alerted',
-  offline: 'text-status-offline',
   connecting: 'text-status-warning',
   failed: 'text-status-alerted',
   reconnecting: 'text-status-warning',
@@ -77,22 +68,60 @@ export type FocusIndicatorProps = {
   className?: string
 }
 
+// Every mark takes the same box, so names line up from tile to tile.
 export function FocusIndicator({
   state,
   size = 'sm',
   className,
 }: FocusIndicatorProps) {
-  const Icon = STATE_ICONS[state]
   return (
     <span
       role="img"
       aria-label={STATE_LABELS[state]}
-      className={cn('inline-flex shrink-0', STATE_COLORS[state], className)}
+      className={cn(
+        'inline-flex shrink-0 items-center justify-center',
+        size === 'sm' ? 'size-3.5' : 'size-4',
+        className
+      )}
     >
-      <Icon
-        aria-hidden="true"
-        className={size === 'sm' ? 'size-2.5' : 'size-3'}
-      />
+      <Mark state={state} />
     </span>
   )
+}
+
+function Mark({ state }: { state: FocusState }) {
+  switch (state) {
+    case 'online':
+      return (
+        <span
+          aria-hidden="true"
+          className="pixel-notch size-2.5 bg-status-online"
+        />
+      )
+    case 'offline':
+      return (
+        <span
+          aria-hidden="true"
+          className="pixel-notch size-3 edge-status-offline"
+        />
+      )
+    case 'focused':
+      return (
+        <span
+          aria-hidden="true"
+          className="pixel-notch flex size-full items-center justify-center edge-status-focused"
+        >
+          <span className="size-1.5 bg-status-focused" />
+        </span>
+      )
+    default: {
+      const Icon = STATE_ICONS[state]
+      return (
+        <Icon
+          aria-hidden="true"
+          className={cn('size-full', STATE_COLORS[state])}
+        />
+      )
+    }
+  }
 }

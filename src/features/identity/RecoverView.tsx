@@ -1,8 +1,10 @@
+import { DialogueBox, DialogueText } from '@/components/DialogueBox'
 import {
   OnboardingStep,
   type OnboardingStepAction,
   type OnboardingStepProgress,
 } from '@/components/OnboardingStep'
+import { Sprite } from '@/components/Sprite'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { strings } from '@/strings'
@@ -85,6 +87,7 @@ export function RecoverView({
     const primary: OnboardingStepAction = {
       label: confirmCopy.cta,
       onClick: onConfirmOverwrite,
+      destructive: true,
     }
     const secondary: OnboardingStepAction = {
       label: strings.common.actions.cancel,
@@ -94,17 +97,16 @@ export function RecoverView({
       <OnboardingStep
         ariaLabel={confirmCopy.ariaLabel}
         progress={progress}
+        title={confirmCopy.heading}
         primaryAction={primary}
         secondaryAction={secondary}
+        dialogue={
+          <DialogueBox sprite="warning">
+            <p className="text-base text-text-primary">{confirmCopy.body}</p>
+          </DialogueBox>
+        }
       >
-        <div className="flex w-full max-w-md flex-col items-center gap-3 text-center">
-          <h1 className="text-2xl font-semibold tracking-tight">
-            {confirmCopy.heading}
-          </h1>
-          <p className="text-sm leading-snug text-text-secondary">
-            {confirmCopy.body}
-          </p>
-        </div>
+        <WordsReplaceDevice />
       </OnboardingStep>
     )
   }
@@ -114,21 +116,24 @@ export function RecoverView({
       <OnboardingStep
         ariaLabel={strings.identity.recover.done.ariaLabel}
         progress={progress}
+        title={strings.identity.recover.done.heading}
         primaryAction={{
           label: strings.identity.recover.done.cta,
           onClick: onDone,
         }}
+        dialogue={
+          <DialogueBox sprite={sameIdentity ? 'shield' : 'friends'}>
+            <DialogueText
+              text={
+                sameIdentity
+                  ? strings.identity.recover.done.bodySame
+                  : strings.identity.recover.done.body
+              }
+            />
+          </DialogueBox>
+        }
       >
-        <div className="flex w-full max-w-md flex-col items-center gap-3 text-center">
-          <h1 className="text-2xl font-semibold tracking-tight">
-            {strings.identity.recover.done.heading}
-          </h1>
-          <p className="text-sm leading-snug text-text-secondary">
-            {sameIdentity
-              ? strings.identity.recover.done.bodySame
-              : strings.identity.recover.done.body}
-          </p>
-        </div>
+        <Sprite name="identity" size="xl" className="mx-auto" />
       </OnboardingStep>
     )
   }
@@ -139,6 +144,12 @@ export function RecoverView({
     <OnboardingStep
       ariaLabel={strings.identity.recover.input.ariaLabel}
       progress={progress}
+      title={strings.identity.recover.input.heading}
+      dialogue={
+        <DialogueBox sprite="key">
+          <DialogueText text={strings.identity.recover.input.body} />
+        </DialogueBox>
+      }
       primaryAction={{
         label: strings.identity.recover.input.cta,
         onClick: onSubmit,
@@ -151,64 +162,81 @@ export function RecoverView({
       }}
     >
       <form
-        className="flex w-full max-w-md flex-col gap-6"
+        className="flex w-full flex-col gap-2"
         onSubmit={(e) => {
           e.preventDefault()
           if (!submitting) onSubmit()
         }}
       >
-        <header className="flex flex-col items-center gap-3 text-center">
-          <h1 className="text-2xl font-semibold tracking-tight">
-            {strings.identity.recover.input.heading}
-          </h1>
-          <p className="max-w-sm text-sm leading-snug text-text-secondary">
-            {strings.identity.recover.input.body}
-          </p>
-        </header>
-
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="recover-mnemonic">
-            {strings.identity.recover.input.label}
-          </Label>
-          <Textarea
-            id="recover-mnemonic"
-            autoFocus
-            rows={4}
-            spellCheck={false}
-            autoCapitalize="none"
-            autoCorrect="off"
-            className="font-mono"
-            placeholder={strings.identity.recover.input.placeholder}
-            value={value}
-            disabled={submitting}
-            onChange={(e) => onChange(e.target.value)}
-            aria-invalid={error ? true : undefined}
-            aria-describedby={error ? 'recover-error' : 'recover-count'}
-          />
-          <div className="flex items-center justify-between gap-3">
-            <span id="recover-count" className="text-xs text-text-muted">
-              {strings.identity.recover.input.countLabel(
-                wordCount,
-                MNEMONIC_WORD_COUNT
-              )}
+        <Label
+          htmlFor="recover-mnemonic"
+          className="text-base font-medium text-text-primary"
+        >
+          {strings.identity.recover.input.label}
+        </Label>
+        <Textarea
+          id="recover-mnemonic"
+          autoFocus
+          rows={4}
+          spellCheck={false}
+          autoCapitalize="none"
+          autoCorrect="off"
+          className="min-h-36 resize-none px-4 py-3 font-mono text-base"
+          placeholder={strings.identity.recover.input.placeholder}
+          value={value}
+          disabled={submitting}
+          onChange={(e) => onChange(e.target.value)}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? 'recover-error' : 'recover-count'}
+        />
+        <div className="flex items-center justify-between gap-6 text-sm">
+          <span id="recover-count" className="text-text-secondary">
+            {strings.identity.recover.input.countLabel(
+              wordCount,
+              MNEMONIC_WORD_COUNT
+            )}
+          </span>
+          {identityExists ? (
+            <span className="text-text-secondary">
+              {strings.identity.recover.input.replaceNote}
             </span>
-            {identityExists ? (
-              <span className="text-xs text-text-muted">
-                {strings.identity.recover.input.replaceNote}
-              </span>
-            ) : null}
-          </div>
-          {error ? (
-            <p
-              id="recover-error"
-              role="alert"
-              className="text-xs text-status-alerted"
-            >
-              {errorMessage(error, wordCount, unknownWords)}
-            </p>
           ) : null}
         </div>
+        {error ? (
+          <p
+            id="recover-error"
+            role="alert"
+            className="text-sm text-status-alerted"
+          >
+            {errorMessage(error, wordCount, unknownWords)}
+          </p>
+        ) : null}
       </form>
     </OnboardingStep>
+  )
+}
+
+// What the overwrite does, as a picture. The dialogue box says it in words.
+function WordsReplaceDevice() {
+  const copy = strings.identity.recover.confirm
+  return (
+    <div className="flex items-start justify-center gap-8 text-base font-medium text-text-primary">
+      <figure className="flex w-28 flex-col items-center gap-3 text-center">
+        <Sprite name="key" size="xl" />
+        <figcaption>{copy.from}</figcaption>
+      </figure>
+      <div
+        aria-hidden
+        className="flex h-21 items-center gap-2 text-status-alerted"
+      >
+        <span className="pixel-chevron" />
+        <span className="pixel-chevron" />
+        <span className="pixel-chevron" />
+      </div>
+      <figure className="flex w-28 flex-col items-center gap-3 text-center">
+        <Sprite name="screen" size="xl" />
+        <figcaption>{copy.to}</figcaption>
+      </figure>
+    </div>
   )
 }

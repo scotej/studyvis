@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect, within } from 'storybook/test'
+import { expect, userEvent, within } from 'storybook/test'
 
+import { CursorHelp, CursorScope } from '@/components/CursorScope'
 import { Toaster } from '@/components/ui/sonner'
 import {
   ModelPicker,
@@ -14,6 +15,7 @@ import {
   type PickerStateForModel,
   type ModelRecord,
 } from '@/features/ai'
+import { strings } from '@/strings'
 
 function makeRecord(p95Sec: number, p50Sec = p95Sec * 0.85): ModelRecord {
   const samplesSec = [p50Sec, p50Sec * 1.05, p95Sec]
@@ -84,24 +86,27 @@ function Harness({
       .map(([id, record]) => [id, record])
   )
   return (
-    <div className="mx-auto max-w-4xl bg-bg-base p-6 text-text-primary">
-      <ModelPicker
-        perModel={perModel}
-        activeModelId={activeModelId}
-        hfTokenPresent={hfPresent}
-        actionsLocked={actionsLocked}
-        guide={<ModelGuide records={records} />}
-        actions={{
-          onDownload: () => undefined,
-          onActivate: () => undefined,
-          onBenchmark: () => undefined,
-          onCancel: () => undefined,
-          onRemove: () => undefined,
-          onSaveHfToken: () => setHfPresent(true),
-          onClearHfToken: () => setHfPresent(false),
-        }}
-      />
-      <Toaster position="bottom-right" />
+    <div className="mx-auto flex max-w-4xl flex-col gap-5 p-8">
+      <CursorScope>
+        <ModelPicker
+          perModel={perModel}
+          activeModelId={activeModelId}
+          hfTokenPresent={hfPresent}
+          actionsLocked={actionsLocked}
+          guide={<ModelGuide records={records} />}
+          actions={{
+            onDownload: () => undefined,
+            onActivate: () => undefined,
+            onBenchmark: () => undefined,
+            onCancel: () => undefined,
+            onRemove: () => undefined,
+            onSaveHfToken: () => setHfPresent(true),
+            onClearHfToken: () => setHfPresent(false),
+          }}
+        />
+        <CursorHelp idle={strings.settings.dialogueIdle} sprite="ai" />
+      </CursorScope>
+      <Toaster />
     </div>
   )
 }
@@ -137,14 +142,16 @@ export const OneInstalled: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
+    const card = canvas.getByRole('article', { name: 'Qwen 2.5-VL 3B' })
+    expect(within(card).getByText('8.4 s')).toBeVisible()
     expect(
-      canvas.getByText('Speed on your machine: 8.4 seconds per check')
-    ).toBeVisible()
-    expect(
-      canvas.queryByText(
-        'Measured on an older StudyVis — re-run the benchmark for current numbers.'
-      )
+      canvas.queryByText(strings.ai.picker.staleBenchmark)
     ).not.toBeInTheDocument()
+    // The row with the cursor says more in the dialogue box.
+    await userEvent.hover(card)
+    expect(
+      canvas.getByText(/Speed on your machine: 8.4 seconds per check/)
+    ).toBeVisible()
   },
 }
 
@@ -275,8 +282,8 @@ export const PartiallyInstalled: Story = {
   },
 }
 
-// Gemma's card offers three quant levels behind one selector; installing a
-// non-default variant pins the card to it and marks it in the option label.
+// Gemma's row offers three quant levels behind one stepper; installing a
+// non-default variant pins the row to it.
 // (The old GatedNeedsToken story retired with the gating itself: the
 // ggml-org Gemma GGUF mirror needs no Hugging Face token.)
 export const QuantVariantInstalled: Story = {
@@ -289,6 +296,74 @@ export const QuantVariantInstalled: Story = {
     },
     activeModelId: 'gemma3-4b-q8_0',
     hfTokenPresent: false,
+  },
+}
+
+// The stepper shows one quant level at a time, so the row says which others are
+// on disk and which one is in use.
+export const SeveralQuantVariantsInstalled: Story = {
+  args: {
+    installed: {
+      'gemma3-4b': { ...makeRecord(12.8, 11.2), modelId: 'gemma3-4b' },
+      'gemma3-4b-q8_0': {
+        ...makeRecord(16.2, 14.0),
+        modelId: 'gemma3-4b-q8_0',
+      },
+      'gemma3-4b-f16': {
+        modelId: 'gemma3-4b-f16',
+        benchmark: null,
+        installedAt: Date.now(),
+      },
+    },
+    activeModelId: 'gemma3-4b',
+    hfTokenPresent: false,
+  },
+  play: async ({ canvasElement }) => {
+    const card = within(
+      within(canvasElement).getByRole('article', { name: 'Gemma 3 4B' })
+    )
+    expect(card.getByText('In use')).toBeVisible()
+    await userEvent.click(card.getByRole('radio', { name: 'Q4_K_M' }))
+    expect(card.getByText('In use: Q4_K_M.')).toBeVisible()
+    expect(card.getByText('Also installed: f16.')).toBeVisible()
+  },
+}
+
+// No model in the catalog is gated today. This keeps the token form and the
+// blocked download inside the a11y gate for when one is.
+export const GatedNeedsToken: Story = {
+  args: {
+    installed: {},
+    hfTokenPresent: false,
+    pickerOverrides: {
+      'qwen2_5-vl-3b': {
+        spec: {
+          ...SUPPORTED_MODELS.find((spec) => spec.id === 'qwen2_5-vl-3b')!,
+          gated: true,
+        },
+      },
+    },
+  },
+}
+
+export const Verifying: Story = {
+  args: {
+    installed: {},
+    hfTokenPresent: false,
+    pickerOverrides: { 'qwen2_5-vl-3b': { phase: 'verifying' } },
+  },
+}
+
+export const CancelFailed: Story = {
+  args: {
+    installed: {},
+    hfTokenPresent: false,
+    pickerOverrides: {
+      'qwen2_5-vl-3b': {
+        phase: 'cancelling',
+        errorMessage: 'Cancellation IPC failed',
+      },
+    },
   },
 }
 
@@ -330,15 +405,15 @@ export const ResumableDownload: Story = {
   },
 }
 
-// The guide expanded: collapsed <details> content is skipped by axe-core,
-// so this story keeps the comparison-table markup inside the a11y gate.
+// The guide open: a closed table isn't in the document, so this story keeps it
+// inside the a11y gate.
 export const GuideExpanded: Story = {
   args: {
     installed: {},
     hfTokenPresent: false,
   },
   render: () => (
-    <div className="mx-auto max-w-4xl bg-bg-base p-6 text-text-primary">
+    <div className="mx-auto max-w-4xl p-8">
       <ModelGuide records={{}} defaultOpen />
     </div>
   ),
@@ -358,6 +433,7 @@ export const UnavailableSelectedModel: Story = {
       name: 'Moondream 2',
     })
     expect(within(card).getByText('Unavailable')).toBeVisible()
+    expect(within(card).getByText('Previously selected')).toBeVisible()
     expect(
       within(card).getByRole('button', { name: 'Remove Moondream 2' })
     ).toBeEnabled()

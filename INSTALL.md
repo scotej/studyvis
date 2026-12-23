@@ -190,7 +190,7 @@ npm run check-notices
 
 `npm run generate-notices` rewrites the canonical root files and their exact
 `src-tauri/resources/` bundle copies. The version-bound override manifest covers
-vendored Wry's MIT selection, llama.cpp b9095, the Inter and JetBrains Mono OFL
+vendored Wry's MIT selection, llama.cpp b9095, the Outfit and JetBrains Mono OFL
 texts, victory-vendor's omitted root MIT text and all 13 nested d3/internmap
 licenses, and locked archives that declare a license while omitting its text.
 Missing text, version/license drift, an unused override, or a changed pinned

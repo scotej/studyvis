@@ -5,7 +5,7 @@ import { strings } from '@/strings'
 
 const config = {
   urls: ['https://192.168.1.12:8443/', 'https://127.0.0.1:8443/'],
-  password: 'demo-pairing-password',
+  password: 'DEMOPA55',
   fingerprint: 'abcd'.repeat(16),
   certificateUrl: 'http://192.168.1.12:8444/certificate.crt',
   certificateUrls: ['http://192.168.1.12:8444/certificate.crt'],
@@ -25,7 +25,11 @@ const meta = {
   },
   decorators: [
     (Story) => (
-      <div className="max-w-md">
+      // The desktop pop-up it lives in: same frame, width and title.
+      <div className="pixel-box flex max-w-lg flex-col gap-4 p-3">
+        <h2 className="text-lg leading-tight font-bold text-text-primary">
+          {strings.mirror.title}
+        </h2>
         <Story />
       </div>
     ),
@@ -104,6 +108,15 @@ export const CertificateNotTrusted: Story = {
   args: {
     config,
     diagnostic: { address: '192.168.1.40', problem: 'certificate', at: 0 },
+  },
+}
+// The disclosures are rows: one gold cursor, and the arrow keys move it.
+export const CurrentRow: Story = {
+  args: MultipleInterfaces.args,
+  play: async ({ canvasElement }) => {
+    await userEvent.hover(
+      within(canvasElement).getByText(strings.mirror.certificateSetup)
+    )
   },
 }
 export const Troubleshooting: Story = {

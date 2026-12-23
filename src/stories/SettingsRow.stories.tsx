@@ -1,11 +1,17 @@
+import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { expect, userEvent, within } from 'storybook/test'
 
 import { SettingsRow, SettingsSection } from '@/components/SettingsRow'
+import { Button } from '@/components/ui/button'
 import { Kbd } from '@/components/ui/kbd'
-import { Label } from '@/components/ui/label'
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
+import { Stepper } from '@/components/ui/radio-group'
 import { Switch } from '@/components/ui/switch'
 import { strings } from '@/strings'
+
+import { SettingsPage } from './settingsPage'
+
+import { rowName } from './rowName'
 
 const meta = {
   title: 'Components/SettingsRow',
@@ -44,38 +50,83 @@ export const SwitchRow: Story = {
   ),
 }
 
-export const RadioGroupRow: Story = {
+// A few short names step between two arrows.
+export const StepperRow: Story = {
+  render: () => {
+    const [style, setStyle] = useState<'system' | 'custom'>('system')
+    return (
+      <div className="mx-auto w-full max-w-3xl">
+        <SettingsSection heading="Window">
+          <SettingsRow
+            label="Window style"
+            help="Custom swaps your computer's title bar for our own."
+            control={
+              <Stepper
+                value={style}
+                onValueChange={setStyle}
+                options={[
+                  { value: 'system', label: 'System' },
+                  { value: 'custom', label: 'Custom' },
+                ]}
+                aria-label="Window style"
+              />
+            }
+          />
+        </SettingsSection>
+      </div>
+    )
+  },
+}
+
+// On a page with a dialogue box: the cursor is on a row, the box explains it,
+// and only the notes stay under the names.
+export const Current: Story = {
+  parameters: { layout: 'fullscreen' },
   render: () => (
-    <div className="mx-auto w-full max-w-3xl">
-      <SettingsSection heading="Appearance">
+    <SettingsPage page="identity">
+      <SettingsSection heading="Identity" hideHeading>
         <SettingsRow
-          label="Theme"
-          help="Switches the entire app immediately."
-          stack
+          label="Recovery phrase"
+          note="StudyVis never saved your 24 words. If you lose them, they're gone."
+          help="Swaps this identity for another one, using its own 24 words. The words for this one were shown once, during setup."
           control={
-            <RadioGroup
-              defaultValue="dark"
-              className="grid-flow-col auto-cols-min gap-6"
-              aria-label="Theme"
-            >
-              <div className="flex items-center gap-2">
-                <RadioGroupItem value="dark" id="story-theme-dark" />
-                <Label htmlFor="story-theme-dark">Dark</Label>
-              </div>
-              <div className="flex items-center gap-2">
-                <RadioGroupItem value="light" id="story-theme-light" />
-                <Label htmlFor="story-theme-light">Light</Label>
-              </div>
-              <div className="flex items-center gap-2">
-                <RadioGroupItem value="auto" id="story-theme-auto" />
-                <Label htmlFor="story-theme-auto">Auto (follow system)</Label>
-              </div>
-            </RadioGroup>
+            <Button variant="outline" size="sm">
+              Restore a different identity
+            </Button>
           }
         />
+        <SettingsRow
+          label="Public key"
+          help="Friends recognize you by this key and your name."
+          control={
+            <code className="font-mono text-2xs text-text-primary">
+              {'3f9a61c0'.repeat(8)}
+            </code>
+          }
+        />
+        <SettingsRow
+          label="Launch at login"
+          help="Starts StudyVis when you log in."
+          note={
+            <span className="text-status-alerted">
+              Autostart error: permission denied for
+              /Users/sam/Library/LaunchAgents/com.studyvis.app.autostart.plist
+            </span>
+          }
+          control={<Switch aria-label="Launch at login" />}
+        />
       </SettingsSection>
-    </div>
+    </SettingsPage>
   ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.hover(rowName(canvasElement, 'Recovery phrase'))
+    await expect(
+      canvas.getByText(
+        'Swaps this identity for another one, using its own 24 words.'
+      )
+    ).toBeVisible()
+  },
 }
 
 export const Disabled: Story = {

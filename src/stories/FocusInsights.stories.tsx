@@ -1,21 +1,30 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 
+import { CursorHelp, CursorScope } from '@/components/CursorScope'
+import { tokens } from '@/design/tokens'
 import { computeInsights, FocusInsights } from '@/features/stats'
 import type { AuditEventRecord } from '@/lib/db/audit'
 import type { SessionRecord } from '@/lib/db/sessions'
+import { strings } from '@/strings'
 
 // Render the pure view directly with synthetic data — same pattern as
-// Dashboard.stories.tsx. The decorator reproduces the Stats category width so
-// the trend line + timing bars are verified under the real constraint.
+// Dashboard.stories.tsx. The decorator gives it the page's width and its
+// dialogue box.
 const meta = {
   title: 'Features/Stats/FocusInsights',
   component: FocusInsights,
   parameters: { layout: 'padded' },
   decorators: [
     (Story) => (
-      <div className="mx-auto w-full max-w-2xl rounded-lg border border-border-subtle bg-bg-base px-8 py-8">
-        <Story />
-      </div>
+      <CursorScope>
+        <div
+          className="mx-auto flex w-full flex-col gap-8 px-4 py-4"
+          style={{ maxWidth: tokens.sizes.pageMaxWidth }}
+        >
+          <Story />
+          <CursorHelp idle={strings.settings.dialogueIdle} sprite="stats" />
+        </div>
+      </CursorScope>
     ),
   ],
 } satisfies Meta<typeof FocusInsights>
@@ -25,7 +34,7 @@ type Story = StoryObj<typeof meta>
 
 const DAY = 86_400_000
 const NOW = Date.UTC(2026, 4, 18, 12, 0, 0)
-const ALICE = 'a'.repeat(64)
+const ME = 'c'.repeat(64)
 
 let n = 0
 function session(over: Partial<SessionRecord> = {}): SessionRecord {
@@ -43,6 +52,8 @@ function session(over: Partial<SessionRecord> = {}): SessionRecord {
     confident_samples: null,
     skipped_samples: null,
     ai_enabled: null,
+    // Insights count a distraction only when the session says whose it is.
+    local_ed_pubkey: ME,
     ...over,
   }
 }
@@ -57,7 +68,7 @@ function distraction(
   return {
     session_id: sessionId,
     ts: sessionStart + offsetMin * 60_000,
-    who: ALICE,
+    who: ME,
     kind,
     detail: JSON.stringify({ severity: 'moderate', reasoning }),
     sig: `${sessionId}-${kind}-${offsetMin}`,
@@ -70,7 +81,7 @@ export const Empty: Story = {
 }
 
 // A few sessions with focus scores but no logged distractions — the trend
-// renders under the single shared no-distractions card.
+// renders under the single shared no-distractions line.
 export const TrendOnly: Story = {
   args: {
     insights: computeInsights(

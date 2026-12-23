@@ -4,6 +4,8 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
+  "background_color": "#0d1117",
+  "theme_color": "#090d12",
   "icons": [
     {
       "src": "/mirror-icon.png",

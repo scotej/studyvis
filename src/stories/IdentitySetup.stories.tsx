@@ -36,6 +36,7 @@ const meta = {
   parameters: { layout: 'fullscreen' },
   args: {
     mnemonic: MOCK_MNEMONIC,
+    progress: { current: 3, total: 6 },
     onConfirm: () => {
       // story-only no-op
     },
@@ -44,7 +45,7 @@ const meta = {
     (Story) => (
       <>
         <Story />
-        <Toaster position="bottom-right" />
+        <Toaster />
       </>
     ),
   ],
@@ -54,3 +55,8 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 export const Default: Story = {}
+
+// As onboarding shows it, with a way back to the choice.
+export const WithBack: Story = {
+  args: { onBack: () => undefined },
+}

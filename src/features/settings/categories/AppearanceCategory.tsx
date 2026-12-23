@@ -3,21 +3,36 @@ import { toast } from 'sonner'
 
 import { SettingsRow, SettingsSection } from '@/components/SettingsRow'
 import { Button } from '@/components/ui/button'
-import { Label } from '@/components/ui/label'
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
+import { Stepper } from '@/components/ui/radio-group'
 import { Switch } from '@/components/ui/switch'
 import { useTheme } from '@/design/theme-context'
 import { resetWindowToDefault } from '@/features/system'
 import { useAppliedWindowStyle } from '@/lib/appliedWindowStyle'
 import { useSessionStore } from '@/stores/sessionStore'
 import {
-  isThemeMode,
-  isWindowStyleMode,
   useSettingsStore,
   type ThemeMode,
   type WindowStyleMode,
 } from '@/stores/settingsStore'
 import { strings } from '@/strings'
+
+const THEMES: ReadonlyArray<{ value: ThemeMode; label: string }> = [
+  { value: 'dark', label: strings.settings.appearance.theme.options.dark },
+  { value: 'light', label: strings.settings.appearance.theme.options.light },
+  { value: 'auto', label: strings.settings.appearance.theme.options.auto },
+]
+
+const WINDOW_STYLES: ReadonlyArray<{ value: WindowStyleMode; label: string }> =
+  [
+    {
+      value: 'system',
+      label: strings.settings.appearance.windowStyle.options.system,
+    },
+    {
+      value: 'custom',
+      label: strings.settings.appearance.windowStyle.options.custom,
+    },
+  ]
 
 export function AppearanceCategory() {
   const { mode, setMode } = useTheme()
@@ -57,14 +72,6 @@ export function AppearanceCategory() {
   // the best-effort localStorage cache changing underneath it.
   const relaunchPending = windowStyle !== appliedWindowStyle
 
-  const handleThemeChange = (value: string) => {
-    if (isThemeMode(value)) setMode(value as ThemeMode)
-  }
-
-  const handleWindowStyleChange = (value: string) => {
-    if (isWindowStyleMode(value)) void setWindowStyle(value as WindowStyleMode)
-  }
-
   const handleResetWindow = async () => {
     try {
       await resetWindowToDefault()
@@ -80,31 +87,17 @@ export function AppearanceCategory() {
 
   return (
     <>
-      <SettingsSection heading={copy.heading}>
+      <SettingsSection heading={copy.heading} hideHeading>
         <SettingsRow
           label={copy.theme.label}
           help={copy.theme.help}
-          stack
           control={
-            <RadioGroup
+            <Stepper
               value={mode}
-              onValueChange={handleThemeChange}
-              className="grid-flow-col auto-cols-max gap-6"
+              onValueChange={setMode}
+              options={THEMES}
               aria-label={copy.theme.ariaLabel}
-            >
-              <div className="flex items-center gap-2">
-                <RadioGroupItem value="dark" id="theme-dark" />
-                <Label htmlFor="theme-dark">{copy.theme.options.dark}</Label>
-              </div>
-              <div className="flex items-center gap-2">
-                <RadioGroupItem value="light" id="theme-light" />
-                <Label htmlFor="theme-light">{copy.theme.options.light}</Label>
-              </div>
-              <div className="flex items-center gap-2">
-                <RadioGroupItem value="auto" id="theme-auto" />
-                <Label htmlFor="theme-auto">{copy.theme.options.auto}</Label>
-              </div>
-            </RadioGroup>
+            />
           }
         />
         <SettingsRow
@@ -127,37 +120,19 @@ export function AppearanceCategory() {
               ? copy.windowStyle.helpRelaunchOnly
               : copy.windowStyle.helpRelaunchAndDescribe
           }
-          stack
           control={
-            // min-h-8 reserves the conditional Relaunch button's height (h-8)
-            // so toggling the radios never shifts the rows below; the button
-            // sits adjacent to the radios (not far-edge) so cause and effect
-            // stay in one eye span.
-            <div className="flex min-h-8 items-center gap-6">
-              <RadioGroup
-                value={windowStyle}
-                onValueChange={handleWindowStyleChange}
-                className="grid-flow-col auto-cols-max gap-6"
-                aria-label={copy.windowStyle.ariaLabel}
-              >
-                <div className="flex items-center gap-2">
-                  <RadioGroupItem value="system" id="window-style-system" />
-                  <Label htmlFor="window-style-system">
-                    {copy.windowStyle.options.system}
-                  </Label>
-                </div>
-                <div className="flex items-center gap-2">
-                  <RadioGroupItem value="custom" id="window-style-custom" />
-                  <Label htmlFor="window-style-custom">
-                    {copy.windowStyle.options.custom}
-                  </Label>
-                </div>
-              </RadioGroup>
+            <div className="flex items-center gap-3">
               {relaunchPending ? (
                 <Button variant="outline" size="sm" onClick={handleRelaunch}>
                   {copy.windowStyle.relaunchCta}
                 </Button>
               ) : null}
+              <Stepper
+                value={windowStyle}
+                onValueChange={(next) => void setWindowStyle(next)}
+                options={WINDOW_STYLES}
+                aria-label={copy.windowStyle.ariaLabel}
+              />
             </div>
           }
         />

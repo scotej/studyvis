@@ -11,6 +11,7 @@ import {
   __setEngineRuntime,
   useModelStore,
 } from '@/features/ai'
+import { tokens } from '@/design/tokens'
 import { useSessionStore } from '@/stores/sessionStore'
 import { useSettingsStore } from '@/stores/settingsStore'
 
@@ -114,9 +115,15 @@ function StoryStateBoundary({ children }: { children: ReactNode }) {
   return children
 }
 
+// The panel fills a rail of a fixed width, so its stories get one too.
 const withIsolatedStoryState: Decorator = (Story, context) => (
   <StoryStateBoundary key={context.id}>
-    <Story />
+    <div
+      className="flex flex-col pt-2"
+      style={{ width: tokens.sizes.auditPanelWidth }}
+    >
+      <Story />
+    </div>
   </StoryStateBoundary>
 )
 
@@ -329,6 +336,64 @@ export const DirectMessageSelection: Story = {
     await userEvent.click(within(menu).getByRole('menuitem', { name: /Alice/ }))
     await expect(
       await canvas.findByRole('tab', { name: 'Alice' })
+    ).toHaveAttribute('aria-selected', 'true')
+  },
+}
+
+const direct = (id: string, mine: boolean, text: string) => ({
+  id,
+  mine,
+  text,
+  ts: NOW,
+})
+
+// Every kind of conversation open at once: the tabs scroll sideways, and a
+// reply that failed stands out from the ones that didn't.
+export const ManyConversations: Story = {
+  args: {
+    mirror: {
+      sessionId: 'many-conversations',
+      peers: STORY_PEERS,
+      aiAvailable: true,
+      chat: {
+        directMessages: {
+          [STORY_PEERS.alicePeer.edPubkeyHex]: [
+            direct('1', false, 'Want to compare answers after this?'),
+            direct('2', true, 'Yes, at the next break.'),
+          ],
+          [STORY_PEERS.blakePeer.edPubkeyHex]: [direct('3', false, 'Psst.')],
+        },
+        aiMessages: [
+          { id: 'a', role: 'user', content: 'Quiz me on eigenvalues.' },
+          {
+            id: 'b',
+            role: 'assistant',
+            content: 'The local AI response timed out.',
+            failed: true,
+          },
+        ],
+        aiSending: true,
+        directSending: false,
+      },
+      controls: {
+        sendDirectMessage: async () => {},
+        sendAi: async () => {},
+      },
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await canvas.findByRole('tab', { name: 'Blake' })
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Add conversation' })
+    )
+    await userEvent.click(
+      await within(document.body).findByRole('menuitem', {
+        name: /StudyVis AI/,
+      })
+    )
+    await expect(
+      await canvas.findByRole('tab', { name: 'StudyVis AI' })
     ).toHaveAttribute('aria-selected', 'true')
   },
 }

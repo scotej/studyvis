@@ -1077,7 +1077,16 @@ their hashes. Static extraction confirms the bundled appimagetool still reports
 `8c8c91f`. The pin was refreshed after that review; runtime/source revisions
 and cache-key expressions remain unchanged.
 
-`STUDYVIS_LINUXDEPLOY_TOOLSET_REVISION` deliberately did not move: every source tuple the file delivers is byte-identical to r3, and relabelling unchanged corresponding source would make the archive say something untrue.
+`STUDYVIS_LINUXDEPLOY_TOOLSET_REVISION` deliberately did not move for those two: every source tuple the file delivers is byte-identical to r3, and relabelling unchanged corresponding source would make the archive say something untrue.
+
+The third recurrence, on 2026-12-23, was the second-order trap. Upstream's
+2026-12-01 rebuild changed `49d6a171…` to `31e9f25d…` with the plugin still at
+`536b0687`, but the bundled appimagetool now reports `11d54c9`. All 18 commits
+since `8c8c91f` were read (AppDir permission and `.DirIcon` checks, a logging
+rewrite, ELF byte-order fixes; no new network access or executed commands; the
+license file is unchanged) and the owner accepted the new version. The artifact
+hash and the appimagetool source tuple moved together, and the toolset is
+revision 4.
 
 The recurrence is not fixed, because it cannot be from here — upstream publishes no immutable tag for this plugin, their newest fixed release is sixteen months older and would drag the bundled appimagetool back with it, and mirroring the artifact ourselves is a repository-owned decision rather than a build fix. What is fixed is the cost of the next one: the entry now carries the rolling-tag hazard and the three-step re-verification beside it, and the mismatch prints the procedure and says plainly not to paste the observed hash in. The gate refusing an unreviewed binary is the control working; `prepare-linuxdeploy-tools.sh`'s own header already says a mutable URL is acceptable *only* because its bytes are checked first.
 

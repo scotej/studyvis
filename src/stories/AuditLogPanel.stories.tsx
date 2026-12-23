@@ -5,14 +5,34 @@ import { AuditLogPanel, type AuditLogEntry } from '@/components/AuditLogPanel'
 const NOW = 1_700_000_000_000
 
 const POPULATED: AuditLogEntry[] = [
-  { seq: 1, name: 'You', description: 'joined', ts: NOW - 12 * 60_000 },
-  { seq: 2, name: 'Alice', description: 'joined', ts: NOW - 11 * 60_000 },
-  { seq: 3, name: 'Bo', description: 'joined', ts: NOW - 8 * 60_000 },
+  {
+    seq: 1,
+    name: 'You',
+    description: 'joined',
+    ts: NOW - 12 * 60_000,
+    iconKind: 'joined',
+  },
+  {
+    seq: 2,
+    name: 'Alexandria Papadopoulos',
+    description: "couldn't be checked by AI",
+    ts: NOW - 11 * 60_000,
+    hoverDetail: 'the model took too long to answer',
+    iconKind: 'ai_stalled',
+  },
+  {
+    seq: 3,
+    name: 'Bo',
+    description: 'joined',
+    ts: NOW - 8 * 60_000,
+    iconKind: 'joined',
+  },
   {
     seq: 4,
     name: 'You',
     description: 'started a Pomodoro',
     ts: NOW - 6 * 60_000,
+    iconKind: 'pomodoro_start',
   },
   {
     seq: 5,
@@ -20,6 +40,7 @@ const POPULATED: AuditLogEntry[] = [
     description: 'got a self-warning',
     ts: NOW - 4 * 60_000,
     hoverDetail: 'Eyes drifting away from the editor for several seconds.',
+    iconKind: 'ai_warning',
   },
   {
     seq: 6,
@@ -27,9 +48,22 @@ const POPULATED: AuditLogEntry[] = [
     description: 'looking off-task',
     ts: NOW - 3 * 60_000,
     hoverDetail: 'Visible YouTube tab unrelated to the declared topic.',
+    iconKind: 'ai_alert',
   },
-  { seq: 7, name: 'Bo', description: 'took a break', ts: NOW - 60_000 },
-  { seq: 8, name: 'Bo', description: 'returned', ts: NOW - 5_000 },
+  {
+    seq: 7,
+    name: 'Bo',
+    description: 'took a break',
+    ts: NOW - 60_000,
+    iconKind: 'paused_break',
+  },
+  {
+    seq: 8,
+    name: 'Bo',
+    description: 'returned',
+    ts: NOW - 5_000,
+    iconKind: 'resumed',
+  },
 ]
 
 // The Populated set sits right at the 480px frame's boundary and never
@@ -40,6 +74,7 @@ const OVERFLOWING: AuditLogEntry[] = Array.from({ length: 20 }, (_, i) => ({
   name: ['You', 'Alice', 'Bo'][i % 3],
   description: i % 2 === 0 ? 'took a break' : 'returned',
   ts: NOW - (20 - i) * 60_000,
+  iconKind: i % 2 === 0 ? 'paused_break' : 'resumed',
 }))
 
 const meta = {

@@ -187,8 +187,8 @@ export const HistoricalReportPreservesNewerFocus: Story = {
   },
 }
 
-// #47 B3 / #190 — the local user chose Leave, so the header briefly offers
-// Rejoin alongside Close. Other participants remain in their live session.
+// #47 B3 / #190 — the local user chose Leave, so the title row briefly offers
+// Rejoin beside Close. Other participants remain in their live session.
 export const UserLeftWithRejoin: Story = {
   args: {
     ...MostlyOnTask.args,
@@ -523,7 +523,7 @@ export const MostlyOffTask: Story = {
 // No-AI baseline (R1): lifecycle events only, and a row with no `ai_enabled`
 // recorded — i.e. written by a build older than the I83 004 migration. Score
 // and focused_pct are null, so the hero renders the calm cause-neutral "No
-// focus score" placeholder rather than a fabricated 100/100 gauge. This is the
+// focus score" placeholder and an empty bar rather than a fabricated 100. This is the
 // one remaining state where the report cannot say WHY nothing was measured.
 export const NoAiBaseline: Story = {
   args: {
@@ -666,7 +666,8 @@ export const AiNeverGotAReading: Story = {
 // #187 — the machine fell behind and later caught up. The paired rows prove
 // the report no longer leaves an unresolved "couldn't be checked" message.
 // Enough surrounding activity is included to overflow the default timeline
-// height, exercising the hover-only themed scrollbar and resize separator.
+// height, exercising the sticky headings, the hover-only themed scrollbar and
+// the resize separator.
 export const AiRecoveredAfterSlowdown: Story = {
   args: {
     data: buildData(
@@ -721,6 +722,72 @@ export const AiRecoveredAfterSlowdown: Story = {
     ),
     animateScore: false,
     onClose,
+    showDiagnosticsExport: true,
+  },
+}
+
+// The gold cursor follows the pointer down the timeline, in the page margin.
+export const TimelineRowWithCursor: Story = {
+  args: AiRecoveredAfterSlowdown.args,
+  play: async ({ canvasElement }) => {
+    const row = within(canvasElement).getAllByTestId('report-timeline-row')[3]
+    await userEvent.hover(row)
+    await expect(row).toHaveAttribute('data-current')
+  },
+}
+
+// Four people, a long topic and long reasons. Everything wraps inside its
+// column, and only the points column says how much each alert cost.
+const BO = 'c'.repeat(64)
+const MEI = 'd'.repeat(64)
+export const LongNamesAndCopy: Story = {
+  args: {
+    data: {
+      ...buildData(
+        baseSession({
+          score: 34,
+          focused_pct: 0.31,
+          total_minutes: 1240,
+          confident_samples: 20,
+          skipped_samples: 13,
+          peer_pubkeys: JSON.stringify([ALICE, BO, MEI]),
+          declared_topic:
+            'Measure-theoretic probability, chapters four to seven, with the exercises on conditional expectation and martingales',
+        }),
+        [
+          event(ME, 'joined', 0),
+          event(ALICE, 'joined', 2_000),
+          event(BO, 'joined', 4_000),
+          event(ME, 'ai_alert', 4 * 60_000, {
+            severity: 'moderate',
+            reasoning:
+              'the window in front is a video streaming site and the lecture notes behind it have not moved for several minutes',
+          }),
+          event(ME, 'topic_change', 9 * 60_000, {
+            previous_topic: 'Measure-theoretic probability',
+            new_topic:
+              'Writing up the solutions to the conditional expectation exercises',
+          }),
+          event(ME, 'ai_alert', 21 * 60_000, {
+            severity: 'blatant',
+            reasoning: 'watching a video',
+          }),
+          event(BO, 'break_approved', 22 * 60_000, { duration_sec: 330 }),
+          event(ME, 'left', 25 * 60_000),
+        ]
+      ),
+      nameByEdPubkey: {
+        [ME]: 'You',
+        [ALICE]: 'Alexandria Montgomery-Featherstonehaugh',
+        [BO]: 'Bo',
+        [MEI]: 'Mei-Ling from the other study group',
+      },
+    },
+    animateScore: false,
+    onClose,
+    onRejoin: () => {
+      // no-op for stories
+    },
     showDiagnosticsExport: true,
   },
 }

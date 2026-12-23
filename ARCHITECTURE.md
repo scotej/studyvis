@@ -63,8 +63,8 @@ exact artifact identity, not a minimum-version range.
 - **Tailwind CSS v4** — styling (uses CSS variables, native CSS layer support).
 - **shadcn/ui** — component primitives, Radix-based, source vendored under `src/components/ui/`.
 - **lucide-react** — icons.
-- **@fontsource-variable/inter** — bundled Inter Variable font (the variable-axis package; the `@fontsource/inter` package is static-weight only and not used here).
-- **@fontsource-variable/jetbrains-mono** — bundled JetBrains Mono Variable font (used by BIP39 display + debug log per DESIGN-SYSTEM.md §3).
+- **@fontsource-variable/outfit** — bundled Outfit Variable font, the interface typeface (DESIGN-SYSTEM.md §3).
+- **@fontsource-variable/jetbrains-mono** — bundled JetBrains Mono Variable font (recovery words, keys, links and logs per DESIGN-SYSTEM.md §3).
 
 ### P2P + crypto
 - **trystero** (default Nostr strategy, npm: `trystero`) — signaling and room rendezvous.
@@ -274,7 +274,7 @@ matching apt source components. Modeled linuxdeploy/appimagetool/type-2-runtime,
 AppRun, GTK/GStreamer hook, and llama.cpp source/notice inputs cover the modeled
 non-Ubuntu payload. An unmapped byte, modeled source/version/copyright gap, or
 failed checksum stops release creation. The bundle also preserves the complete
-build evidence for StudyVis's source-built AppImage type-2 runtime revision 2:
+build evidence for StudyVis's source-built AppImage type-2 runtime revision 3:
 hash-pinned type2, musl 1.2.5, zlib 1.3.1, decompression-only zstd 1.5.6,
 libfuse 3.15.0, squashfuse 0.5.2, and Meson 1.7.2 sources/licenses; exact Noble
 compiler, linker, CRT, and libgcc provenance; build metadata; the link map; and

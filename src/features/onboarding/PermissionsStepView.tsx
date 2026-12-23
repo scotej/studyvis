@@ -1,10 +1,16 @@
-import { CameraIcon, CheckIcon, MicIcon, BellIcon } from 'lucide-react'
+import { type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 
+import { onRowClick, useCursorRow } from '@/components/cursor'
+import { DialogueText } from '@/components/DialogueBox'
 import {
   OnboardingStep,
+  StepHelp,
   type OnboardingStepProgress,
 } from '@/components/OnboardingStep'
+import { Sprite } from '@/components/Sprite'
 import { Button } from '@/components/ui/button'
+import type { SpriteName } from '@/design/sprites'
 import { isMacLikePlatform } from '@/lib/utils'
 import { strings } from '@/strings'
 
@@ -27,25 +33,27 @@ const ROWS: Array<{
   id: PermissionId
   title: string
   description: string
-  Icon: typeof CameraIcon
+  detail?: string
+  sprite: SpriteName
 }> = [
   {
     id: 'camera',
     title: strings.onboarding.permissions.rows.camera.title,
     description: strings.onboarding.permissions.rows.camera.description,
-    Icon: CameraIcon,
+    sprite: 'camera',
   },
   {
     id: 'microphone',
     title: strings.onboarding.permissions.rows.microphone.title,
     description: strings.onboarding.permissions.rows.microphone.description,
-    Icon: MicIcon,
+    detail: strings.onboarding.permissions.headphonesHint,
+    sprite: 'microphone',
   },
   {
     id: 'notifications',
     title: strings.onboarding.permissions.rows.notifications.title,
     description: strings.onboarding.permissions.rows.notifications.description,
-    Icon: BellIcon,
+    sprite: 'notifications',
   },
 ]
 
@@ -69,6 +77,18 @@ export function PermissionsStepView({
     <OnboardingStep
       ariaLabel={strings.onboarding.permissions.ariaLabel}
       progress={progress}
+      title={strings.onboarding.permissions.heading}
+      intro={<p>{strings.onboarding.permissions.privacyNote}</p>}
+      dialogue={
+        <StepHelp
+          sprite="shield"
+          text={strings.onboarding.permissions.body}
+          // The note under the rows says the same once something is denied.
+          detail={
+            anyDenied ? undefined : strings.onboarding.permissions.bodyDetail
+          }
+        />
+      }
       secondaryAction={
         onBack
           ? { label: strings.common.actions.back, onClick: onBack }
@@ -79,20 +99,8 @@ export function PermissionsStepView({
         onClick: onContinue,
       }}
     >
-      <header className="flex flex-col items-center gap-3 text-center">
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {strings.onboarding.permissions.heading}
-        </h1>
-        <p className="max-w-md text-sm leading-snug text-text-secondary">
-          {strings.onboarding.permissions.body}
-        </p>
-        <p className="max-w-md text-xs text-text-muted">
-          {strings.onboarding.permissions.privacyNote}
-        </p>
-      </header>
-
       <ul
-        className="flex w-full flex-col gap-3"
+        className="flex w-full flex-col gap-2"
         aria-label={strings.onboarding.permissions.listAriaLabel}
       >
         {ROWS.map((row) => (
@@ -101,7 +109,8 @@ export function PermissionsStepView({
             id={row.id}
             title={row.title}
             description={row.description}
-            Icon={row.Icon}
+            detail={row.detail}
+            sprite={row.sprite}
             state={state[row.id]}
             onGrant={() => onGrant(row.id)}
             onOpenSettings={() => onOpenSettings(row.id)}
@@ -109,22 +118,12 @@ export function PermissionsStepView({
         ))}
       </ul>
 
-      <p className="max-w-md text-center text-xs text-text-muted">
-        {strings.onboarding.permissions.headphonesHint}
-      </p>
-
       {mediaDeniedOnMac ? (
-        <p
-          role="status"
-          className="max-w-md text-center text-xs text-text-secondary"
-        >
+        <p role="status" className="text-sm">
           {strings.onboarding.permissions.reopenHint}
         </p>
       ) : anyDenied ? (
-        <p
-          role="status"
-          className="max-w-md text-center text-xs text-text-secondary"
-        >
+        <p role="status" className="text-sm">
           {strings.onboarding.permissions.denialNote}
         </p>
       ) : null}
@@ -136,7 +135,8 @@ function PermissionRow({
   id,
   title,
   description,
-  Icon,
+  detail,
+  sprite,
   state,
   onGrant,
   onOpenSettings,
@@ -144,11 +144,13 @@ function PermissionRow({
   id: PermissionId
   title: string
   description: string
-  Icon: typeof CameraIcon
+  detail?: ReactNode
+  sprite: SpriteName
   state: PermissionState
   onGrant: () => void
   onOpenSettings: () => void
 }) {
+  const { slot, rowProps } = useCursorRow()
   const granted = state === 'granted'
   const requesting = state === 'requesting'
   const denied = state === 'denied'
@@ -163,22 +165,30 @@ function PermissionRow({
     <li
       data-permission={id}
       data-state={state}
-      className="flex items-center gap-4 rounded-lg border border-border-default bg-bg-surface p-4"
+      {...rowProps}
+      onClick={onRowClick}
+      className="group/row flex min-h-18 items-center gap-5 data-[current]:pixel-cursor"
     >
-      <div className="flex size-9 items-center justify-center rounded-md bg-bg-raised text-text-secondary">
-        <Icon className="size-5" aria-hidden />
-      </div>
-      <div className="flex flex-1 flex-col gap-0.5">
-        <span className="text-sm font-medium text-text-primary">{title}</span>
-        <span className="text-xs text-text-secondary">{description}</span>
-      </div>
+      <Sprite name={sprite} size="lg" />
+      <span className="flex-1">
+        <button
+          type="button"
+          data-cursor-name
+          // As in SettingsRow: the control is the tab stop, and the name is one
+          // only when there is nothing else here to focus.
+          tabIndex={granted ? 0 : -1}
+          className="min-h-8 text-left text-lg font-medium text-text-primary outline-none group-data-[current]/row:font-semibold"
+        >
+          {title}
+        </button>
+      </span>
       <div className="flex shrink-0 items-center">
         {granted ? (
           <span
-            className="flex items-center gap-1 text-sm text-status-focused"
+            className="flex items-center gap-2 text-sm font-semibold text-status-focused"
             aria-label={strings.onboarding.permissions.grantedAriaLabel(title)}
           >
-            <CheckIcon className="size-4" aria-hidden />{' '}
+            <span aria-hidden className="pixel-tick" />
             {strings.onboarding.permissions.grantedLabel}
           </span>
         ) : deniedRoutesToSettings ? (
@@ -187,7 +197,7 @@ function PermissionRow({
           </Button>
         ) : (
           <Button
-            variant={denied ? 'outline' : 'default'}
+            variant="outline"
             size="sm"
             onClick={onGrant}
             disabled={requesting}
@@ -199,6 +209,12 @@ function PermissionRow({
           </Button>
         )}
       </div>
+      {slot
+        ? createPortal(
+            <DialogueText text={description} detail={detail} />,
+            slot
+          )
+        : null}
     </li>
   )
 }

@@ -30,7 +30,7 @@ function TabsList({
     <TabsPrimitive.List
       data-slot="tabs-list"
       className={cn(
-        'group/tabs-list inline-flex w-fit items-center justify-center rounded-lg bg-bg-sunk p-[3px] text-text-secondary group-data-[orientation=horizontal]/tabs:h-9 group-data-[orientation=vertical]/tabs:h-fit group-data-[orientation=vertical]/tabs:flex-col',
+        'group/tabs-list flex w-fit items-stretch gap-7 text-text-muted group-data-[orientation=vertical]/tabs:flex-col group-data-[orientation=vertical]/tabs:gap-1',
         className
       )}
       {...props}
@@ -46,7 +46,7 @@ function TabsTrigger({
     <TabsPrimitive.Trigger
       data-slot="tabs-trigger"
       className={cn(
-        "relative inline-flex h-[calc(100%-1px)] flex-1 items-center justify-center gap-1.5 rounded-md border border-transparent px-2 py-1 text-sm font-medium whitespace-nowrap text-text-secondary transition-all group-data-[orientation=vertical]/tabs:w-full group-data-[orientation=vertical]/tabs:justify-start hover:text-text-primary focus-visible:border-accent-default focus-visible:ring-[3px] focus-visible:ring-accent-ring focus-visible:outline-1 focus-visible:outline-accent-default disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-bg-base data-[state=active]:text-text-primary data-[state=active]:shadow-sm [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        "inline-flex items-center gap-2 pt-1 pb-3 text-sm font-medium whitespace-nowrap text-text-muted outline-none group-data-[orientation=vertical]/tabs:w-full hover:text-text-primary disabled:pointer-events-none disabled:text-text-disabled data-[state=active]:font-semibold data-[state=active]:text-accent-value data-[state=active]:underbar-accent-default focus-visible:text-text-primary focus-visible:underbar-accent-cursor data-[state=active]:focus-visible:underbar-accent-cursor [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         className
       )}
       {...props}
@@ -61,7 +61,7 @@ function TabsContent({
   return (
     <TabsPrimitive.Content
       data-slot="tabs-content"
-      className={cn('flex-1 outline-none', className)}
+      className={cn('flex-1', className)}
       {...props}
     />
   )

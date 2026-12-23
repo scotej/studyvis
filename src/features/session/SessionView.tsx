@@ -96,7 +96,10 @@ import {
 import { useFriendsStore } from '@/stores/friendsStore'
 import { useIdentityStore } from '@/stores/identityStore'
 import { usePomodoroStore } from '@/stores/pomodoroStore'
-import { useSessionStore } from '@/stores/sessionStore'
+import {
+  DEFAULT_DECLARED_STUDY_TOPIC,
+  useSessionStore,
+} from '@/stores/sessionStore'
 import { useSettingsStore } from '@/stores/settingsStore'
 import {
   isMicActive,
@@ -281,6 +284,7 @@ export function SessionView({
   )
   const sessionLeave = useSessionStore((s) => s.leave)
   const sessionTopic = useSessionStore((s) => s.sessionTopic)
+  const declaredStudyTopic = useSessionStore((s) => s.declaredStudyTopic)
   const startedAt = useSessionStore((s) => s.startedAt)
   const startedAtMono = useSessionStore((s) => s.startedAtMono)
   const peers = useSessionStore((s) => s.peers)
@@ -3328,6 +3332,10 @@ export function SessionView({
   const presenceCheck = (edPubkeyHex: string) =>
     presence !== undefined && isOnline(presence, edPubkeyHex)
   const youName = identity?.display_name?.trim() || strings.session.selfFallback
+  const sessionTitle =
+    declaredStudyTopic === DEFAULT_DECLARED_STUDY_TOPIC
+      ? strings.app.sessionSrHeading
+      : declaredStudyTopic
   // Radix keeps the dialog mounted through its close animation, so this still
   // renders for a frame after the key clears — hence the null branch, without
   // which the title would flip to a mangled peer label on the way out.
@@ -3357,19 +3365,24 @@ export function SessionView({
       // not a document that scrolls. Pinning it to the window is what leaves
       // the video column a definite height to hand VideoGrid, which sizes the
       // tiles to fill it. The grid scrolls internally if the tiles ever can't.
-      className="flex h-full flex-col bg-bg-base text-text-primary"
+      className="flex h-full flex-col bg-bg-base text-text-secondary"
       aria-label={strings.session.mainAriaLabel}
     >
       {/* V3-P7 — Visually-hidden top-level heading so SR users have a clean
-          one-h1-per-route anchor. The visible UI is the video grid + audit
-          panel + footer; none of those would carry "the page title" on their
-          own. */}
+          one-h1-per-route anchor. The bar shows the topic when there is one,
+          which is a value and not the page title. */}
       <h1 className="sr-only">{strings.app.sessionSrHeading}</h1>
-      <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border-subtle bg-bg-surface px-6 py-2">
-        <span className="truncate text-sm font-medium">
-          {strings.app.sessionSrHeading}
+      {/* The header, the footer and the side panel are one bar around the
+          video (DESIGN-SYSTEM.md §8.3): the same fill, and no frames or lines
+          of their own. */}
+      <header className="flex h-13 shrink-0 items-center justify-between gap-6 bg-bg-side px-5">
+        <span
+          className="truncate text-xl font-bold tracking-tight text-text-primary"
+          title={sessionTitle}
+        >
+          {sessionTitle}
         </span>
-        <div className="ml-auto flex shrink-0 items-center gap-2">
+        <div className="ml-auto flex shrink-0 items-center gap-1">
           {onOpenSettings ? (
             <Button
               type="button"
@@ -3379,7 +3392,7 @@ export function SessionView({
               aria-haspopup="dialog"
               aria-label={strings.settings.openAriaLabel}
             >
-              <Settings2Icon />
+              <Settings2Icon /> {strings.session.header.settings}
             </Button>
           ) : null}
           <Button
@@ -3390,7 +3403,7 @@ export function SessionView({
             aria-haspopup="dialog"
             aria-label={strings.mirror.open}
           >
-            <LaptopIcon />
+            <LaptopIcon /> {strings.mirror.open}
           </Button>
           {canInvite ? (
             <Button
@@ -3400,23 +3413,23 @@ export function SessionView({
               onClick={() => setInviteOpen(true)}
               aria-haspopup="dialog"
               aria-label={strings.session.invite.ctaAriaLabel}
-              className="gap-2"
             >
               <UserPlusIcon /> {strings.session.invite.cta}
             </Button>
           ) : null}
           <Button
-            variant="secondary"
+            variant="outline"
             size="sm"
             onClick={handleLeave}
             aria-keyshortcuts="Escape"
+            className="ml-2"
           >
             {strings.session.leaveCta}
           </Button>
         </div>
       </header>
       <div className="flex min-h-0 flex-1">
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col px-6 py-6">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col p-5">
           {mediaErrorName !== null ? (
             <MediaErrorBanner
               className="shrink-0"
@@ -3527,13 +3540,28 @@ export function SessionView({
           </VideoGrid>
         </div>
         <div
-          className="flex min-h-0 flex-col"
+          className="flex min-h-0 shrink-0 flex-col bg-bg-side"
           style={{ width: tokens.sizes.auditPanelWidth }}
         >
           <AuditLogPanel
             events={auditEntries}
             className="h-auto min-h-0 flex-1"
           />
+          {/* The two pop-ups sit in the layout, not over it, so they never
+              cover a tile, the chat or the footer. Only the log gives way. */}
+          {selfWarning && !onBreak ? (
+            <SelfWarningBadge
+              reasoning={selfWarning.reasoning}
+              onDismiss={clearSelfWarning}
+              className="relative inset-auto mx-3 my-2 w-auto"
+            />
+          ) : null}
+          {onBreak ? (
+            <BreakCountdownBadge
+              endsAt={breakEndsAt}
+              className="relative inset-auto mx-3 my-2 w-auto"
+            />
+          ) : null}
           <SessionNotesPanel
             notes={sessionNotes}
             images={sessionImages}
@@ -3552,26 +3580,12 @@ export function SessionView({
         }}
         resolveName={resolveNoteName}
       />
-      <footer className="flex shrink-0 items-center justify-between gap-3 whitespace-nowrap border-t border-border-subtle bg-bg-surface px-6 py-3 text-sm">
-        <div className="flex shrink-0 items-center gap-2 text-text-secondary">
-          <MicToggleButton
-            enabled={hotMic}
-            onToggle={() => {
-              if (!mirrorTakeoverRef.current && !leaveRequestedRef.current)
-                usePttStore.getState().toggleHotMic()
-            }}
-            shortcutLabel={micToggleLabel}
-            disabled={mirror.takeover}
-          />
-          <span role="status" className="sr-only">
-            {hotMic
-              ? strings.session.mic.enabled
-              : strings.session.mic.disabled}
-          </span>
+      <footer className="flex h-14 shrink-0 items-center justify-between gap-3 bg-bg-side px-5 text-sm whitespace-nowrap">
+        <div className="flex min-w-0 items-center gap-1.5">
           {showLinuxHoldFallback ? (
             <Button
               type="button"
-              variant={pttHeld ? 'secondary' : 'ghost'}
+              variant="outline"
               size="sm"
               aria-pressed={pttHeld}
               aria-label={strings.session.holdToTalkAriaLabel}
@@ -3606,7 +3620,6 @@ export function SessionView({
                 }
               }}
               onBlur={() => releaseHoldToTalk('blur')}
-              className="gap-2"
             >
               {pttHeld ? <MicIcon /> : <MicOffIcon />}
               {pttHeld
@@ -3614,12 +3627,28 @@ export function SessionView({
                 : strings.session.holdToTalkCta}
             </Button>
           ) : (
-            <span className="flex items-center gap-2">
+            // The one part of the bar with no fixed length: a rebound shortcut
+            // can be four keys long, so it gives way before a control does.
+            <span className="mr-1.5 flex min-w-0 items-center gap-1.5 overflow-hidden text-xs">
               {strings.session.footerHoldBefore}
               <Kbd>{pttFriendsLabel}</Kbd>
               {strings.session.footerHoldAfter}
             </span>
           )}
+          <MicToggleButton
+            enabled={hotMic}
+            onToggle={() => {
+              if (!mirrorTakeoverRef.current && !leaveRequestedRef.current)
+                usePttStore.getState().toggleHotMic()
+            }}
+            shortcutLabel={micToggleLabel}
+            disabled={mirror.takeover}
+          />
+          <span role="status" className="sr-only">
+            {hotMic
+              ? strings.session.mic.enabled
+              : strings.session.mic.disabled}
+          </span>
           <AudioDevicePicker
             compact
             currentDeviceId={activeAudioDeviceId}
@@ -3633,12 +3662,11 @@ export function SessionView({
           />
           <Button
             type="button"
-            variant="ghost"
-            size="sm"
+            variant="outline"
+            size="icon-sm"
             onClick={handleToggleCamera}
             aria-pressed={cameraOn}
             aria-label={strings.session.camera.toggleAriaLabel}
-            className="gap-2"
           >
             {cameraOn ? <VideoIcon /> : <VideoOffIcon />}
           </Button>
@@ -3647,8 +3675,8 @@ export function SessionView({
               want to be able to find and undo at a glance. */}
           <Button
             type="button"
-            variant="ghost"
-            size="sm"
+            variant="outline"
+            size={screenStream ? 'sm' : 'icon-sm'}
             onClick={handleToggleScreenShare}
             aria-pressed={screenStream !== null}
             // Only the icon-only (not sharing) state needs a label. While
@@ -3660,7 +3688,6 @@ export function SessionView({
                 ? undefined
                 : strings.session.screenShare.toggleAriaLabel
             }
-            className="gap-2"
           >
             {screenStream ? (
               <>
@@ -3674,16 +3701,18 @@ export function SessionView({
         </div>
         <div className="flex shrink-0 items-center gap-3">
           {onOpenSettings ? (
-            <button
+            <Button
               type="button"
-              className="rounded-md outline-none focus-visible:ring-3 focus-visible:ring-accent-ring"
+              variant="ghost"
+              size="sm"
+              className="px-1.5"
               onClick={() => onOpenSettings('ai')}
               aria-label={strings.session.aiStatus.openSettingsAriaLabel(
                 strings.session.aiStatus[aiChipStatus]
               )}
             >
               <AiStatusChip status={aiChipStatus} />
-            </button>
+            </Button>
           ) : (
             <AiStatusChip status={aiChipStatus} />
           )}
@@ -3701,7 +3730,7 @@ export function SessionView({
       </footer>
       <Dialog open={mirrorOpen} onOpenChange={setMirrorOpen}>
         <DialogContent
-          className="max-h-[90vh] overflow-y-auto"
+          className="max-h-[90vh] overflow-y-auto px-5"
           aria-describedby={undefined}
         >
           <DialogHeader>
@@ -3718,13 +3747,6 @@ export function SessionView({
           />
         </DialogContent>
       </Dialog>
-      {selfWarning && !onBreak ? (
-        <SelfWarningBadge
-          reasoning={selfWarning.reasoning}
-          onDismiss={clearSelfWarning}
-        />
-      ) : null}
-      {onBreak ? <BreakCountdownBadge endsAt={breakEndsAt} /> : null}
       <ScreenCapturePermissionOverlay
         open={captureOverlayOpen && !mirror.takeover}
         onOpenChange={setCaptureOverlayOpen}
@@ -3927,11 +3949,14 @@ function ElapsedTime({
   return (
     <span
       role="img"
-      className="flex items-center gap-1.5 text-text-secondary"
+      className="flex items-baseline gap-1.5 text-xs text-text-muted"
       aria-label={strings.session.elapsed.ariaLabel(elapsed)}
     >
       <span aria-hidden="true">{strings.session.elapsed.label}</span>
-      <span className="font-mono tabular-nums" aria-hidden="true">
+      <span
+        className="text-base leading-none font-bold text-text-primary tabular-nums"
+        aria-hidden="true"
+      >
         {elapsed}
       </span>
     </span>

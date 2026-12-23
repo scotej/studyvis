@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { BookOpenIcon } from 'lucide-react'
 
+import { Sprite } from '@/components/Sprite'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -64,20 +64,20 @@ export function TopicGateModal({
         aria-describedby="topic-gate-description"
         showCloseButton={false}
       >
-        <DialogHeader>
-          <div className="flex items-center gap-3">
-            <span
-              aria-hidden="true"
-              className="flex size-9 items-center justify-center rounded-full bg-accent-default/15 text-accent-default"
+        <div className="flex items-center gap-5 pl-1">
+          <Sprite name="book" size="lg" />
+          <DialogHeader className="gap-1">
+            <DialogTitle className="pr-0">
+              {strings.session.topicGate.title}
+            </DialogTitle>
+            <DialogDescription
+              id="topic-gate-description"
+              className="text-text-secondary"
             >
-              <BookOpenIcon className="size-5" />
-            </span>
-            <DialogTitle>{strings.session.topicGate.title}</DialogTitle>
-          </div>
-          <DialogDescription id="topic-gate-description">
-            {strings.session.topicGate.description}
-          </DialogDescription>
-        </DialogHeader>
+              {strings.session.topicGate.description}
+            </DialogDescription>
+          </DialogHeader>
+        </div>
         <form
           onSubmit={(e) => {
             e.preventDefault()
@@ -93,15 +93,10 @@ export function TopicGateModal({
             maxLength={120}
           />
           <DialogFooter className="mt-4">
-            <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
+            <Button type="button" variant="outline" onClick={onCancel}>
               {strings.common.actions.notNow}
             </Button>
-            <Button
-              type="submit"
-              variant="default"
-              size="sm"
-              disabled={!canSubmit}
-            >
+            <Button type="submit" disabled={!canSubmit}>
               {strings.session.topicGate.submitCta}
             </Button>
           </DialogFooter>

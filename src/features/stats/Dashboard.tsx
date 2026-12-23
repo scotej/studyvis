@@ -11,14 +11,21 @@
 // Everything is computed on-device from rows already persisted locally;
 // nothing is transmitted (PLAN.md §4 principle 1, §6 non-goal "telemetry").
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useContext, useEffect, useState } from 'react'
 import { DownloadIcon } from 'lucide-react'
 import { toast } from 'sonner'
 
-import { SettingsSection } from '@/components/SettingsRow'
+import { CursorScopeContext } from '@/components/cursor'
+import { CursorIdle } from '@/components/CursorScope'
+import { Figure } from '@/components/Figure'
+import {
+  RecordCell,
+  RecordGroup,
+  RecordRow,
+  RecordTable,
+} from '@/components/RecordTable'
+import { SettingsRow, SettingsSection } from '@/components/SettingsRow'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
-import { Skeleton } from '@/components/ui/skeleton'
 import { tokens } from '@/design/tokens'
 import { listFriends, type Friend } from '@/lib/db/friends'
 import { auditEventsListAll, type AuditEventRecord } from '@/lib/db/audit'
@@ -51,6 +58,9 @@ import {
   type StatsSummary,
 } from './statsData'
 import { FocusInsights } from './FocusInsights'
+import { formatDay } from './formatDay'
+import { ChartTooltip, StatSection } from './StatSection'
+import { StatsSkeleton } from './StatsSkeleton'
 import { StudyHeatmap } from './StudyHeatmap'
 import {
   computeInsights,
@@ -126,31 +136,22 @@ export function Dashboard({ __loader, now }: DashboardProps) {
 
   if (status.kind === 'loading') {
     return (
-      <SettingsSection heading={strings.stats.heading}>
-        <div
-          role="status"
-          aria-label={strings.stats.loadingAriaLabel}
-          className="flex flex-col gap-4 py-4"
-        >
-          <Skeleton className="h-4 w-1/3" />
-          <div className="grid grid-cols-2 gap-4">
-            <Skeleton className="h-28 w-full" />
-            <Skeleton className="h-28 w-full" />
-          </div>
-          <Skeleton className="h-56 w-full" />
-        </div>
+      <SettingsSection heading={strings.stats.heading} hideHeading>
+        <StatsSkeleton label={strings.stats.loadingAriaLabel} />
       </SettingsSection>
     )
   }
   if (status.kind === 'error') {
     return (
-      <SettingsSection heading={strings.stats.heading}>
+      <SettingsSection heading={strings.stats.heading} hideHeading>
         <div
           role="alert"
-          className="mt-4 flex items-center justify-between gap-3 rounded-md border border-dashed border-border-subtle bg-bg-surface px-3 py-3 text-sm text-text-secondary"
+          className="flex min-h-12.5 items-center justify-between gap-5"
         >
-          <span>{status.message}</span>
-          <Button variant="ghost" size="sm" onClick={retry}>
+          <span className="text-base text-status-alerted">
+            {status.message}
+          </span>
+          <Button variant="outline" size="sm" onClick={retry}>
             {strings.common.actions.retry}
           </Button>
         </div>
@@ -195,102 +196,154 @@ export function DashboardView({ summary, insights, now }: DashboardViewProps) {
     }
   }
   const topPartners = partners.slice(0, TOP_PARTNERS_LIMIT)
+  const mostSessions = topPartners[0]?.sessions ?? 1
+  const copy = strings.stats
+
+  if (totalSessions === 0) {
+    return (
+      <SettingsSection heading={copy.heading} hideHeading>
+        <NoStats />
+      </SettingsSection>
+    )
+  }
 
   return (
-    <SettingsSection heading={strings.stats.heading}>
-      {/* py-4 (not pb-4): all four pane states — chunk fallback, loading,
-          error, ready — share the same 16px top offset under the heading,
-          so state changes never shift the pane vertically. */}
-      <div className="flex items-center justify-between gap-3 py-4">
-        <p className="text-xs text-text-muted">{strings.stats.disclaimer}</p>
-        {totalSessions > 0 ? (
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => void handleExportCsv()}
-            disabled={exporting}
-            aria-label={strings.stats.export.ariaLabel}
-            className="shrink-0"
-          >
-            <DownloadIcon /> {strings.stats.export.cta}
-          </Button>
-        ) : null}
-      </div>
-
-      {totalSessions === 0 ? (
-        <Empty message={strings.stats.empty} />
-      ) : (
-        <div className="flex flex-col gap-8">
-          <div className="grid grid-cols-2 gap-4">
-            <StatTile
-              value={String(streak)}
-              unit={strings.stats.streak.unit(streak)}
-              label={strings.stats.streak.label}
-              help={strings.stats.streak.help(STREAK_MIN_MINUTES)}
-            />
-            <ScoreTile
-              average={score.average}
-              scoredSessions={score.scoredSessions}
-              totalSessions={totalSessions}
-            />
-          </div>
-
-          {/* The year first, then the 30-day detail under it: the heatmap is
-              the "how am I doing" glance, the bar chart is the zoom-in. */}
-          <StudyHeatmap heatmap={summary.heatmap} />
-
-          <section className="flex flex-col gap-3">
-            <h3 className="text-sm font-medium tracking-wide text-text-secondary uppercase">
-              {strings.stats.studyMinutes.heading}
-            </h3>
-            <Card className="gap-0 py-4">
-              <div className="h-56 w-full px-2">
-                <FocusChart daily={daily} />
-              </div>
-            </Card>
-          </section>
-
-          <section className="flex flex-col gap-3">
-            <h3 className="text-sm font-medium tracking-wide text-text-secondary uppercase">
-              {strings.stats.partners.heading}
-            </h3>
-            {topPartners.length === 0 ? (
-              <Empty message={strings.stats.partners.empty} />
-            ) : (
-              <ul className="m-0 flex list-none flex-col gap-2 p-0">
-                {topPartners.map((p) => (
-                  <li
-                    key={p.edPubkeyHex}
-                    className="flex items-center justify-between gap-3 rounded-md border border-border-subtle bg-bg-surface px-3 py-2 text-sm"
-                  >
-                    <span className="min-w-0 truncate text-text-primary">
-                      {p.name}
-                    </span>
-                    <span className="shrink-0 text-xs font-medium tabular-nums text-text-muted">
-                      {strings.stats.partners.sessions(p.sessions)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-
-          {insights ? <FocusInsights insights={insights} /> : null}
+    <SettingsSection heading={copy.heading} hideHeading>
+      <div className="flex flex-col gap-10">
+        <div className="grid grid-cols-4 gap-8">
+          <Figure
+            size="lg"
+            value={String(streak)}
+            unit={copy.streak.unit(streak)}
+            label={copy.streak.label}
+            help={copy.streak.help(STREAK_MIN_MINUTES)}
+          />
+          <ScoreFigure
+            average={score.average}
+            scoredSessions={score.scoredSessions}
+            totalSessions={totalSessions}
+          />
+          <Figure
+            size="lg"
+            {...timeStudied(summary.heatmap.totalMinutes)}
+            label={copy.timeStudied.label}
+            help={copy.timeStudied.help}
+          />
+          <Figure
+            size="lg"
+            value={String(summary.heatmap.longestStreak)}
+            unit={copy.streak.unit(summary.heatmap.longestStreak)}
+            label={copy.longestStreak.label}
+            help={copy.longestStreak.help}
+          />
         </div>
-      )}
+
+        {/* The year first, then the 30-day detail under it: the heatmap is
+            the "how am I doing" glance, the bar chart is the zoom-in. */}
+        <StudyHeatmap heatmap={summary.heatmap} />
+
+        <StatSection
+          title={copy.studyMinutes.heading}
+          help={copy.studyMinutes.help}
+        >
+          <div className="h-56 w-full">
+            <FocusChart daily={daily} />
+          </div>
+        </StatSection>
+
+        <StatSection
+          title={copy.partners.heading}
+          help={copy.partners.help}
+          ownsRows
+        >
+          {topPartners.length === 0 ? (
+            <p className="text-sm text-text-muted">{copy.partners.empty}</p>
+          ) : (
+            <RecordTable
+              aria-label={copy.partners.heading}
+              columns={[
+                { label: copy.partners.columns.name },
+                { label: copy.partners.columns.sessions, numeric: true },
+              ]}
+            >
+              <RecordGroup>
+                {topPartners.map((p) => (
+                  <RecordRow
+                    key={p.edPubkeyHex}
+                    name={p.name}
+                    help={copy.partners.help}
+                  >
+                    <RecordCell numeric share={p.sessions / mostSessions}>
+                      {p.sessions}
+                    </RecordCell>
+                  </RecordRow>
+                ))}
+              </RecordGroup>
+            </RecordTable>
+          )}
+        </StatSection>
+
+        {insights ? <FocusInsights insights={insights} /> : null}
+
+        <SettingsRow
+          label={copy.export.label}
+          help={copy.export.help}
+          note={copy.disclaimer}
+          control={
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => void handleExportCsv()}
+              disabled={exporting}
+              aria-label={copy.export.ariaLabel}
+            >
+              <DownloadIcon /> {copy.export.cta}
+            </Button>
+          }
+        />
+      </div>
     </SettingsSection>
   )
 }
 
-// R6 — average-score tile. Once R1 lands, the average is over the AI-scored
+// The dialogue box says that a page is empty (DESIGN-SYSTEM.md §10).
+function NoStats() {
+  const inScope = useContext(CursorScopeContext) !== null
+  const copy = strings.stats
+  return (
+    <div className="flex flex-col gap-3">
+      {inScope ? (
+        <CursorIdle text={copy.empty} />
+      ) : (
+        <p className="text-base text-text-muted">{copy.empty}</p>
+      )}
+      <p className="text-xs text-text-muted">{copy.disclaimer}</p>
+    </div>
+  )
+}
+
+const MINUTES_PER_HOUR = 60
+
+// Under an hour it counts minutes, and under ten hours it keeps one decimal,
+// so a first session never rounds to nothing.
+function timeStudied(minutes: number): { value: string; unit: string } {
+  const copy = strings.stats.timeStudied
+  if (minutes < MINUTES_PER_HOUR)
+    return { value: String(minutes), unit: copy.minutes }
+  const exact = minutes / MINUTES_PER_HOUR
+  const hours = exact < 10 ? Math.round(exact * 10) / 10 : Math.round(exact)
+  return { value: String(hours), unit: copy.hours(hours) }
+}
+
+// R6 — average score. Once R1 lands, the average is over the AI-scored
 // subset only, so the denominator matters. Three states:
-//   - no scored sessions   → muted "Limited data", em-dash value, no over-read
-//   - small scored share   → coverage line "From 2 of 40 sessions" up front
-//   - majority scored       → the plain "Across N scored sessions" help
+//   - no scored sessions   → an em dash and why, no over-read
+//   - small scored share   → "From 2 of 40 sessions" in view under the label
+//   - majority scored      → the plain count, in the dialogue box
 // "Small share" = fewer than half the sessions carry a score.
 const SCORE_COVERAGE_THRESHOLD = 0.5
 
-function ScoreTile({
+function ScoreFigure({
   average,
   scoredSessions,
   totalSessions,
@@ -302,12 +355,12 @@ function ScoreTile({
   const copy = strings.stats.avgScore
   if (scoredSessions === 0) {
     return (
-      <StatTile
+      <Figure
+        size="lg"
         value="—"
-        unit=""
         label={copy.label}
         help={copy.helpNoScores}
-        eyebrow={copy.limitedData}
+        note={copy.noScores}
       />
     )
   }
@@ -315,67 +368,20 @@ function ScoreTile({
     totalSessions > 0 &&
     scoredSessions / totalSessions < SCORE_COVERAGE_THRESHOLD
   return (
-    <StatTile
+    <Figure
+      size="lg"
       value={average == null ? '—' : String(average)}
-      unit={average == null ? '' : copy.unit}
+      unit={average == null ? undefined : copy.unit}
       label={copy.label}
-      help={
-        smallShare
-          ? copy.coverage(scoredSessions, totalSessions)
-          : copy.help(scoredSessions)
+      help={copy.help(scoredSessions)}
+      note={
+        smallShare ? (
+          <span className="font-medium text-text-secondary">
+            {copy.coverage(scoredSessions, totalSessions)}
+          </span>
+        ) : undefined
       }
-      helpEmphasis={smallShare}
     />
-  )
-}
-
-function StatTile({
-  value,
-  unit,
-  label,
-  help,
-  eyebrow,
-  helpEmphasis = false,
-}: {
-  value: string
-  unit: string
-  label: string
-  help: string
-  // Optional muted tag above the value (R6 "Limited data" for an all-unscored
-  // average-score tile).
-  eyebrow?: string
-  // Renders the help line at higher contrast (R6 coverage denominator, so the
-  // "from 2 of 40 sessions" caveat reads as primary text, not a faint hint).
-  helpEmphasis?: boolean
-}) {
-  return (
-    <Card className="gap-2 py-4">
-      <div className="flex flex-col gap-1 px-4">
-        {eyebrow ? (
-          <span className="text-xs font-medium tracking-wide text-text-muted uppercase">
-            {eyebrow}
-          </span>
-        ) : null}
-        <div className="flex items-baseline gap-1">
-          <span className="text-2xl font-semibold tracking-tight text-text-primary tabular-nums">
-            {value}
-          </span>
-          {unit ? (
-            <span className="text-sm text-text-secondary">{unit}</span>
-          ) : null}
-        </div>
-        <span className="text-sm font-medium text-text-primary">{label}</span>
-        <span
-          className={
-            helpEmphasis
-              ? 'text-xs font-medium text-text-secondary'
-              : 'text-xs text-text-muted'
-          }
-        >
-          {help}
-        </span>
-      </div>
-    </Card>
   )
 }
 
@@ -387,7 +393,7 @@ function FocusChart({ daily }: { daily: DailyFocus[] }) {
     <ResponsiveContainer width="100%" height="100%">
       <BarChart
         data={daily}
-        margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
+        margin={{ top: 8, right: 0, left: 0, bottom: 0 }}
         accessibilityLayer
       >
         <CartesianGrid stroke="var(--border-subtle)" vertical={false} />
@@ -397,7 +403,10 @@ function FocusChart({ daily }: { daily: DailyFocus[] }) {
           minTickGap={24}
           tickLine={false}
           axisLine={{ stroke: 'var(--border-subtle)' }}
-          tick={{ fill: 'var(--text-muted)', fontSize: tokens.font.size.xs }}
+          tick={{
+            fill: 'var(--text-muted)',
+            fontSize: tokens.font.size['2xs'],
+          }}
           tickMargin={6}
         />
         <YAxis
@@ -405,18 +414,22 @@ function FocusChart({ daily }: { daily: DailyFocus[] }) {
           allowDecimals={false}
           tickLine={false}
           axisLine={false}
-          tick={{ fill: 'var(--text-muted)', fontSize: tokens.font.size.xs }}
+          tick={{
+            fill: 'var(--text-muted)',
+            fontSize: tokens.font.size['2xs'],
+          }}
         />
         <Tooltip
-          cursor={{ fill: 'var(--bg-raised)', fillOpacity: 0.5 }}
+          cursor={{ fill: 'var(--bg-selection)' }}
           content={<FocusTooltip />}
         />
         <Bar
           dataKey="minutes"
           fill="var(--accent-default)"
-          radius={[tokens.radius.sm, tokens.radius.sm, 0, 0]}
+          radius={0}
           maxBarSize={16}
           isAnimationActive={false}
+          shapeRendering="crispEdges"
         />
       </BarChart>
     </ResponsiveContainer>
@@ -432,19 +445,9 @@ function FocusTooltip({ active, payload }: FocusTooltipProps) {
   if (!active || !payload || payload.length === 0) return null
   const point = payload[0].payload
   return (
-    <div className="rounded-md border border-border-default bg-bg-raised px-3 py-2 text-xs shadow-md">
-      <div className="font-medium text-text-primary">{point.day}</div>
-      <div className="text-text-secondary tabular-nums">
-        {strings.stats.studyMinutes.minutes(point.minutes)}
-      </div>
-    </div>
-  )
-}
-
-function Empty({ message }: { message: string }) {
-  return (
-    <p className="rounded-md border border-dashed border-border-subtle bg-bg-surface px-3 py-3 text-sm text-text-secondary">
-      {message}
-    </p>
+    <ChartTooltip
+      title={formatDay(point.day)}
+      value={strings.stats.studyMinutes.minutes(point.minutes)}
+    />
   )
 }

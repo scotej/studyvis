@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
+import { Sprite } from '@/components/Sprite'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -21,15 +22,15 @@ import {
   type SessionRecord,
 } from '@/lib/db/sessions'
 import { logger } from '@/lib/log'
-
-const log = logger.child('settings.sessions')
-
 import { strings } from '@/strings'
 
+import { sessionFacts } from './sessionFacts'
 import {
   SessionsCategoryView,
   type SessionHistoryStatus,
 } from './SessionsCategoryView'
+
+const log = logger.child('settings.sessions')
 
 export type SessionsCategoryProps = {
   // Settings owns the open-report state so the Report can replace the whole
@@ -48,6 +49,9 @@ export function SessionsCategory({
   const [status, setStatus] = useState<SessionHistoryStatus>('loading')
   const [error, setError] = useState<string | null>(null)
   const [pendingDelete, setPendingDelete] = useState<SessionRecord | null>(null)
+  // What the prompt describes. It outlives pendingDelete, so the words don't
+  // vanish while the prompt fades out.
+  const [described, setDescribed] = useState<SessionRecord | null>(null)
   const [deleting, setDeleting] = useState(false)
   const [cleanupIncomplete, setCleanupIncomplete] = useState(false)
   const latestLoadRequest = useRef(0)
@@ -149,6 +153,7 @@ export function SessionsCategory({
             deleteOpenerRef.current = opener
             setCleanupIncomplete(false)
             setPendingDelete(session)
+            setDescribed(session)
           }
         }}
         focusSessionId={focusSessionId}
@@ -177,16 +182,17 @@ export function SessionsCategory({
         >
           <DialogHeader>
             <DialogTitle>{copy.delete.confirmTitle}</DialogTitle>
-            <DialogDescription>
-              {cleanupIncomplete
-                ? copy.delete.cleanupIncomplete
-                : copy.delete.confirmBody}
-            </DialogDescription>
           </DialogHeader>
+          {described ? <SessionSummary session={described} /> : null}
+          <DialogDescription>
+            {cleanupIncomplete
+              ? copy.delete.cleanupIncomplete
+              : copy.delete.confirmBody}
+          </DialogDescription>
           <DialogFooter>
             <Button
               type="button"
-              variant="ghost"
+              variant="outline"
               onClick={() => setPendingDelete(null)}
               disabled={deleting}
             >
@@ -207,5 +213,31 @@ export function SessionsCategory({
         </DialogContent>
       </Dialog>
     </>
+  )
+}
+
+// Which session the prompt is about, so nobody deletes the wrong one.
+function SessionSummary({ session }: { session: SessionRecord }) {
+  const facts = sessionFacts(session)
+  const numbers = [facts.length, facts.score].filter(Boolean).join(' · ')
+  return (
+    <div className="flex items-center gap-5">
+      <div className="pixel-notch bg-bg-sunk p-4">
+        <Sprite name="sessions" size="lg" />
+      </div>
+      <div className="flex min-w-0 flex-col gap-3">
+        <Fact name={facts.when} detail={facts.date} />
+        <Fact name={facts.title} detail={numbers || facts.detail} />
+      </div>
+    </div>
+  )
+}
+
+function Fact({ name, detail }: { name: string; detail: string | null }) {
+  return (
+    <div className="min-w-0">
+      <p className="truncate text-base font-medium text-text-primary">{name}</p>
+      {detail ? <p className="text-sm text-text-muted">{detail}</p> : null}
+    </div>
   )
 }

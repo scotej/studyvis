@@ -214,7 +214,7 @@ export function sessionOverlayMeasurementTarget(
 // Kept pure so unit tests can lock the cross-platform window contour. The
 // transparent webview must never get a native shadow: Windows draws that pass
 // around the rectangular HWND, producing the opaque box reported in #224.
-// The card's CSS border, radius, and shadow are the single visual owner.
+// The card's stepped frame is the single visual owner.
 export function buildSessionOverlayWindowOptions(
   position: SessionOverlayWindowPosition | null,
   title: string

@@ -1,8 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { userEvent, within } from 'storybook/test'
 
+import { UpdateReadyBannerView } from '@/components/UpdateReadyBanner'
+import { PendingInvitesView } from '@/features/friends'
 import { FriendsListView } from '@/features/friends/FriendsListView'
 import type { FriendPresenceState } from '@/features/friends/presence'
 import type { Friend } from '@/lib/db/friends'
+import { HomeShell } from '@/routes/HomeShell'
 
 const NOW = new Date('2026-05-09T12:00:00Z').getTime()
 const DAY = 24 * 60 * 60 * 1000
@@ -46,10 +50,21 @@ function presenceOf(
   return (edPubkeyHex) => states[edPubkeyHex] ?? OFFLINE
 }
 
+// The list on the page it belongs to, so the title, the sidebar and the
+// dialogue box are the real ones. Point at a row, or use the arrow keys.
 const meta = {
   title: 'Features/FriendsList',
   component: FriendsListView,
   parameters: { layout: 'fullscreen' },
+  render: (args) => (
+    <HomeShell
+      empty={args.friends.length === 0}
+      onAddFriend={args.onAddFriend}
+      onOpenSettings={() => {}}
+    >
+      <FriendsListView {...args} />
+    </HomeShell>
+  ),
 } satisfies Meta<typeof FriendsListView>
 
 export default meta
@@ -85,6 +100,14 @@ export const MixedOnlineOffline: Story = {
     onAddFriend: () => {},
     onInvite: () => {},
     now: NOW,
+  },
+}
+
+// The one cursor on Alice: the dialogue box says what she means for you.
+export const CursorOnFriend: Story = {
+  args: MixedOnlineOffline.args,
+  play: async ({ canvasElement }) => {
+    await userEvent.hover(within(canvasElement).getByText('Alice'))
   },
 }
 
@@ -130,4 +153,70 @@ export const SingleOfflineFriend: Story = {
     onInvite: () => {},
     now: NOW,
   },
+}
+
+// Names are cut short before they reach the next column, and the rows scroll
+// under a title and a dialogue box that stay put.
+export const ManyFriends: Story = {
+  args: {
+    friends: Array.from({ length: 14 }, (_, index) => ({
+      ...ALICE,
+      ed_pubkey_hex: index.toString(16).repeat(64),
+      display_name:
+        index === 1
+          ? 'Bartholomew Featherstonehaugh-Cholmondeley from the library'
+          : `Study partner ${index + 1}`,
+      last_studied_with: index === 3 ? null : NOW - index * 5 * DAY,
+    })),
+    presenceOf: (edPubkeyHex) =>
+      Number.parseInt(edPubkeyHex[0], 16) % 3 === 2 ? OFFLINE : ONLINE,
+    onAddFriend: () => {},
+    onInvite: () => {},
+    now: NOW,
+  },
+}
+
+// Everything that can sit above the title at once, at the window minimum.
+export const WithBanners: Story = {
+  args: LimitedConnection.args,
+  render: (args) => (
+    <HomeShell
+      empty={false}
+      onAddFriend={args.onAddFriend}
+      onOpenSettings={() => {}}
+      banner={
+        <>
+          <UpdateReadyBannerView
+            version="2.2.0"
+            installing={false}
+            onRestart={() => {}}
+            onDismiss={() => {}}
+          />
+          <PendingInvitesView
+            now={NOW}
+            onAccept={() => {}}
+            onDismiss={() => {}}
+            entries={[
+              {
+                key: 'alice:topic',
+                receivedAt: NOW - MINUTE,
+                invite: {
+                  from_ed_pubkey: ALICE.ed_pubkey_hex,
+                  payload: {
+                    session_topic: 'topic',
+                    session_password: 'pw',
+                    our_display_name: 'Alice',
+                    expires_at: NOW + 4 * MINUTE,
+                    sig: '',
+                  },
+                },
+              },
+            ]}
+          />
+        </>
+      }
+    >
+      <FriendsListView {...args} />
+    </HomeShell>
+  ),
 }

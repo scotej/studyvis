@@ -1,33 +1,37 @@
 // Model picker UI per ARCHITECTURE.md §8 / DESIGN-SYSTEM.md §4 inventory.
-// Renders one card per model (quant variants of the same model collapse
-// into a single card with a quant selector) with independent download,
-// selection, and benchmark affordances; the gated-token paste flow renders
-// inline for any gated
-// tier (none currently — the Gemma GGUF mirror was ungated upstream).
+// Renders one row per model (quant variants of the same model collapse
+// into a single row with a quant stepper) with independent download,
+// selection, and benchmark affordances. The facts people compare sit in
+// columns; what a model is for goes to the dialogue box. The gated-token
+// paste flow renders inline for any gated tier (none currently — the Gemma
+// GGUF mirror was ungated upstream).
 //
 // All side-effects flow through injected `pickerActions` so unit tests and
 // Storybook can drive the UI without Tauri (`__setDownloadRuntime` /
 // `__setBenchmarkRuntime` mock the Rust side; the picker itself is pure
 // presentation + a single async coordinator).
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import {
-  AlertCircleIcon,
-  CheckIcon,
-  CircleStopIcon,
-  DownloadIcon,
-  GaugeIcon,
-  KeyIcon,
-  RefreshCwIcon,
-  Trash2Icon,
-} from 'lucide-react'
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type MouseEvent,
+  type ReactNode,
+} from 'react'
+import { createPortal } from 'react-dom'
+import { Trash2Icon } from 'lucide-react'
 
+import { useCursorRow } from '@/components/cursor'
+import { DialogueText } from '@/components/DialogueBox'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Progress } from '@/components/ui/progress'
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
+import { Stepper } from '@/components/ui/radio-group'
 import { Skeleton } from '@/components/ui/skeleton'
+import { cn } from '@/lib/utils'
 import { strings } from '@/strings'
 
 import { isBenchmarkStale, type BenchmarkResult } from './benchmark'
@@ -60,7 +64,7 @@ export type PickerStateForModel = {
   // Active phase for this card, if any.
   phase: DownloadPhase
   // Current download progress (0..1) when a download is in flight; null
-  // when in 'idle' / 'verifying' / benchmark phases (those use the spinner).
+  // when in 'idle' / 'verifying' / benchmark phases.
   downloadProgress: number | null
   // Sample ordinal during benchmark (1..N), undefined otherwise.
   benchmarkSampleIndex?: number
@@ -215,54 +219,66 @@ export function ModelPicker({
   benchmarkBusy = false,
   className,
 }: ModelPickerProps) {
+  const copy = strings.ai.picker
+  const groups = modelCardGroups().map((group) =>
+    group.map(
+      (spec) =>
+        perModel[spec.id] ??
+        ({
+          spec,
+          installState: { modelExists: false, mmprojExists: false },
+          record: null,
+          phase: 'idle' as const,
+          downloadProgress: null,
+          errorMessage: null,
+        } satisfies PickerStateForModel)
+    )
+  )
+  const lead = leadGroup(groups, activeModelId)
   return (
     <div
-      className={'flex flex-col gap-6' + (className ? ` ${className}` : '')}
-      aria-label={strings.ai.picker.ariaLabel}
+      role="group"
+      aria-label={copy.ariaLabel}
+      className={cn('flex flex-col', className)}
     >
-      <header className="flex flex-col gap-1">
-        {/* h3 at text-lg: the picker mounts mid-pane under the Settings → AI
-            section h2, so its header is a sub-heading, not a rival section
-            heading at the same visual weight. */}
-        <h3 className="text-lg font-semibold tracking-tight text-text-primary">
-          {strings.ai.picker.heading}
-        </h3>
-        <p className="text-sm text-text-secondary">{strings.ai.picker.body}</p>
+      <div className="grid grid-cols-[minmax(0,1fr)_auto_auto_auto_auto] gap-x-5">
+        {/* The heading's line doubles as the column headings. Each row repeats
+            them for screen readers, next to its own numbers. */}
+        <header className="col-span-full mb-1 grid grid-cols-subgrid items-end text-xs">
+          <h3 className="font-semibold text-accent-value">{copy.heading}</h3>
+          {[
+            copy.dataLabels.download,
+            copy.dataLabels.ram,
+            copy.dataLabels.speed,
+          ].map((label) => (
+            <span
+              key={label}
+              aria-hidden="true"
+              className="text-right text-text-muted"
+            >
+              {label}
+            </span>
+          ))}
+        </header>
         {actionsLocked ? (
-          <p className="text-sm text-text-secondary">
+          <p className="col-span-full py-1 text-sm text-text-secondary">
             {getModelUnavailableReason(activeModelId)
-              ? strings.ai.picker.unavailableSelectionLocked
-              : strings.ai.picker.lockedDuringSession}
+              ? copy.unavailableSelectionLocked
+              : copy.lockedDuringSession}
           </p>
         ) : null}
-      </header>
-
-      <div className="flex flex-col gap-4">
-        {modelCardGroups().map((group) => {
-          const states = group.map(
-            (spec) =>
-              perModel[spec.id] ??
-              ({
-                spec,
-                installState: { modelExists: false, mmprojExists: false },
-                record: null,
-                phase: 'idle' as const,
-                downloadProgress: null,
-                errorMessage: null,
-              } satisfies PickerStateForModel)
-          )
-          return (
-            <ModelCard
-              key={group[0].id}
-              states={states}
-              activeModelId={activeModelId}
-              hfTokenPresent={hfTokenPresent}
-              actions={actions}
-              actionsLocked={actionsLocked}
-              benchmarkBusy={benchmarkBusy}
-            />
-          )
-        })}
+        {groups.map((states) => (
+          <ModelCard
+            key={states[0].spec.id}
+            states={states}
+            activeModelId={activeModelId}
+            hfTokenPresent={hfTokenPresent}
+            lead={states === lead}
+            actions={actions}
+            actionsLocked={actionsLocked}
+            benchmarkBusy={benchmarkBusy}
+          />
+        ))}
       </div>
 
       {guide}
@@ -274,10 +290,47 @@ function isVariantInstalled(s: PickerStateForModel): boolean {
   return s.installState.modelExists && s.installState.mmprojExists
 }
 
+// A screen has one main button (DESIGN-SYSTEM.md §4), so only one model's next
+// step gets it: try a failed one again, measure the one in use, use one that is
+// installed, finish one that was started, or download the default. None while
+// something is running.
+function leadGroup(
+  groups: PickerStateForModel[][],
+  activeModelId: string | null
+): PickerStateForModel[] | undefined {
+  const usable = groups.filter(
+    ([first]) => !getModelUnavailableReason(first.spec.id)
+  )
+  const has = (test: (state: PickerStateForModel) => boolean) =>
+    usable.find((group) => group.some(test))
+
+  if (has((s) => classifyPhase(s.phase).busy)) return undefined
+  const failed = has((s) => s.phase === 'failed')
+  if (failed) return failed
+  const isActive = (s: PickerStateForModel) =>
+    s.spec.id === activeModelId && isVariantInstalled(s)
+  const active = has(isActive)
+  if (active) {
+    const benchmark = active.find(isActive)?.record?.benchmark
+    return benchmark && !isBenchmarkStale(benchmark) ? undefined : active
+  }
+  return (
+    has(isVariantInstalled) ??
+    has(
+      (s) =>
+        s.record?.interruptedDownload != null ||
+        s.installState.modelExists ||
+        s.installState.mmprojExists
+    ) ??
+    has((s) => s.spec.defaultTier === 'balanced')
+  )
+}
+
 function ModelCard({
   states,
   activeModelId,
   hfTokenPresent,
+  lead,
   actions,
   actionsLocked,
   benchmarkBusy,
@@ -288,13 +341,18 @@ function ModelCard({
   states: PickerStateForModel[]
   activeModelId: string | null
   hfTokenPresent: boolean
+  // This row's next step is the main action of the page.
+  lead: boolean
   actions: PickerActions
   actionsLocked: boolean
   benchmarkBusy: boolean
 }) {
-  // The user's explicit quant choice; null until they touch the selector.
+  const copy = strings.ai.picker
+  const { inScope, slot, rowProps } = useCursorRow()
+  const actionsRef = useRef<HTMLDivElement>(null)
+  // The user's explicit quant choice; null until they touch the stepper.
   const [chosenId, setChosenId] = useState<string | null>(null)
-  // A variant with active work pins the card to it (switching away would
+  // A variant with active work pins the row to it (switching away would
   // hide a live progress bar); otherwise the explicit choice wins, then an
   // installed variant, then the family default (first in registry order).
   const busyVariant = states.find((s) => classifyPhase(s.phase).busy)
@@ -305,7 +363,7 @@ function ModelCard({
     states.find(isVariantInstalled) ??
     states[0]
   const { spec, installState, record, phase, errorMessage } = state
-  const isInstalled = installState.modelExists && installState.mmprojExists
+  const isInstalled = isVariantInstalled(state)
   const unavailableReason = getModelUnavailableReason(spec.id)
   const hasOwnedState =
     spec.id === activeModelId ||
@@ -323,13 +381,41 @@ function ModelCard({
       : null
   const phaseClass = classifyPhase(phase)
   const busy = phaseClass.busy
-  const showProgressBar =
-    phaseClass.downloading && state.downloadProgress != null
   const benchmark = record?.benchmark ?? null
   const isActive = isInstalled && spec.id === activeModelId
   const tokenPasteOpen =
     !unavailableReason && spec.gated && !hfTokenPresent && !busy && !isInstalled
   if (unavailableReason && !hasOwnedState) return null
+
+  const otherInstalled = states.filter(
+    (s) => s !== state && isVariantInstalled(s)
+  )
+  const otherInUse = otherInstalled.find((s) => s.spec.id === activeModelId)
+  const alsoInstalled = otherInstalled.filter((s) => s !== otherInUse)
+  const recommended =
+    lead &&
+    spec.defaultTier === 'balanced' &&
+    phase === 'idle' &&
+    !isInstalled &&
+    !isPartial &&
+    !interrupted
+  // Only a benchmark leaves the row with nothing to press or to focus.
+  const hasActions = !busy || phaseClass.cancellable
+
+  const about = unavailableReason ?? spec.blurb
+  const technical = copy.technicalDetail(spec.quantLabel, spec.license)
+
+  // Like onRowClick, but it never steps the quantization: a stray click on a
+  // row must not change what its button downloads.
+  function onClick(event: MouseEvent<HTMLElement>) {
+    const target = event.target as Element
+    // A click in the dialogue box bubbles here through the portal.
+    if (!event.currentTarget.contains(target)) return
+    const hit = target.closest('button, input, label, [role="radiogroup"]')
+    if (hit && !hit.matches('[data-cursor-name]')) return
+    if (window.getSelection()?.toString()) return
+    actionsRef.current?.querySelector('button')?.focus()
+  }
 
   return (
     <article
@@ -337,59 +423,90 @@ function ModelCard({
       data-tier={spec.defaultTier}
       data-installed={isInstalled || undefined}
       data-busy={busy || undefined}
-      className="flex flex-col gap-4 rounded-lg border border-border-default bg-bg-surface p-5 shadow-sm"
+      {...rowProps}
+      onClick={onClick}
+      className="group/row col-span-full grid min-h-12.5 grid-cols-subgrid items-center py-1.5"
       aria-labelledby={`model-${spec.id}-name`}
     >
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex min-w-0 flex-col gap-1">
-          <div className="flex items-center gap-2">
-            <span className="rounded-full bg-bg-raised px-2 py-0.5 text-xs font-medium uppercase tracking-wide text-text-secondary">
-              {unavailableReason
-                ? strings.ai.picker.unavailableLabel
-                : tierLabel(spec.defaultTier)}
-            </span>
-            {spec.gated ? (
-              <span className="rounded-full bg-accent-muted px-2 py-0.5 text-xs font-medium uppercase tracking-wide text-text-inverse">
-                {strings.ai.picker.pills.gated}
-              </span>
-            ) : null}
-            {isInstalled ? (
-              <span
-                className={
-                  unavailableReason
-                    ? 'inline-flex items-center gap-1 rounded-full bg-bg-raised px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-text-secondary'
-                    : 'inline-flex items-center gap-1 rounded-full bg-status-focused px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-text-inverse'
-                }
-              >
-                <CheckIcon /> {strings.ai.picker.pills.installed}
-              </span>
-            ) : null}
-            {spec.id === activeModelId && unavailableReason ? (
-              <span className="text-xs text-text-secondary">
-                {strings.ai.picker.previouslySelected}
-              </span>
-            ) : null}
-            {isActive && !unavailableReason ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-accent-muted px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-text-inverse">
-                <CheckIcon /> {strings.ai.picker.pills.active}
-              </span>
-            ) : null}
-            {isPartial ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-status-warning px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-text-inverse">
-                <AlertCircleIcon /> {strings.ai.picker.pills.incomplete}
-              </span>
-            ) : null}
-          </div>
-          <h3
-            id={`model-${spec.id}-name`}
-            className="text-lg font-semibold tracking-tight text-text-primary"
-          >
-            {spec.displayName}
-          </h3>
-          <p className="text-sm text-text-secondary">
-            {unavailableReason ?? spec.blurb}
-          </p>
+      <div className="flex min-w-0 flex-col">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <h4 id={`model-${spec.id}-name`}>
+            <button
+              type="button"
+              data-cursor-name
+              tabIndex={hasActions ? -1 : 0}
+              className="min-h-7 text-left text-base leading-snug font-medium text-text-primary outline-none group-data-[current]/row:pixel-cursor group-data-[current]/row:font-semibold"
+            >
+              {spec.displayName}
+            </button>
+          </h4>
+          {unavailableReason ? (
+            <Badge variant="destructive">{copy.unavailableLabel}</Badge>
+          ) : null}
+          {isActive && !unavailableReason ? (
+            <Badge>{copy.pills.active}</Badge>
+          ) : isInstalled ? (
+            <Badge variant="secondary">{copy.pills.installed}</Badge>
+          ) : null}
+          {isPartial ? (
+            <Badge variant="secondary">{copy.pills.incomplete}</Badge>
+          ) : null}
+          {recommended ? (
+            <Badge variant="secondary">{copy.pills.recommended}</Badge>
+          ) : null}
+          {spec.gated ? <Badge variant="cost">{copy.pills.gated}</Badge> : null}
         </div>
+        <div className="flex flex-wrap items-center gap-x-3 text-xs text-text-muted">
+          <span>
+            {!unavailableReason
+              ? tierLabel(spec.defaultTier)
+              : spec.id === activeModelId
+                ? copy.previouslySelected
+                : null}
+          </span>
+          {states.length > 1 ? (
+            <Stepper
+              value={spec.id}
+              onValueChange={setChosenId}
+              options={states.map((variant) => ({
+                value: variant.spec.id,
+                label: variant.spec.quantLabel,
+              }))}
+              disabled={busyVariant != null}
+              aria-label={copy.quantPicker.ariaLabel(spec.displayName)}
+              className="h-7 w-36 text-xs"
+            />
+          ) : null}
+        </div>
+      </div>
+
+      <dl className="col-span-3 grid grid-cols-subgrid text-right text-sm tabular-nums">
+        <div className="relative">
+          <dt className="sr-only">{copy.dataLabels.download}</dt>
+          <dd>{formatBytesGB(totalDownloadBytes(spec))}</dd>
+        </div>
+        <div className="relative">
+          <dt className="sr-only">{copy.dataLabels.ram}</dt>
+          <dd>{spec.ramRequiredGB} GB</dd>
+        </div>
+        <div className="relative">
+          <dt className="sr-only">{copy.dataLabels.speed}</dt>
+          <dd>
+            {benchmark ? (
+              copy.speedValue(benchmark.p95Sec)
+            ) : (
+              <>
+                <span aria-hidden="true" className="text-text-muted">
+                  —
+                </span>
+                <span className="sr-only">{copy.notMeasured}</span>
+              </>
+            )}
+          </dd>
+        </div>
+      </dl>
+
+      <div ref={actionsRef} className="flex items-center justify-end gap-2">
         <CardActions
           state={state}
           isInstalled={isInstalled}
@@ -398,150 +515,111 @@ function ModelCard({
           isPartial={isPartial}
           canResume={interrupted != null}
           hfTokenPresent={hfTokenPresent}
+          lead={lead}
           actions={actions}
           actionsLocked={actionsLocked}
           benchmarkBusy={benchmarkBusy}
         />
       </div>
 
-      {states.length > 1 ? (
-        <RadioGroup
-          value={spec.id}
-          onValueChange={setChosenId}
-          disabled={busyVariant != null}
-          aria-label={strings.ai.picker.quantPicker.ariaLabel(spec.displayName)}
-          className="flex flex-wrap items-center gap-x-5 gap-y-2"
-        >
-          <span className="text-xs uppercase tracking-wide text-text-muted">
-            {strings.ai.picker.quantPicker.legend}
-          </span>
-          {states.map((variant) => (
-            <div key={variant.spec.id} className="flex items-center gap-2">
-              <RadioGroupItem
-                value={variant.spec.id}
-                id={`quant-${variant.spec.id}`}
-              />
-              <Label
-                htmlFor={`quant-${variant.spec.id}`}
-                className="cursor-pointer text-sm font-normal text-text-primary"
-              >
-                <span className="font-mono">{variant.spec.quantLabel}</span>
-                <span className="text-text-muted">
-                  {' · '}
-                  {formatBytesGB(totalDownloadBytes(variant.spec))}
-                  {isVariantInstalled(variant)
-                    ? strings.ai.picker.quantPicker.installedSuffix
-                    : ''}
-                  {isVariantInstalled(variant) &&
-                  variant.spec.id === activeModelId
-                    ? strings.ai.picker.quantPicker.activeSuffix
-                    : ''}
-                </span>
-              </Label>
-            </div>
-          ))}
-        </RadioGroup>
-      ) : null}
-
-      <dl className="grid grid-cols-4 gap-x-6 gap-y-2 text-sm">
-        <div className="flex flex-col">
-          <dt className="text-xs uppercase tracking-wide text-text-muted">
-            {strings.ai.picker.dataLabels.download}
-          </dt>
-          <dd className="text-text-primary">
-            {formatBytesGB(totalDownloadBytes(spec))}
-          </dd>
-        </div>
-        <div className="flex flex-col">
-          <dt className="text-xs uppercase tracking-wide text-text-muted">
-            {strings.ai.picker.dataLabels.ram}
-          </dt>
-          <dd className="text-text-primary">{spec.ramRequiredGB} GB</dd>
-        </div>
-        <div className="flex flex-col">
-          <dt className="text-xs uppercase tracking-wide text-text-muted">
-            {strings.ai.picker.dataLabels.license}
-          </dt>
-          <dd className="text-text-primary">{spec.license}</dd>
-        </div>
-        <div className="flex flex-col">
-          <dt className="text-xs uppercase tracking-wide text-text-muted">
-            {strings.ai.picker.dataLabels.quant}
-          </dt>
-          <dd className="font-mono text-text-primary">{spec.quantLabel}</dd>
-        </div>
-      </dl>
-
-      {unavailableReason && benchmark ? (
-        <p className="text-sm text-text-secondary">
-          {formatBenchmark(benchmark)} {strings.ai.picker.historicalBenchmark}
-        </p>
-      ) : unavailableReason ? null : isInstalled && !benchmark ? (
-        <p className="flex items-start gap-2 text-sm text-status-warning">
-          <GaugeIcon className="mt-0.5 shrink-0" />
-          <span>{strings.ai.picker.notBenchmarked}</span>
-        </p>
-      ) : benchmark ? (
-        isBenchmarkStale(benchmark) ? (
+      {/* Status: it stays in view whatever the cursor is on. */}
+      <div className="col-span-full flex flex-col gap-1 pt-0.5 text-xs text-text-muted empty:hidden">
+        {unavailableReason || !inScope ? <p>{about}</p> : null}
+        {inScope ? null : <p>{technical}</p>}
+        {unavailableReason && benchmark ? (
+          <p>{copy.historicalBenchmark}</p>
+        ) : unavailableReason || busy ? null : isInstalled && !benchmark ? (
+          <p>{copy.notBenchmarked}</p>
+        ) : benchmark && isBenchmarkStale(benchmark) ? (
           // Measured on an older engine build/flags (e.g. pre-Metal-offload
           // CPU numbers on Apple Silicon): still shown, but not presented as
-          // current — the Re-benchmark button above is the fix.
-          <p className="flex items-start gap-2 text-sm text-text-secondary">
-            <GaugeIcon className="mt-0.5 shrink-0" />
-            <span>
-              {formatBenchmark(benchmark)} {strings.ai.picker.staleBenchmark}
-            </span>
+          // current — the Re-benchmark button is the fix.
+          <p>{copy.staleBenchmark}</p>
+        ) : null}
+        {otherInUse ? (
+          <p>{copy.quantPicker.otherInUse(otherInUse.spec.quantLabel)}</p>
+        ) : null}
+        {alsoInstalled.length > 0 ? (
+          <p>
+            {copy.quantPicker.alsoInstalled(
+              alsoInstalled.map((s) => s.spec.quantLabel).join(', ')
+            )}
           </p>
-        ) : (
-          <p className="flex items-center gap-2 text-sm text-status-focused">
-            <GaugeIcon /> {formatBenchmark(benchmark)}
+        ) : null}
+        {interrupted && !busy ? (
+          <p>
+            {unavailableReason
+              ? copy.interruptedKept
+              : copy.resumeNote(formatBytesHuman(interrupted.bytesReceived))}
           </p>
-        )
-      ) : null}
-
-      {interrupted && !busy ? (
-        <p className="text-xs text-text-secondary">
-          {unavailableReason
-            ? strings.ai.picker.interruptedKept
-            : strings.ai.picker.resumeNote(
-                formatBytesHuman(interrupted.bytesReceived)
-              )}
-        </p>
-      ) : null}
-
-      {showProgressBar ? (
-        <div className="flex flex-col gap-1">
-          <Progress
-            value={Math.round((state.downloadProgress ?? 0) * 100)}
-            aria-label={`${spec.displayName} download progress`}
+        ) : null}
+        {busy ? <WorkProgress state={state} /> : null}
+        {(phase === 'failed' || phase === 'cancelling') && errorMessage ? (
+          <p
+            role="alert"
+            className="text-sm break-words text-status-alerted select-text"
+          >
+            {errorMessage}
+          </p>
+        ) : null}
+        {tokenPasteOpen ? (
+          <HfTokenPaste
+            repoSlug={spec.hfRepo}
+            onSave={actions.onSaveHfToken}
+            onClear={hfTokenPresent ? actions.onClearHfToken : undefined}
           />
-          <p className="text-xs text-text-secondary">{phaseLabel(state)}</p>
-        </div>
-      ) : busy ? (
-        <div className="flex flex-col gap-1">
-          <Skeleton className="h-2 w-full" />
-          <p className="text-xs text-text-secondary">{phaseLabel(state)}</p>
-        </div>
-      ) : null}
-
-      {(phase === 'failed' || phase === 'cancelling') && errorMessage ? (
-        <p
-          role="alert"
-          className="flex items-start gap-2 rounded-md border border-status-alerted bg-bg-raised p-3 text-sm text-status-alerted"
-        >
-          <AlertCircleIcon className="mt-0.5 shrink-0" />
-          <span className="min-w-0 break-words">{errorMessage}</span>
-        </p>
-      ) : null}
-
-      {tokenPasteOpen ? (
-        <HfTokenPaste
-          repoSlug={spec.hfRepo}
-          onSave={actions.onSaveHfToken}
-          onClear={hfTokenPresent ? actions.onClearHfToken : undefined}
-        />
-      ) : null}
+        ) : null}
+      </div>
+      {slot
+        ? createPortal(
+            // One string: the box makes a headline of its first sentence.
+            <DialogueText
+              text={
+                benchmark
+                  ? `${about} ${technical} ${formatBenchmark(benchmark)}.`
+                  : `${about} ${technical}`
+              }
+            />,
+            slot
+          )
+        : null}
     </article>
+  )
+}
+
+// What is running, with a meter when there is a number to show and a
+// placeholder bar when there isn't.
+function WorkProgress({ state }: { state: PickerStateForModel }) {
+  const copy = strings.ai.picker
+  const { phase, downloadProgress, spec } = state
+  const samples = state.benchmarkSampleTotal ?? 0
+  const percent =
+    classifyPhase(phase).downloading && downloadProgress != null
+      ? Math.round(downloadProgress * 100)
+      : null
+  return (
+    <div className="flex min-h-7 items-center gap-4 text-sm text-text-secondary">
+      <span className="shrink-0">{phaseLabel(state)}</span>
+      {percent != null ? (
+        <>
+          <Progress
+            value={percent}
+            aria-label={copy.downloadProgressAriaLabel(spec.displayName)}
+          />
+          <span className="shrink-0 text-text-primary tabular-nums">
+            {percent}%
+          </span>
+        </>
+      ) : phase === 'benchmark-running' && samples > 0 ? (
+        <Progress
+          // The sample in the label is the one running now, so it isn't done.
+          value={((state.benchmarkSampleIndex ?? 1) - 1) * (100 / samples)}
+          aria-label={copy.benchmarkProgressAriaLabel(spec.displayName)}
+        />
+      ) : (
+        <Skeleton className="h-1.5 w-full bg-border-subtle" />
+      )}
+    </div>
   )
 }
 
@@ -553,6 +631,7 @@ function CardActions({
   isPartial,
   canResume,
   hfTokenPresent,
+  lead,
   actions,
   actionsLocked,
   benchmarkBusy,
@@ -566,25 +645,24 @@ function CardActions({
   // (backend Range-resumes) rather than reading as a fresh download.
   canResume: boolean
   hfTokenPresent: boolean
+  lead: boolean
   actions: PickerActions
   actionsLocked: boolean
   benchmarkBusy: boolean
 }) {
+  const copy = strings.ai.picker
   const { spec, phase } = state
   const phaseClass = classifyPhase(phase)
   const blocksGated = spec.gated && !hfTokenPresent
+  const nextStep = lead ? 'default' : 'outline'
 
   if (getModelUnavailableReason(spec.id)) {
     return (
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        aria-label={strings.ai.picker.removeAriaLabel(spec.displayName)}
-        onClick={() => actions.onRemove(spec)}
+      <RemoveButton
+        spec={spec}
+        onRemove={actions.onRemove}
         disabled={phaseClass.busy}
-      >
-        <Trash2Icon />
-      </Button>
+      />
     )
   }
 
@@ -600,85 +678,84 @@ function CardActions({
         onClick={() => actions.onCancel(spec)}
         disabled={phaseClass.cancelling}
       >
-        <CircleStopIcon /> {strings.ai.picker.cancelCta}
+        {copy.cancelCta}
       </Button>
     )
   }
 
   if (isInstalled) {
     return (
-      <div className="flex flex-wrap items-center justify-end gap-2">
+      <>
         {!isActive ? (
           <Button
-            variant="default"
+            variant={nextStep}
             size="sm"
             onClick={() => actions.onActivate(spec)}
             disabled={actionsLocked}
           >
-            <CheckIcon /> {strings.ai.picker.useModelCta}
+            {copy.useModelCta}
           </Button>
         ) : null}
         <Button
-          variant="secondary"
+          variant={isActive ? nextStep : 'outline'}
           size="sm"
           onClick={() => actions.onBenchmark(spec)}
           disabled={actionsLocked || benchmarkBusy}
         >
-          <RefreshCwIcon />{' '}
-          {benchmark
-            ? strings.ai.picker.reBenchmarkCta
-            : strings.ai.picker.benchmarkCta}
+          {benchmark ? copy.reBenchmarkCta : copy.benchmarkCta}
         </Button>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label={strings.ai.picker.removeAriaLabel(spec.displayName)}
-          onClick={() => actions.onRemove(spec)}
+        <RemoveButton
+          spec={spec}
+          onRemove={actions.onRemove}
           disabled={actionsLocked}
-        >
-          <Trash2Icon />
-        </Button>
-      </div>
-    )
-  }
-
-  if (isPartial) {
-    return (
-      <div className="flex items-center gap-2">
-        <Button
-          variant="default"
-          size="sm"
-          onClick={() => actions.onDownload(spec)}
-          disabled={blocksGated || actionsLocked}
-        >
-          <DownloadIcon />{' '}
-          {canResume
-            ? strings.ai.picker.resumeCta
-            : strings.ai.picker.reDownloadCta}
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label={strings.ai.picker.removeAriaLabel(spec.displayName)}
-          onClick={() => actions.onRemove(spec)}
-          disabled={actionsLocked}
-        >
-          <Trash2Icon />
-        </Button>
-      </div>
+        />
+      </>
     )
   }
 
   return (
+    <>
+      <Button
+        variant={nextStep}
+        size="sm"
+        onClick={() => actions.onDownload(spec)}
+        disabled={blocksGated || actionsLocked}
+      >
+        {canResume
+          ? copy.resumeCta
+          : isPartial
+            ? copy.reDownloadCta
+            : copy.downloadCta}
+      </Button>
+      {isPartial ? (
+        <RemoveButton
+          spec={spec}
+          onRemove={actions.onRemove}
+          disabled={actionsLocked}
+        />
+      ) : null}
+    </>
+  )
+}
+
+function RemoveButton({
+  spec,
+  onRemove,
+  disabled,
+}: {
+  spec: ModelSpec
+  onRemove: (spec: ModelSpec) => void
+  disabled: boolean
+}) {
+  return (
     <Button
-      variant="default"
-      size="sm"
-      onClick={() => actions.onDownload(spec)}
-      disabled={blocksGated || actionsLocked}
-      aria-disabled={blocksGated || actionsLocked || undefined}
+      variant="destructive"
+      size="icon-sm"
+      aria-label={strings.ai.picker.removeAriaLabel(spec.displayName)}
+      onClick={() => onRemove(spec)}
+      disabled={disabled}
     >
-      <DownloadIcon />{' '}
-      {canResume ? strings.ai.picker.resumeCta : strings.ai.picker.downloadCta}
+      <Trash2Icon />
     </Button>
   )
 }
@@ -715,17 +792,9 @@ function HfTokenPaste({
   )
 
   return (
-    <form
-      className="flex flex-col gap-2 rounded-md border border-border-subtle bg-bg-sunk p-3"
-      onSubmit={handleSubmit}
-    >
-      <Label
-        htmlFor="hf-token"
-        className="flex items-center gap-2 text-xs uppercase tracking-wide text-text-secondary"
-      >
-        <KeyIcon /> {strings.ai.tokenPaste.heading}
-      </Label>
-      <p className="text-xs text-text-secondary">
+    <form className="flex flex-col gap-2 py-1.5" onSubmit={handleSubmit}>
+      <Label htmlFor="hf-token">{strings.ai.tokenPaste.heading}</Label>
+      <p className="max-w-prose text-xs text-text-muted">
         {strings.ai.tokenPaste.bodyBeforeRepo}
         <span className="font-mono">huggingface.co/{repoSlug}</span>
         {strings.ai.tokenPaste.bodyAfterRepo}

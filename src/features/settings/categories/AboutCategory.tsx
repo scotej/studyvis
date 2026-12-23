@@ -8,11 +8,12 @@
 
 import { useCallback, useState } from 'react'
 import { invoke } from '@tauri-apps/api/core'
-import { ExternalLinkIcon, RotateCcwIcon, SearchIcon } from 'lucide-react'
+import { ExternalLinkIcon } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { SettingsRow, SettingsSection } from '@/components/SettingsRow'
 import { Button } from '@/components/ui/button'
+import { Progress } from '@/components/ui/progress'
 import { Switch } from '@/components/ui/switch'
 import { useUpdaterStore } from '@/features/updater'
 import { useSessionStore } from '@/stores/sessionStore'
@@ -60,7 +61,7 @@ export function AboutCategory() {
 
   const openReleasesButton = (
     <Button
-      variant="secondary"
+      variant="outline"
       size="sm"
       onClick={() => void handleOpenReleases()}
       disabled={opening}
@@ -76,14 +77,15 @@ export function AboutCategory() {
   // rows that are empty most of the time.
   const updateStatusRow = () => {
     // Issue #77: the bundle can't swap itself in place, so there is no button
-    // to offer — the help text carries the way out. Shown regardless of the
-    // toggle, like "ready":
-    // the knowledge is already in hand and nothing outbound follows.
+    // to offer — the note carries the way out. Shown regardless of the toggle,
+    // like "ready": the knowledge is already in hand and nothing outbound
+    // follows.
     if (status === 'blocked' && pendingVersion) {
       return (
         <SettingsRow
           label={updaterCopy.blockedLabel}
-          help={updaterCopy.blockedHelp(pendingVersion)}
+          note={updaterCopy.blockedHelp(pendingVersion)}
+          help={copy.releases.help}
         />
       )
     }
@@ -97,7 +99,8 @@ export function AboutCategory() {
       return (
         <SettingsRow
           label={updaterCopy.readyLabel}
-          help={
+          help={updaterCopy.readyRowHelp}
+          note={
             sessionActive
               ? updaterCopy.lockedDuringSession(pendingVersion)
               : updaterCopy.readyHelp(pendingVersion)
@@ -108,7 +111,7 @@ export function AboutCategory() {
               onClick={() => void handleRestart()}
               disabled={installing || sessionActive}
             >
-              <RotateCcwIcon /> {updaterCopy.restartCta}
+              {updaterCopy.restartCta}
             </Button>
           }
         />
@@ -123,15 +126,25 @@ export function AboutCategory() {
       return (
         <SettingsRow
           label={updaterCopy.downloadingLabel}
-          help={updaterCopy.downloadingHelp(
-            pendingVersion,
-            Math.round(percent)
-          )}
+          help={updaterCopy.downloadingHelp}
+          note={updaterCopy.downloadingNote(pendingVersion)}
+          control={
+            <div className="flex items-center gap-3">
+              <Progress
+                value={percent}
+                aria-label={updaterCopy.downloadingLabel}
+                className="w-46"
+              />
+              <span className="min-w-10 text-right text-sm text-text-primary tabular-nums">
+                {Math.round(percent)}%
+              </span>
+            </div>
+          }
         />
       )
     }
 
-    const help = sessionActive
+    const state = sessionActive
       ? updaterCopy.checkLockedDuringSession
       : status === 'checking'
         ? updaterCopy.checkingHelp
@@ -148,15 +161,26 @@ export function AboutCategory() {
     return (
       <SettingsRow
         label={updaterCopy.statusLabel}
-        help={help}
+        help={updaterCopy.statusHelp}
+        note={
+          <span
+            className={
+              status === 'error' && !sessionActive
+                ? 'text-status-alerted'
+                : undefined
+            }
+          >
+            {state}
+          </span>
+        }
         control={
           <Button
-            variant="secondary"
+            variant="outline"
             size="sm"
             onClick={() => void checkNow({ userInitiated: true })}
             disabled={status === 'checking' || sessionActive}
           >
-            <SearchIcon /> {updaterCopy.checkCta}
+            {updaterCopy.checkCta}
           </Button>
         }
       />
@@ -164,44 +188,47 @@ export function AboutCategory() {
   }
 
   return (
-    <SettingsSection heading={copy.heading}>
-      <SettingsRow label={copy.app.label} help={copy.app.help} />
-      <SettingsRow
-        label={copy.version.label}
-        control={
-          <span className="font-mono text-sm text-text-secondary">
-            {__APP_VERSION__}
-          </span>
-        }
-      />
-      {/* Value in the control slot to match the Version row above — two
-          read-only fact rows shouldn't place their values at opposite
-          edges. */}
-      <SettingsRow
-        label={copy.copyright.label}
-        control={
-          <span className="text-sm text-text-secondary">{COPYRIGHT_LINE}</span>
-        }
-      />
-      <SettingsRow
-        label={copy.autoUpdate.label}
-        help={copy.autoUpdate.help}
-        control={
-          <Switch
-            checked={autoUpdateEnabled}
-            onCheckedChange={(checked) =>
-              void setAutoUpdateEnabled(Boolean(checked))
-            }
-            aria-label={copy.autoUpdate.ariaLabel}
-          />
-        }
-      />
-      {updateStatusRow()}
-      <SettingsRow
-        label={copy.releases.label}
-        help={copy.releases.help}
-        control={openReleasesButton}
-      />
-    </SettingsSection>
+    <>
+      <SettingsSection heading={copy.heading} hideHeading>
+        <SettingsRow
+          label={copy.app.label}
+          help={copy.app.help}
+          control={
+            <span className="text-sm text-text-primary tabular-nums">
+              {copy.app.version(__APP_VERSION__)}
+            </span>
+          }
+        />
+        <SettingsRow
+          label={copy.copyright.label}
+          help={copy.app.help}
+          control={
+            <span className="text-sm text-text-primary">{COPYRIGHT_LINE}</span>
+          }
+        />
+      </SettingsSection>
+      <SettingsSection heading={copy.updatesHeading}>
+        <SettingsRow
+          label={copy.autoUpdate.label}
+          help={copy.autoUpdate.help}
+          note={copy.autoUpdate.note}
+          control={
+            <Switch
+              checked={autoUpdateEnabled}
+              onCheckedChange={(checked) =>
+                void setAutoUpdateEnabled(Boolean(checked))
+              }
+              aria-label={copy.autoUpdate.ariaLabel}
+            />
+          }
+        />
+        {updateStatusRow()}
+        <SettingsRow
+          label={copy.releases.label}
+          help={copy.releases.help}
+          control={openReleasesButton}
+        />
+      </SettingsSection>
+    </>
   )
 }

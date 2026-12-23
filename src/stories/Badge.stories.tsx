@@ -15,6 +15,7 @@ const meta = {
         'secondary',
         'destructive',
         'outline',
+        'cost',
         'ghost',
         'link',
       ],
@@ -32,13 +33,19 @@ export const Outline: Story = { args: { variant: 'outline' } }
 export const Ghost: Story = { args: { variant: 'ghost' } }
 export const Link: Story = { args: { variant: 'link' } }
 
+// Something to know before choosing. Two words at most.
+export const Cost: Story = {
+  args: { variant: 'cost', children: 'Needs restart' },
+}
+
 export const AllVariants: Story = {
   render: () => (
-    <div className="flex flex-wrap gap-2">
+    <div className="flex flex-wrap items-center gap-2">
       <Badge>Default</Badge>
       <Badge variant="secondary">Secondary</Badge>
       <Badge variant="destructive">Destructive</Badge>
       <Badge variant="outline">Outline</Badge>
+      <Badge variant="cost">Cost</Badge>
       <Badge variant="ghost">Ghost</Badge>
       <Badge variant="link">Link</Badge>
     </div>

@@ -177,8 +177,8 @@ guarantee zero charges. Your own TURN server remains an option in the meantime.
 [Cloudflare TURN pricing and limits](https://developers.cloudflare.com/realtime/turn/faq/)
 
 Once enabled at the service, the managed relay uses normal ICE selection with
-direct connections preferred. It respects **Never use TURN** and is never
-forced on by **Always route through TURN**; that setting remains available for
+direct connections preferred. It respects **Use a TURN relay** set to **Never**, and is never
+forced on by **Always**; that setting remains available for
 your own TURN server. A relay may be contacted while ICE checks connection
 paths, so “backup” does not promise that it waits for a separate failed attempt.
 Credential renewal refreshes an active managed relay path while preserving
@@ -355,11 +355,11 @@ Instead:
 
 1. **Download diagnostics.** Immediately after a session, use the
    download action at the top of its fresh report. The same action is
-   available later from Settings → Advanced. It creates a local ZIP
+   available later from Settings → Advanced → Diagnostics. It creates a local ZIP
    containing a manifest plus bounded app and AI-engine log tails;
-   nothing is sent automatically. "Copy diagnostics" remains available
-   for a short version/OS/display summary and recent app-log records,
-   while "Open log" reveals the retained source files.
+   nothing is sent automatically. "Copy" beside it gives a short
+   version/OS/display summary and recent app-log records, and "Open log"
+   reveals the retained source files.
 2. **Review the ZIP before sharing it.** Structured app records are
    redacted and common usernames are scrubbed from AI-engine paths, but
    AI-engine output may still reveal model or machine details and the
@@ -774,7 +774,7 @@ recorded non-Ubuntu input, records byte hashes/build IDs and dynamic
 dependencies, and carries matching Ubuntu source/copyright material plus the
 modeled packaging-tool, AppRun, and llama.cpp sources/notices. It also carries
 the complete evidence set for StudyVis's source-built AppImage type-2 runtime
-revision 2: the hash-pinned type2 commit, musl 1.2.5, zlib 1.3.1,
+revision 3: the hash-pinned type2 commit, musl 1.2.5, zlib 1.3.1,
 decompression-only zstd 1.5.6, libfuse 3.15.0, squashfuse 0.5.2, and Meson 1.7.2
 sources and licenses; exact Noble compiler/linker source and package versions;
 build metadata; a link map; and hashes for every selected link input. The gate

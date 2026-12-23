@@ -105,8 +105,14 @@ export function KeybindCapture({
       if (!capture.active || activeCapture !== capture) return
       // Held-key autorepeat fires a stream of keydowns — ignore them so a
       // single press doesn't queue multiple commit attempts (the second one
-      // would race against the optimistic set + Rust re-register).
-      if (event.repeat) return
+      // would race against the optimistic set + Rust re-register). They are
+      // still ours: let through, a held arrow or `/` would move the row
+      // cursor or jump to the search while the capture is listening.
+      if (event.repeat) {
+        event.preventDefault()
+        event.stopPropagation()
+        return
+      }
       if (
         event.key === 'Escape' &&
         !event.ctrlKey &&
@@ -218,71 +224,70 @@ export function KeybindCapture({
   const actionLabel = strings.keybindings.actionLabelsLower[action]
   const capture = strings.keybindings.capture
 
+  const message = error ? (
+    <span
+      id={errorId}
+      role="alert"
+      className="max-w-72 text-right text-xs break-words text-status-alerted"
+    >
+      {error}
+    </span>
+  ) : armed ? (
+    <span className="max-w-72 text-right text-xs text-text-muted">
+      {capture.help}
+    </span>
+  ) : null
+
   return (
-    <div className="flex flex-col items-end gap-2">
-      <div className="flex items-center gap-2">
-        <div
-          data-state={armed ? 'armed' : 'idle'}
-          aria-hidden={armed ? 'true' : undefined}
-          className="flex items-center gap-1 transition-opacity ease-out-token"
-        >
-          {labels.map((label, i) => (
-            <Kbd key={`${label}-${i}`}>{label}</Kbd>
-          ))}
-        </div>
-        <Button
-          ref={buttonRef}
-          type="button"
-          size="sm"
-          // The armed 'secondary' variant has no border while idle
-          // 'outline' does; a transparent border keeps the intrinsic width
-          // identical across the swap so the chips beside it never move.
-          className={cn(armed && 'border border-transparent')}
-          variant={armed ? 'secondary' : 'outline'}
-          onClick={handleClick}
-          aria-pressed={armed}
-          aria-label={
-            armed
-              ? capture.armAriaLabel(actionLabel)
-              : capture.rebindAriaLabel(actionLabel)
-          }
-          aria-describedby={error ? errorId : undefined}
-          disabled={disabled}
-          data-state={armed ? 'armed' : 'idle'}
-        >
-          {/* Both labels grid-stacked in one cell with the inactive one
-              invisible: the button's width is the max of the two, so the
-              idle↔armed swap ("Rebind" / "Press a key…") never nudges the
-              Kbd chips beside it. */}
-          <span className="grid text-center">
-            <span
-              className={cn('col-start-1 row-start-1', armed && 'invisible')}
-              aria-hidden={armed || undefined}
-            >
-              {capture.rebind}
-            </span>
-            <span
-              className={cn('col-start-1 row-start-1', !armed && 'invisible')}
-              aria-hidden={!armed || undefined}
-            >
-              {capture.pressKey}
-            </span>
-          </span>
-        </Button>
+    // The message sits before the keys, in the empty middle of the row, so
+    // arming a capture never makes the row taller and moves the ones below.
+    <div className="flex items-center justify-end gap-3">
+      {message}
+      <div
+        data-state={armed ? 'armed' : 'idle'}
+        aria-hidden={armed ? 'true' : undefined}
+        className="flex shrink-0 items-center gap-1"
+      >
+        {labels.map((label, i) => (
+          <Kbd key={`${label}-${i}`}>{label}</Kbd>
+        ))}
       </div>
-      {error ? (
-        <span
-          id={errorId}
-          role="alert"
-          className="max-w-[36ch] text-right text-xs break-words text-status-alerted"
-        >
-          {error}
+      <Button
+        ref={buttonRef}
+        type="button"
+        size="sm"
+        // aria-pressed draws the armed button as chosen.
+        variant="outline"
+        onClick={handleClick}
+        aria-pressed={armed}
+        aria-label={
+          armed
+            ? capture.armAriaLabel(actionLabel)
+            : capture.rebindAriaLabel(actionLabel)
+        }
+        aria-describedby={error ? errorId : undefined}
+        disabled={disabled}
+        data-state={armed ? 'armed' : 'idle'}
+      >
+        {/* Both labels grid-stacked in one cell with the inactive one
+            invisible: the button's width is the max of the two, so the
+            idle↔armed swap ("Rebind" / "Press a key…") never nudges the
+            keycaps beside it. */}
+        <span className="grid text-center">
+          <span
+            className={cn('col-start-1 row-start-1', armed && 'invisible')}
+            aria-hidden={armed || undefined}
+          >
+            {capture.rebind}
+          </span>
+          <span
+            className={cn('col-start-1 row-start-1', !armed && 'invisible')}
+            aria-hidden={!armed || undefined}
+          >
+            {capture.pressKey}
+          </span>
         </span>
-      ) : armed ? (
-        <span className="max-w-[36ch] text-right text-xs text-text-muted">
-          {capture.help}
-        </span>
-      ) : null}
+      </Button>
     </div>
   )
 }

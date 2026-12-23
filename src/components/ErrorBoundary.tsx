@@ -1,7 +1,8 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
-import { AlertTriangle, RotateCcw } from 'lucide-react'
 
+import { DialogueBox } from '@/components/DialogueBox'
 import { Button } from '@/components/ui/button'
+import { tokens } from '@/design/tokens'
 import { flushLog, logger } from '@/lib/log'
 
 const log = logger.child('ui.boundary')
@@ -59,26 +60,24 @@ export class ErrorBoundary extends Component<
       <div
         role="alert"
         aria-live="assertive"
-        className="flex min-h-full flex-1 items-center justify-center p-8"
+        className="flex min-h-full flex-1 items-center justify-center bg-bg-base p-8"
       >
-        <div className="flex max-w-sm flex-col items-center gap-4 text-center">
-          <span
-            aria-hidden="true"
-            className="flex size-12 items-center justify-center rounded-full bg-status-warning/15 text-status-warning"
+        <div className="w-full" style={{ maxWidth: tokens.sizes.pageMaxWidth }}>
+          <DialogueBox
+            sprite="warning"
+            action={
+              <Button onClick={this.handleRetry}>
+                {strings.app.error.retry}
+              </Button>
+            }
           >
-            <AlertTriangle className="size-6" />
-          </span>
-          <div className="flex flex-col gap-2">
-            <h2 className="text-base font-medium text-text-primary">
+            <h2 className="text-lg font-bold text-text-primary">
               {strings.app.error.title}
             </h2>
-            <p className="text-sm text-text-secondary">
+            <p className="mt-0.5 text-sm text-text-secondary">
               {strings.app.error.body}
             </p>
-          </div>
-          <Button size="sm" onClick={this.handleRetry}>
-            <RotateCcw /> {strings.app.error.retry}
-          </Button>
+          </DialogueBox>
         </div>
       </div>
     )

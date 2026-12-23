@@ -5,20 +5,26 @@
 // FocusInsights split.
 //
 // Accessibility: the squares are one image, not 371 focus stops — the grid
-// carries role="img" with a summary label, and every number the colour
-// encodes is repeated as text in the strip below it, so nothing here is
-// conveyed by colour alone (DESIGN-SYSTEM §7). Each square keeps a native
-// `title` for the pointer path.
+// carries role="img" with a summary label, the same summary is in view beside
+// the title, and the legend names every shade in minutes, so nothing here is
+// conveyed by colour alone (DESIGN-SYSTEM §7). The dialogue box names the day
+// under the pointer; without one, each square keeps a native `title`.
 //
 // All colour comes from the accent token at four opacities, so the scale
 // re-themes with the active light/dark map and no raw hex enters this file
 // (scripts/check-tokens.ts).
 
-import { Card } from '@/components/ui/card'
+import { memo, useContext, useState } from 'react'
+
+import { CursorScopeContext } from '@/components/cursor'
+import { cn } from '@/lib/utils'
 import { strings } from '@/strings'
 
+import { formatDay } from './formatDay'
+import { StatSection } from './StatSection'
 import {
   HEATMAP_LEVEL_MINUTES,
+  type HeatmapDay,
   type HeatmapLevel,
   type StudyHeatmap as StudyHeatmapData,
 } from './statsData'
@@ -27,17 +33,24 @@ export type StudyHeatmapProps = {
   heatmap: StudyHeatmapData
 }
 
-const MINUTES_PER_HOUR = 60
-
-// Index = level. Level 0 is the empty-day well, not a faint accent: a day
-// with no study should read as absence, not as a small amount.
+// Index = level. Level 0 is a neutral fill, not a faint accent: a day with no
+// study should read as absence, not as a small amount.
 const LEVEL_CLASS: Record<HeatmapLevel, string> = {
-  0: 'bg-bg-sunk',
-  1: 'bg-accent-default/25',
-  2: 'bg-accent-default/50',
-  3: 'bg-accent-default/75',
+  0: 'bg-bg-head',
+  1: 'bg-accent-default/40',
+  2: 'bg-accent-default/60',
+  3: 'bg-accent-default/80',
   4: 'bg-accent-default',
 }
+
+// Every square, label slot and row is this size, so that they stay in step. A
+// year of the small ones fits the page at the smallest window, and the large
+// ones fill it from about 900px.
+const SQUARE =
+  'size-2.5 pixel-notch [--step:1px] @4xl:size-3.5 @4xl:[--step:2px]'
+const EMPTY_SQUARE = 'size-2.5 @4xl:size-3.5'
+const SQUARE_WIDTH = 'w-2.5 @4xl:w-3.5'
+const SQUARE_HEIGHT = 'h-2.5 @4xl:h-3.5'
 
 // Row indices (0 = Sunday) that carry a printed weekday label. Three of seven
 // is the density GitHub settled on — enough to orient, few enough to stay
@@ -48,88 +61,103 @@ const WEEKDAY_LABELS: Record<number, string> = {
   5: strings.stats.heatmap.weekdays.friday,
 }
 
+function describe(cell: HeatmapDay): string {
+  return strings.stats.heatmap.cell(formatDay(cell.day), cell.minutes)
+}
+
 export function StudyHeatmap({ heatmap }: StudyHeatmapProps) {
   const copy = strings.stats.heatmap
-  const { weeks, months, daysStudied, daysInWindow, totalMinutes } = heatmap
-  const hours = Math.round(totalMinutes / MINUTES_PER_HOUR)
+  const { weeks, months, daysStudied, daysInWindow } = heatmap
+  const hasDialogue = useContext(CursorScopeContext) !== null
+  const [pointed, setPointed] = useState<HeatmapDay | null>(null)
 
   return (
-    <section className="flex flex-col gap-3" aria-label={copy.heading}>
-      <h3 className="text-sm font-medium tracking-wide text-text-secondary uppercase">
-        {copy.heading}
-      </h3>
-      {daysStudied === 0 ? (
-        <p className="rounded-md border border-dashed border-border-subtle bg-bg-surface px-3 py-3 text-sm text-text-secondary">
-          {copy.empty}
-        </p>
-      ) : (
-        <Card className="gap-4 py-4">
-          <div className="flex flex-col gap-4 px-4">
-            <p className="text-xs text-text-muted">{copy.help}</p>
-            {/* The grid is wider than the settings pane on a narrow window;
-                scroll it rather than shrinking squares below a clickable,
-                legible size. */}
+    <section aria-label={copy.heading}>
+      <StatSection
+        title={copy.heading}
+        help={copy.help}
+        pointed={pointed ? describe(pointed) : null}
+        aside={
+          daysStudied === 0 ? null : copy.studied(daysStudied, daysInWindow)
+        }
+      >
+        {daysStudied === 0 ? (
+          <p className="text-sm text-text-muted">{copy.empty}</p>
+        ) : (
+          <div className="@container flex flex-col gap-4">
             <div
-              tabIndex={0}
-              className="overflow-x-auto rounded-sm focus-visible:ring-3 focus-visible:ring-accent-ring"
+              role="img"
+              aria-label={copy.ariaLabel(daysStudied, daysInWindow)}
+              onPointerLeave={() => setPointed(null)}
+              className="flex w-fit gap-1"
             >
-              <div
-                role="img"
-                aria-label={copy.ariaLabel(daysStudied, daysInWindow)}
-                className="flex w-fit gap-1"
-              >
-                <WeekdayGutter />
-                <div className="flex flex-col gap-1">
-                  <MonthRow months={months} weekCount={weeks.length} />
-                  <div className="flex gap-0.5">
-                    {weeks.map((week, w) => (
-                      <div key={w} className="flex flex-col gap-0.5">
-                        {week.map((cell, d) =>
-                          cell === null ? (
-                            <div key={d} className="size-2.5" />
-                          ) : (
-                            <div
-                              key={d}
-                              title={copy.cell(cell.day, cell.minutes)}
-                              className={`size-2.5 rounded-sm ${LEVEL_CLASS[cell.level]}`}
-                            />
-                          )
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                </div>
+              <WeekdayGutter />
+              <div className="flex flex-col gap-1">
+                <MonthRow months={months} weekCount={weeks.length} />
+                <Days
+                  weeks={weeks}
+                  onPoint={setPointed}
+                  nativeTitles={!hasDialogue}
+                />
               </div>
             </div>
             <Legend />
-            <StatStrip
-              daysStudied={daysStudied}
-              daysInWindow={daysInWindow}
-              hours={hours}
-              longestStreak={heatmap.longestStreak}
-            />
           </div>
-        </Card>
-      )}
+        )}
+      </StatSection>
     </section>
   )
 }
 
+// Memoised, so that moving the pointer over the year re-renders the words and
+// not the 371 squares.
+const Days = memo(function Days({
+  weeks,
+  onPoint,
+  nativeTitles,
+}: {
+  weeks: StudyHeatmapData['weeks']
+  onPoint: (cell: HeatmapDay) => void
+  nativeTitles: boolean
+}) {
+  return (
+    <div className="flex gap-0.5">
+      {weeks.map((week, w) => (
+        <div key={w} className="flex flex-col gap-0.5">
+          {week.map((cell, d) =>
+            cell === null ? (
+              <div key={d} className={EMPTY_SQUARE} />
+            ) : (
+              <div
+                key={d}
+                title={nativeTitles ? describe(cell) : undefined}
+                onPointerEnter={() => onPoint(cell)}
+                className={cn(
+                  'hover:edge-text-primary',
+                  SQUARE,
+                  LEVEL_CLASS[cell.level]
+                )}
+              />
+            )
+          )}
+        </div>
+      ))}
+    </div>
+  )
+})
+
 // Weekday names sit in their own column so they can't push the grid's rows out
 // of alignment: each label row is one square TALL (so the rows stay in step
-// with the grid's) but wide enough to hold three characters, since a label
-// overflowing to the left of the scroll container would be clipped, not
-// scrolled to. pt-4 clears the month row above the grid.
+// with the grid's) but wide enough to hold three characters. pt-5 clears the
+// month row above the grid.
 function WeekdayGutter() {
   return (
-    <div className="flex flex-col gap-0.5 pt-4 pr-1" aria-hidden="true">
+    <div className="flex flex-col gap-0.5 pt-5 pr-1" aria-hidden="true">
       {[0, 1, 2, 3, 4, 5, 6].map((row) => (
-        <div key={row} className="relative h-2.5 w-8">
-          {WEEKDAY_LABELS[row] ? (
-            <span className="absolute top-0 right-0 text-xs leading-none whitespace-nowrap text-text-muted">
-              {WEEKDAY_LABELS[row]}
-            </span>
-          ) : null}
+        <div key={row} className={cn('flex w-7 items-center', SQUARE_HEIGHT)}>
+          <span className="text-2xs leading-none text-text-muted">
+            {WEEKDAY_LABELS[row]}
+          </span>
         </div>
       ))}
     </div>
@@ -137,8 +165,8 @@ function WeekdayGutter() {
 }
 
 // One slot per week column, so a label lands exactly above the week its month
-// opens in. Let the final label contribute its full localized width to the
-// scroll area; there are no later labels for it to push out of alignment.
+// opens in. The last label may reach past its slot; there are no later labels
+// for it to push out of alignment.
 function MonthRow({
   months,
   weekCount,
@@ -147,19 +175,13 @@ function MonthRow({
   weekCount: number
 }) {
   const labelByWeek = new Map(months.map((m) => [m.weekIndex, m.label]))
-  const lastLabelWeek = months.at(-1)?.weekIndex
   return (
     <div
-      className="flex h-4 gap-0.5 text-xs leading-none whitespace-nowrap text-text-muted"
+      className="flex h-4 gap-0.5 text-2xs leading-none whitespace-nowrap text-text-muted"
       aria-hidden="true"
     >
       {Array.from({ length: weekCount }, (_, w) => (
-        <span
-          key={w}
-          className={
-            w === lastLabelWeek ? 'min-w-2.5 shrink-0' : 'w-2.5 shrink-0'
-          }
-        >
+        <span key={w} className={cn('shrink-0', SQUARE_WIDTH)}>
           {labelByWeek.get(w)}
         </span>
       ))}
@@ -168,84 +190,23 @@ function MonthRow({
 }
 
 function Legend() {
-  const copy = strings.stats.heatmap.legend
   const levels: HeatmapLevel[] = [0, 1, 2, 3, 4]
   return (
-    <div className="flex items-center gap-2 text-xs text-text-muted">
-      <span>{copy.less}</span>
-      <div className="flex gap-0.5" aria-hidden="true">
-        {levels.map((level) => (
-          <div
-            key={level}
-            title={legendTitle(level)}
-            className={`size-2.5 rounded-sm ${LEVEL_CLASS[level]}`}
-          />
-        ))}
-      </div>
-      <span>{copy.more}</span>
-    </div>
+    <ul className="m-0 flex list-none flex-wrap gap-x-5 gap-y-1.5 p-0 text-xs text-text-muted">
+      {levels.map((level) => (
+        <li key={level} className="flex items-center gap-2">
+          <span aria-hidden="true" className={cn(SQUARE, LEVEL_CLASS[level])} />
+          {legendWords(level)}
+        </li>
+      ))}
+    </ul>
   )
 }
 
-function legendTitle(level: HeatmapLevel): string {
+function legendWords(level: HeatmapLevel): string {
   const copy = strings.stats.heatmap.legend
   if (level === 0) return copy.none
   const from = HEATMAP_LEVEL_MINUTES[level - 1]
   const next = HEATMAP_LEVEL_MINUTES[level]
   return copy.level(from, next === undefined ? null : next - 1)
-}
-
-// Same value / label / help stack as the Dashboard's StatTile, without its
-// Card chrome — these three sit inside the heatmap card, under its own rule.
-function StatStrip({
-  daysStudied,
-  daysInWindow,
-  hours,
-  longestStreak,
-}: {
-  daysStudied: number
-  daysInWindow: number
-  hours: number
-  longestStreak: number
-}) {
-  const copy = strings.stats.heatmap.stats
-  return (
-    <div className="grid grid-cols-3 gap-4 border-t border-border-subtle pt-4">
-      <Stat
-        value={String(daysStudied)}
-        label={copy.daysStudied}
-        help={copy.daysStudiedOf(daysInWindow)}
-      />
-      <Stat
-        value={`${hours} ${copy.hoursUnit(hours)}`}
-        label={copy.hours}
-        help={copy.hoursHelp}
-      />
-      <Stat
-        value={`${longestStreak} ${copy.days(longestStreak)}`}
-        label={copy.longestStreak}
-        help={copy.longestStreakHelp}
-      />
-    </div>
-  )
-}
-
-function Stat({
-  value,
-  label,
-  help,
-}: {
-  value: string
-  label: string
-  help: string
-}) {
-  return (
-    <div className="flex min-w-0 flex-col gap-1">
-      <span className="text-lg font-semibold tracking-tight text-text-primary tabular-nums">
-        {value}
-      </span>
-      <span className="text-sm font-medium text-text-primary">{label}</span>
-      <span className="text-xs text-text-muted">{help}</span>
-    </div>
-  )
 }

@@ -92,7 +92,8 @@ export function ScreenShareViewer({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="inset-0 top-0 left-0 flex h-full max-w-none translate-x-0 translate-y-0 flex-col gap-3 rounded-none border-0 p-4"
+        // Fullscreen, so the picture gets the room and the pop-up frame goes.
+        className="inset-0 top-0 left-0 flex h-full max-w-none translate-x-0 translate-y-0 flex-col gap-0 border-none! bg-bg-side p-0"
         aria-describedby={undefined}
         onOpenAutoFocus={() => {
           const active = document.activeElement
@@ -104,8 +105,8 @@ export function ScreenShareViewer({
           returnFocusRef.current.focus()
         }}
       >
-        <DialogHeader className="shrink-0">
-          <DialogTitle className="pr-8 text-base">{name}</DialogTitle>
+        <DialogHeader className="h-10.5 shrink-0 justify-center pl-5">
+          <DialogTitle className="truncate pr-12">{name}</DialogTitle>
         </DialogHeader>
         <video
           ref={bindVideo}
@@ -113,7 +114,7 @@ export function ScreenShareViewer({
           playsInline
           muted
           data-testid="screen-share-viewer-video"
-          className="min-h-0 w-full flex-1 rounded-md bg-bg-sunk object-contain"
+          className="min-h-0 w-full flex-1 bg-bg-sunk object-contain"
         />
       </DialogContent>
     </Dialog>
