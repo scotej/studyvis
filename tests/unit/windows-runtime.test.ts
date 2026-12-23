@@ -256,12 +256,28 @@ describe('packaged Windows runtime', () => {
     ])
   })
 
-  it('requires packaging a DLL that only resembles the Windows IP Helper name', () => {
-    writeFileSync(join(root, 'studyvis.exe'), peImage(['iphlpapi-extra.dll']))
-    expect(() => validateWindowsRuntime(root)).toThrow(
-      'missing packaged dependency iphlpapi-extra.dll'
+  it('accepts the Windows COM and input-method libraries the app imports', () => {
+    writeFileSync(
+      join(root, 'studyvis.exe'),
+      peImage(['combase.dll', 'IMM32.dll', 'MSVCP140.dll'])
     )
+    const report = validateWindowsRuntime(root)
+    expect(report.images['studyvis.exe']).toEqual([
+      'combase.dll',
+      'imm32.dll',
+      'msvcp140.dll',
+    ])
   })
+
+  it.each(['iphlpapi-extra.dll', 'combase2.dll', 'imm32-extra.dll'])(
+    'requires packaging %s, which only resembles a Windows library',
+    (name) => {
+      writeFileSync(join(root, 'studyvis.exe'), peImage([name]))
+      expect(() => validateWindowsRuntime(root)).toThrow(
+        `missing packaged dependency ${name}`
+      )
+    }
+  )
 
   it('requires the actual app executable unless prebuild validation is explicit', () => {
     rmSync(join(root, 'studyvis.exe'))
