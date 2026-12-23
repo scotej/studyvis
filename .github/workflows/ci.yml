@@ -514,6 +514,7 @@ jobs:
             gstreamer1.0-pipewire gstreamer1.0-tools \
             libpipewire-0.3-dev libpipewire-0.3-modules libspa-0.2-modules \
             pipewire-bin libselinux1 libpcre2-8-0
+          bash scripts/upgrade-linux-runner-libraries.sh
 
       - name: Verify pinned historical AppArmor source download
         shell: bash
