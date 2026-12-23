@@ -36,6 +36,45 @@ pub fn session_overlay_prepare<R: Runtime>(app: AppHandle<R>) -> Result<(), Stri
     }
 }
 
+/// Shows or hides the overlay without ever activating it.
+///
+/// The overlay only appears while the user is working in another app, so it
+/// must not take keyboard focus. Since tao 0.37.1, a window built with
+/// `focus: false` activates on every later `show()` on Windows (tao #1342), so
+/// Windows drives the HWND directly. Both directions have to: tao does not see
+/// a raw show, and its own `hide()` would then be a no-op. Drop the Windows
+/// branch when tao can show a window without activating it (tao PR #1358).
+#[tauri::command]
+pub fn session_overlay_set_visible<R: Runtime>(
+    app: AppHandle<R>,
+    visible: bool,
+) -> Result<(), String> {
+    let Some(window) = app.get_webview_window(SESSION_OVERLAY_LABEL) else {
+        return Err("session overlay window is not open".to_owned());
+    };
+    #[cfg(target_os = "windows")]
+    {
+        use windows_sys::Win32::UI::WindowsAndMessaging::{ShowWindow, SW_HIDE, SW_SHOWNOACTIVATE};
+
+        let hwnd = window
+            .hwnd()
+            .map_err(|error| format!("session overlay handle: {error}"))?;
+        // SAFETY: `hwnd` belongs to the live overlay window resolved above. The
+        // return value is the previous visibility, not a success flag.
+        unsafe { ShowWindow(hwnd.0, if visible { SW_SHOWNOACTIVATE } else { SW_HIDE }) };
+        Ok(())
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let result = if visible {
+            window.show()
+        } else {
+            window.hide()
+        };
+        result.map_err(|error| format!("session overlay visibility: {error}"))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::SESSION_OVERLAY_LABEL;

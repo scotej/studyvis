@@ -45,10 +45,15 @@ const OS_DLLS = new Set([
   'advapi32.dll',
   'bcrypt.dll',
   'bcryptprimitives.dll',
+  // windows-core 0.62 takes the COM allocator and agile references from here;
+  // earlier versions named ole32.dll.
+  'combase.dll',
   'comctl32.dll',
   'crypt32.dll',
   'dwmapi.dll',
   'gdi32.dll',
+  // tao 0.37 reads composed input-method text.
+  'imm32.dll',
   // if-addrs uses Windows' GetAdaptersAddresses from this system library.
   'iphlpapi.dll',
   'kernel32.dll',

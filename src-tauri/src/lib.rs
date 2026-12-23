@@ -73,7 +73,7 @@ use commands::models::{
 };
 use commands::session_journal::{session_journal_append, session_journal_read};
 #[cfg(desktop)]
-use commands::session_overlay::session_overlay_prepare;
+use commands::session_overlay::{session_overlay_prepare, session_overlay_set_visible};
 use commands::sessions::{
     audit_event_insert, audit_events_list_all, audit_events_list_for_session, session_timeline_get,
     session_timeline_save, sessions_clear_all, sessions_delete, sessions_get, sessions_insert,
@@ -254,6 +254,8 @@ pub fn run() {
         ai_dialog_toggle,
         #[cfg(desktop)]
         session_overlay_prepare,
+        #[cfg(desktop)]
+        session_overlay_set_visible,
         #[cfg(desktop)]
         mirror_start,
         #[cfg(desktop)]
@@ -805,8 +807,22 @@ fn setup_desktop(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>>
                     // pair doesn't open then immediately close. V2-P9 gates it
                     // on the AI-features flag so "AI off → zero AI surface"
                     // holds even when the user hits the key.
+                    //
+                    // The window is built on the main thread, never here. On
+                    // Linux this handler runs on the X11 hotkey thread with the
+                    // plugin's lock held, and since Tauri 2.12 `build()` waits
+                    // for the main thread — which may itself be waiting for that
+                    // lock, or for this thread to (un)register a shortcut.
+                    // Elsewhere we are already on the main thread and it runs
+                    // inline.
                     if event.state() == ShortcutState::Pressed && AiFeaturesFlag::is_enabled(app) {
-                        if let Err(err) = toggle_ai_dialog(app) {
+                        let handle = app.clone();
+                        let queued = app.run_on_main_thread(move || {
+                            if let Err(err) = toggle_ai_dialog(&handle) {
+                                eprintln!("[ai-dialog] toggle failed: {err}");
+                            }
+                        });
+                        if let Err(err) = queued {
                             eprintln!("[ai-dialog] toggle failed: {err}");
                         }
                     }

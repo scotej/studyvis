@@ -22,6 +22,12 @@
   chat, so they no longer cover either. Notifications inside the app appear at
   the top.
 
+### Security
+
+- Tauri is now 2.12, with the fix for RUSTSEC-2026-0717: on Linux under X11 the
+  app could crash when a save dialog opened while no further X11 connection was
+  available.
+
 ## 2.1.3 — 2026-11-03 — Browser companion connections
 
 ### Fixed

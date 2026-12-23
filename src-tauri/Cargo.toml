@@ -103,6 +103,7 @@ windows-sys = { version = "0.61", features = [
   "Win32_Foundation",
   "Win32_Security_Authorization",
   "Win32_System_Threading",
+  "Win32_UI_WindowsAndMessaging",
 ] }
 
 # Linux custody is the freedesktop Secret Service (gnome-keyring, KWallet,
@@ -120,14 +121,14 @@ keyring = { version = "3.6", default-features = false, features = [
   "crypto-rust",
 ] }
 # Tauri exposes the native WebKitGTK handle but not the permission-request
-# traits. Keep this exact version aligned with wry 0.55.1 so the Linux bridge
+# traits. Keep this exact version aligned with wry 0.57.4 so the Linux bridge
 # can allow camera/mic/display requests only while the top-level webview URI is
 # StudyVis-owned. WebKitGTK does not expose the request SecurityOrigins here.
 webkit2gtk = { version = "=2.0.2", features = ["v2_38"] }
 
 [patch.crates-io]
 # Tauri/wry exposes its WebKitGTK handle only after native WebView construction.
-# This exact 0.55.1 source copy supplies WebRTC/media settings in that native
+# This exact 0.57.4 source copy supplies WebRTC/media settings in that native
 # construction phase so the first document receives the preference enabled by
 # StudyVis's bundled WebKitGTK build; see vendor/wry/src/webkitgtk/mod.rs. Remove
 # the patch as soon as upstream wry grows an equivalent supported builder option.
