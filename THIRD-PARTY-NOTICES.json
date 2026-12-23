@@ -16,11 +16,11 @@
   "inputs": [
     {
       "path": "package-lock.json",
-      "sha256": "6cfd48d693f9ce4511227d062b8f22668ed0c21982ca94fa41cdfe44fa202be9"
+      "sha256": "71679d18fbdaf2de44184353bf6dbfb3a3f906a50fd7a6ba49333b05aa137a58"
     },
     {
       "path": "package.json",
-      "sha256": "beae5efcab740d3778b8f90969221cdc072c810051738f12fa5b0de02879c808"
+      "sha256": "b29b6067925a9a81d491b916d47e16664b0bf77b2e95824bb0019bc777c9e134"
     },
     {
       "path": "scripts/fetch-llama-server.sh",
@@ -44,11 +44,11 @@
     },
     {
       "path": "src-tauri/Cargo.lock",
-      "sha256": "9a55e334437870aec407bc66f05d879c3ea6aeec596f6c08e90425546ea7c8f8"
+      "sha256": "0255bea974cc66b7611754dc5391bcf808473c118fc3b69ea84f22d428445454"
     },
     {
       "path": "src-tauri/Cargo.toml",
-      "sha256": "0b993d88afb7271b2ef691048df7dda71f3386efbc834547c35e955c1eb74544"
+      "sha256": "8fddf2dd38cacd5a65de79a4f426b3ff1f7fe8ca2991b9a25671a71a216749be"
     },
     {
       "path": "src-tauri/vendor/wry/LICENSE-MIT",
