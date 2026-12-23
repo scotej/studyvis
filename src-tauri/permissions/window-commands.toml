@@ -73,6 +73,7 @@ permissions = [
   "allow-app-log-tail",
   "allow-ai-dialog-toggle",
   "allow-session-overlay-prepare",
+  "allow-session-overlay-set-visible",
   "allow-mirror-start",
   "allow-mirror-stop",
   "allow-mirror-send",
