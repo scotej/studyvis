@@ -1,7 +1,6 @@
 'use client'
 
 import * as React from 'react'
-import { XIcon } from 'lucide-react'
 import { Dialog as DialogPrimitive } from 'radix-ui'
 
 import { cn } from '@/lib/utils'
@@ -61,7 +60,7 @@ function DialogContent({
       <DialogPrimitive.Content
         data-slot="dialog-content"
         className={cn(
-          'fixed top-[50%] left-[50%] z-[var(--z-modal)] grid w-full max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border bg-bg-base p-6 shadow-lg outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95',
+          'fixed top-[50%] left-[50%] z-[var(--z-modal)] pixel-box grid w-[calc(100%-2rem)] max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 p-3 text-text-secondary outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0',
           className
         )}
         {...props}
@@ -70,9 +69,9 @@ function DialogContent({
         {showCloseButton && (
           <DialogPrimitive.Close
             data-slot="dialog-close"
-            className="absolute top-4 right-4 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus-visible:ring-3 focus-visible:ring-accent-ring focus-visible:outline-hidden disabled:pointer-events-none data-[state=open]:bg-bg-raised data-[state=open]:text-text-secondary [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+            className="pixel-notch absolute top-1 right-1 flex size-8.5 items-center justify-center text-text-muted outline-none hover:bg-bg-selection hover:text-text-primary focus-visible:text-text-primary focus-visible:edge-accent-cursor disabled:pointer-events-none"
           >
-            <XIcon />
+            <span aria-hidden="true" className="pixel-cross" />
             <span className="sr-only">Close</span>
           </DialogPrimitive.Close>
         )}
@@ -122,7 +121,10 @@ function DialogTitle({
   return (
     <DialogPrimitive.Title
       data-slot="dialog-title"
-      className={cn('text-lg leading-none font-semibold', className)}
+      className={cn(
+        'pr-8 text-lg leading-tight font-bold text-text-primary',
+        className
+      )}
       {...props}
     />
   )
@@ -135,7 +137,7 @@ function DialogDescription({
   return (
     <DialogPrimitive.Description
       data-slot="dialog-description"
-      className={cn('text-sm text-text-secondary', className)}
+      className={cn('text-sm text-text-muted', className)}
       {...props}
     />
   )

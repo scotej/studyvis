@@ -97,7 +97,11 @@ export function QuitConfirmListener() {
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
-          <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => setOpen(false)}
+          >
             {strings.session.quitConfirm.cancelCta}
           </Button>
           <Button type="button" variant="destructive" onClick={confirmQuit}>

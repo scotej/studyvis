@@ -4,16 +4,13 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type ComponentProps,
 } from 'react'
 import { toast } from 'sonner'
 
 import { ScreenCapturePermissionOverlay } from '@/components/ScreenCapturePermissionOverlay'
-import {
-  SettingsRow,
-  SettingsSection,
-  settingsRowChrome,
-} from '@/components/SettingsRow'
-import { cn } from '@/lib/utils'
+import { SettingsRow, SettingsSection } from '@/components/SettingsRow'
+import { Sprite } from '@/components/Sprite'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -23,8 +20,15 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { Label } from '@/components/ui/label'
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { Progress } from '@/components/ui/progress'
+import { Stepper } from '@/components/ui/radio-group'
 import { Slider } from '@/components/ui/slider'
 import { Switch } from '@/components/ui/switch'
 import {
@@ -71,7 +75,6 @@ import {
 } from '@/features/ai/models'
 import { useSessionStore } from '@/stores/sessionStore'
 import {
-  isCaptureDisplaysMode,
   useSettingsStore,
   type CaptureDisplaysMode,
 } from '@/stores/settingsStore'
@@ -89,6 +92,17 @@ function formatMb(bytes: number): string {
 // fewer-false-alarms direction the user is dragging toward. We keep 0 as the
 // internal disable and start the UI at 0.05.
 const CONFIDENCE_FLOOR_UI_MIN = 0.05
+
+const CAPTURE_DISPLAYS: ReadonlyArray<{
+  value: CaptureDisplaysMode
+  label: string
+}> = [
+  {
+    value: 'primary',
+    label: strings.settings.ai.captureDisplays.options.primary,
+  },
+  { value: 'all', label: strings.settings.ai.captureDisplays.options.all },
+]
 
 // The master AI gate controls live capture and scoring, not model setup.
 // Downloads, selection, engine setup, and optional benchmarks remain available
@@ -488,7 +502,7 @@ export function AiCategory() {
       await refreshEngineInfo()
       toast.success(copy.engine.installedToast)
     } catch {
-      // The row's help shows the persisted last_error after refresh; the
+      // The row's note shows the persisted last_error after refresh; the
       // toast stays calm instead of relaying a raw backend string.
       await refreshEngineInfo()
       toast.error(copy.engine.installErrorFallback)
@@ -531,7 +545,7 @@ export function AiCategory() {
     engineProgress !== null ||
     (engineInfo?.installing ?? false)
 
-  const engineHelp = (() => {
+  const engineStatusText = (() => {
     if (engineProgress) {
       if (engineProgress.phase === 'verifying') return copy.engine.helpVerifying
       if (engineProgress.phase === 'extracting')
@@ -567,18 +581,20 @@ export function AiCategory() {
   const selectedDeviceUnavailable =
     selectedDeviceId !== null &&
     !engineDevices.some((device) => device.id === selectedDeviceId)
-  const computeDeviceHelp = (() => {
-    if (computeDeviceSaveError)
-      return "Couldn't save that hardware choice. Your previous choice is still active."
-    if (engineInfo?.device_error)
-      return 'Hardware detection failed. Automatic and CPU remain available; reinstall the AI engine if accelerator detection keeps failing.'
-    if (!engineInfo?.installed)
-      return 'Install the AI engine to detect GPUs. Automatic and CPU are always available.'
-    if (selectedDeviceUnavailable)
-      return 'That accelerator is not currently available. StudyVis keeps your choice instead of silently switching hardware.'
-    if (engineDevices.length === 0)
-      return 'No accelerator was reported by the AI engine. Automatic will fall back to CPU.'
-    return 'Choose where local AI inference runs. Automatic uses available acceleration; changing this makes existing model benchmarks stale.'
+  const computeDeviceLabel =
+    computeDevice === 'auto'
+      ? copy.hardware.auto
+      : selectedDeviceId === null
+        ? copy.hardware.cpu
+        : (engineDevices.find((device) => device.id === selectedDeviceId)
+            ?.label ?? copy.hardware.unavailableOption(selectedDeviceId))
+  const computeDeviceStatus = (() => {
+    if (computeDeviceSaveError) return copy.hardware.saveError
+    if (engineInfo?.device_error) return copy.hardware.detectionFailed
+    if (!engineInfo?.installed) return copy.hardware.engineMissing
+    if (selectedDeviceUnavailable) return copy.hardware.selectedUnavailable
+    if (engineDevices.length === 0) return copy.hardware.noneFound
+    return null
   })()
   const computeDeviceDisabled =
     savingComputeDevice ||
@@ -597,187 +613,162 @@ export function AiCategory() {
     sampleIntervalSec
   )
 
+  const engineLocked = sessionActive && aiFeaturesEnabled
+  const engineDownloadPercent =
+    engineProgress?.phase === 'downloading' && engineProgress.total_bytes > 0
+      ? Math.round(
+          (engineProgress.bytes_received / engineProgress.total_bytes) * 100
+        )
+      : null
+  const confidenceFloor = Math.max(
+    CONFIDENCE_FLOOR_UI_MIN,
+    offTaskConfidenceFloor
+  )
+
+  // Why the switch can't do what it says, if it can't.
+  const supportNote =
+    aiPlatformSupported === null
+      ? copy.enable.checkingHelp
+      : aiPlatformSupported === false && !engineInfo
+        ? copy.enable.supportCheckFailedHelp
+        : aiFeaturesEnabled && aiPlatformSupported === false
+          ? copy.enable.unavailablePreferenceHelp
+          : null
+
   return (
-    <SettingsSection heading={copy.heading}>
-      {/* No own margin: the h2's mb-3 above and the first row's py-4 below
-          already carry the section rhythm. */}
-      <p className="text-sm text-text-secondary">{copy.intro}</p>
-
-      {modelUnavailableReason ? (
-        <p role="status" className="text-sm text-text-secondary">
-          {modelUnavailableReason}
-        </p>
-      ) : null}
-
-      <SettingsRow
-        label={copy.enable.label}
-        help={
-          aiPlatformSupported === null
-            ? copy.enable.checkingHelp
-            : aiPlatformSupported === false && !engineInfo
-              ? copy.enable.supportCheckFailedHelp
-              : aiFeaturesEnabled && aiPlatformSupported === false
-                ? copy.enable.unavailablePreferenceHelp
-                : copy.enable.help
-        }
-        control={
-          <Switch
-            checked={aiFeaturesEnabled}
-            disabled={
-              toggling ||
-              (!aiFeaturesEnabled &&
-                (modelSetupBusy || aiPlatformSupported !== true))
+    <>
+      <SettingsSection heading={copy.heading} hideHeading>
+        <SettingsRow
+          label={copy.enable.label}
+          help={copy.enable.help}
+          note={
+            <>
+              {supportNote ? <p>{supportNote}</p> : null}
+              {!aiFeaturesEnabled || aiPlatformSupported !== true ? (
+                <p>
+                  {copy.enable.noChecksNote}
+                  {!aiFeaturesEnabled && aiPlatformSupported !== false
+                    ? ` ${copy.enable.asksForAccessNote}`
+                    : null}
+                </p>
+              ) : !modelUnavailableReason ? (
+                // D5 — only meaningful while AI can sample.
+                <p>{copy.screenIndicatorNote}</p>
+              ) : null}
+            </>
+          }
+          control={
+            <Switch
+              checked={aiFeaturesEnabled}
+              disabled={
+                toggling ||
+                (!aiFeaturesEnabled &&
+                  (modelSetupBusy || aiPlatformSupported !== true))
+              }
+              onCheckedChange={(checked) => void handleToggle(Boolean(checked))}
+              aria-label={copy.enable.ariaLabel}
+            />
+          }
+        />
+        {modelUnavailableReason ? (
+          <p role="status" className="pb-1.5 text-sm text-status-warning">
+            {modelUnavailableReason}
+          </p>
+        ) : null}
+        {aiFeaturesEnabled &&
+        (sidecarStatus === 'errored' ||
+          (sidecarStatus === 'idle' && sidecarLastError !== null)) ? (
+          <SettingsRow
+            label={copy.sidecar.label}
+            note={
+              <span className="text-status-alerted select-text">
+                {sidecarLastError === MODEL_UNAVAILABLE_ERROR
+                  ? strings.ai.picker.unavailableReason
+                  : sidecarLastError
+                    ? copy.sidecar.helpLastError(sidecarLastError)
+                    : copy.sidecar.helpExhausted}
+              </span>
             }
-            onCheckedChange={(checked) => void handleToggle(Boolean(checked))}
-            aria-label={copy.enable.ariaLabel}
+            help={copy.sidecar.help}
+            control={
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => void handleRestartSidecar()}
+                disabled={
+                  restarting || !activeModelId || !!modelUnavailableReason
+                }
+              >
+                {copy.sidecar.restartCta}
+              </Button>
+            }
           />
-        }
-      />
+        ) : null}
+        <dl
+          aria-label={copy.facts.ariaLabel}
+          className="grid grid-cols-[3fr_4fr_3fr_5fr] gap-x-6 py-1.5"
+        >
+          {copy.facts.rows.map((fact) => (
+            <div key={fact.label} className="flex flex-col gap-0.5">
+              <dt className="text-xs text-text-muted">{fact.label}</dt>
+              <dd className="text-sm text-balance text-text-primary">
+                {fact.value}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </SettingsSection>
 
-      {!aiFeaturesEnabled || aiPlatformSupported !== true ? (
-        <SettingsRow label={copy.modelOff.label} help={copy.modelOff.help} />
-      ) : !modelUnavailableReason ? (
-        // D5 — only meaningful while AI can sample.
-        <p className={cn(settingsRowChrome, 'text-sm text-text-secondary')}>
-          {copy.screenIndicatorNote}
-        </p>
-      ) : null}
-
-      <div ref={modelPickerSectionRef} className={settingsRowChrome}>
+      <div ref={modelPickerSectionRef}>
         <ModelPickerContainer
           ref={modelPickerRef}
           onBusyChange={setModelSetupBusy}
         />
       </div>
 
-      <SettingsRow
-        label={copy.engine.label}
-        help={
-          // Progress is conveyed as text (no spinner, DESIGN-SYSTEM §10);
-          // the live region announces phase changes to screen readers.
-          <span role="status" aria-live="polite">
-            {engineHelp}
-          </span>
-        }
-        control={
-          engineInfo?.supported === false ? undefined : (
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => void handleInstallEngine()}
-              disabled={
-                engineBusy ||
-                modelSetupBusy ||
-                (sessionActive && aiFeaturesEnabled)
-              }
-              aria-label={copy.engine.installAria}
-            >
-              {engineInfo?.installed
-                ? copy.engine.reinstallCta
-                : copy.engine.installCta}
-            </Button>
-          )
-        }
-      />
-
-      <SettingsRow
-        label={copy.engine.auto.label}
-        help="Fetches the pinned llama.cpp engine from GitHub if it's ever missing when AI starts. Size varies by platform and every download is checksum-verified."
-        control={
-          <Switch
-            checked={engineAutoInstall}
-            onCheckedChange={(checked) =>
-              void setEngineAutoInstall(Boolean(checked))
-            }
-            aria-label={copy.engine.auto.ariaLabel}
-          />
-        }
-      />
-
-      <SettingsRow
-        label="AI hardware"
-        help={
-          <span role="status" aria-live="polite">
-            {computeDeviceHelp}
-          </span>
-        }
-        control={
-          <select
-            value={computeDevice}
-            onChange={(event) =>
-              void handleComputeDeviceChange(event.target.value)
-            }
-            disabled={computeDeviceDisabled}
-            aria-label="AI compute hardware"
-            className="h-9 max-w-sm rounded-md border border-border-default bg-transparent px-3 py-1 text-sm text-text-primary shadow-xs outline-none transition-[color,box-shadow] focus-visible:border-accent-default focus-visible:ring-3 focus-visible:ring-accent-ring disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <option value="auto">Automatic (recommended)</option>
-            <option value="cpu">CPU</option>
-            {selectedDeviceUnavailable ? (
-              <option value={computeDevice}>
-                Unavailable — {selectedDeviceId}
-              </option>
-            ) : null}
-            {engineDevices.map((device) => (
-              <option key={device.id} value={`device:${device.id}`}>
-                {device.label}
-              </option>
-            ))}
-          </select>
-        }
-      />
-
       {aiFeaturesEnabled ? (
         <>
-          <SettingsRow
-            label={copy.sampleInterval.label}
-            stack
-            help={
-              hasMeasuredFloor
-                ? copy.sampleInterval.helpMeasured(
-                    measuredFloor,
-                    MAX_SAMPLE_INTERVAL_SEC
-                  )
-                : copy.sampleInterval.helpDefault(
-                    measuredFloor,
-                    MAX_SAMPLE_INTERVAL_SEC
-                  )
-            }
-            control={
-              <div className="flex max-w-md items-center gap-4">
-                <Slider
-                  className="w-full"
+          <SettingsSection heading={copy.headings.checks}>
+            <SettingsRow
+              label={copy.sampleInterval.label}
+              help={
+                hasMeasuredFloor
+                  ? copy.sampleInterval.helpMeasured(
+                      measuredFloor,
+                      MAX_SAMPLE_INTERVAL_SEC
+                    )
+                  : copy.sampleInterval.helpDefault(
+                      measuredFloor,
+                      MAX_SAMPLE_INTERVAL_SEC
+                    )
+              }
+              control={
+                <SliderControl
+                  value={effectiveInterval}
+                  valueText={copy.sampleInterval.value(effectiveInterval)}
                   min={measuredFloor}
                   // Keep the Radix range valid when a slow model's measured
                   // floor exceeds the ceiling (min must never be > max).
                   max={Math.max(measuredFloor, MAX_SAMPLE_INTERVAL_SEC)}
                   step={1}
-                  value={[effectiveInterval]}
-                  onValueChange={([v]) =>
+                  onValueChange={(v) =>
                     void setSampleIntervalSec(v <= measuredFloor ? null : v)
                   }
                   aria-label={copy.sampleInterval.ariaLabel}
                 />
-                <span className="w-16 shrink-0 text-right text-sm tabular-nums text-text-secondary">
-                  {effectiveInterval}s
-                </span>
-              </div>
-            }
-          />
-
-          <SettingsRow
-            label={copy.warnAfter.label}
-            stack
-            help={copy.warnAfter.help}
-            control={
-              <div className="flex max-w-md items-center gap-4">
-                <Slider
-                  className="w-full"
+              }
+            />
+            <SettingsRow
+              label={copy.warnAfter.label}
+              help={copy.warnAfter.help}
+              control={
+                <SliderControl
+                  value={warningThreshold}
+                  valueText={copy.checks(warningThreshold)}
                   min={WARNING_THRESHOLD_MIN}
                   max={WARNING_THRESHOLD_MAX}
                   step={1}
-                  value={[warningThreshold]}
-                  onValueChange={([v]) => {
+                  onValueChange={(v) => {
                     void setWarningThreshold(v)
                     // Keep the invariant warning < alert visible immediately.
                     if (v >= alertThreshold) {
@@ -788,26 +779,19 @@ export function AiCategory() {
                   }}
                   aria-label={copy.warnAfter.ariaLabel}
                 />
-                <span className="w-16 shrink-0 text-right text-sm tabular-nums text-text-secondary">
-                  {warningThreshold}
-                </span>
-              </div>
-            }
-          />
-
-          <SettingsRow
-            label={copy.alertAfter.label}
-            stack
-            help={copy.alertAfter.help}
-            control={
-              <div className="flex max-w-md items-center gap-4">
-                <Slider
-                  className="w-full"
+              }
+            />
+            <SettingsRow
+              label={copy.alertAfter.label}
+              help={copy.alertAfter.help}
+              control={
+                <SliderControl
+                  value={alertThreshold}
+                  valueText={copy.checks(alertThreshold)}
                   min={ALERT_THRESHOLD_MIN}
                   max={ALERT_THRESHOLD_MAX}
                   step={1}
-                  value={[alertThreshold]}
-                  onValueChange={([v]) => {
+                  onValueChange={(v) => {
                     const floored = Math.max(v, warningThreshold + 1)
                     void setAlertThreshold(
                       Math.min(floored, ALERT_THRESHOLD_MAX)
@@ -815,149 +799,213 @@ export function AiCategory() {
                   }}
                   aria-label={copy.alertAfter.ariaLabel}
                 />
-                <span className="w-16 shrink-0 text-right text-sm tabular-nums text-text-secondary">
-                  {alertThreshold}
-                </span>
-              </div>
-            }
-          />
-
-          <SettingsRow
-            label={copy.confidenceFloor.label}
-            stack
-            help={copy.confidenceFloor.help}
-            control={
-              <div className="flex max-w-md items-center gap-4">
-                <Slider
-                  className="w-full"
+              }
+            />
+            <SettingsRow
+              label={copy.confidenceFloor.label}
+              help={copy.confidenceFloor.help}
+              control={
+                <SliderControl
+                  // Clamped up to the UI min so a 0 persisted by an older
+                  // build (or a hand-edited settings.json) can't park the
+                  // thumb past the slider's left edge.
+                  value={confidenceFloor}
+                  valueText={copy.confidenceFloor.value(
+                    Math.round(confidenceFloor * 100)
+                  )}
                   min={CONFIDENCE_FLOOR_UI_MIN}
                   max={CONFIDENCE_FLOOR_MAX}
                   step={0.05}
-                  // Clamp the displayed value up to the UI min so a 0 persisted
-                  // by an older build (or a hand-edited settings.json) can't
-                  // park the thumb past the slider's left edge.
-                  value={[
-                    Math.max(CONFIDENCE_FLOOR_UI_MIN, offTaskConfidenceFloor),
-                  ]}
-                  onValueChange={([v]) => void setOffTaskConfidenceFloor(v)}
+                  onValueChange={(v) => void setOffTaskConfidenceFloor(v)}
                   aria-label={copy.confidenceFloor.ariaLabel}
                 />
-                <span className="w-16 shrink-0 text-right text-sm tabular-nums text-text-secondary">
-                  {Math.round(
-                    Math.max(CONFIDENCE_FLOOR_UI_MIN, offTaskConfidenceFloor) *
-                      100
-                  )}
-                  %
-                </span>
-              </div>
-            }
-          />
-
-          <SettingsRow
-            label={copy.captureDisplays.label}
-            stack
-            help={copy.captureDisplays.help}
-            control={
-              <RadioGroup
-                value={captureDisplays}
-                onValueChange={(value) => {
-                  if (isCaptureDisplaysMode(value)) {
-                    void setCaptureDisplays(value as CaptureDisplaysMode)
-                  }
-                }}
-                className="grid-flow-col auto-cols-max gap-6"
-                aria-label={copy.captureDisplays.ariaLabel}
-              >
-                <div className="flex items-center gap-2">
-                  <RadioGroupItem
-                    value="primary"
-                    id="capture-displays-primary"
-                  />
-                  <Label htmlFor="capture-displays-primary">
-                    {copy.captureDisplays.options.primary}
-                  </Label>
-                </div>
-                <div className="flex items-center gap-2">
-                  <RadioGroupItem value="all" id="capture-displays-all" />
-                  <Label htmlFor="capture-displays-all">
-                    {copy.captureDisplays.options.all}
-                  </Label>
-                </div>
-              </RadioGroup>
-            }
-          />
-
-          <SettingsRow
-            label={copy.sessionTimeline.label}
-            help={copy.sessionTimeline.help}
-            control={
-              <Switch
-                checked={sessionTimelineEnabled}
-                onCheckedChange={(checked) =>
-                  void setSessionTimelineEnabled(Boolean(checked))
-                }
-                aria-label={copy.sessionTimeline.ariaLabel}
-              />
-            }
-          />
-
-          <SettingsRow
-            label={copy.diagnostics.label}
-            help={copy.diagnostics.help}
-            control={
-              <Switch
-                checked={debugLogEnabled}
-                onCheckedChange={(checked) =>
-                  void setDebugLogEnabled(Boolean(checked))
-                }
-                aria-label={copy.diagnostics.ariaLabel}
-              />
-            }
-          />
-
-          {tokenPresent ? (
-            <SettingsRow
-              label={copy.hfToken.label}
-              help={copy.hfToken.help}
-              control={
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => void handleForgetToken()}
-                >
-                  {copy.hfToken.forgetCta}
-                </Button>
               }
             />
-          ) : null}
+          </SettingsSection>
 
-          {sidecarStatus === 'errored' ||
-          (sidecarStatus === 'idle' && sidecarLastError !== null) ? (
+          <SettingsSection heading={copy.headings.records}>
             <SettingsRow
-              label={copy.sidecar.label}
-              help={
-                sidecarLastError === MODEL_UNAVAILABLE_ERROR
-                  ? strings.ai.picker.unavailableReason
-                  : sidecarLastError
-                    ? copy.sidecar.helpLastError(sidecarLastError)
-                    : copy.sidecar.helpExhausted
-              }
+              label={copy.captureDisplays.label}
+              note={copy.captureDisplays.note}
+              help={copy.captureDisplays.help}
               control={
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => void handleRestartSidecar()}
-                  disabled={
-                    restarting || !activeModelId || !!modelUnavailableReason
-                  }
-                >
-                  {copy.sidecar.restartCta}
-                </Button>
+                <Stepper
+                  value={captureDisplays}
+                  onValueChange={(mode) => void setCaptureDisplays(mode)}
+                  options={CAPTURE_DISPLAYS}
+                  aria-label={copy.captureDisplays.ariaLabel}
+                />
               }
             />
-          ) : null}
+            <SettingsRow
+              label={copy.sessionTimeline.label}
+              note={copy.sessionTimeline.note}
+              help={copy.sessionTimeline.help}
+              control={
+                <Switch
+                  checked={sessionTimelineEnabled}
+                  onCheckedChange={(checked) =>
+                    void setSessionTimelineEnabled(Boolean(checked))
+                  }
+                  aria-label={copy.sessionTimeline.ariaLabel}
+                />
+              }
+            />
+            <SettingsRow
+              label={copy.diagnostics.label}
+              note={copy.diagnostics.note}
+              help={copy.diagnostics.help}
+              control={
+                <Switch
+                  checked={debugLogEnabled}
+                  onCheckedChange={(checked) =>
+                    void setDebugLogEnabled(Boolean(checked))
+                  }
+                  aria-label={copy.diagnostics.ariaLabel}
+                />
+              }
+            />
+          </SettingsSection>
         </>
       ) : null}
+
+      <SettingsSection heading={copy.headings.engine}>
+        <SettingsRow
+          label={copy.engine.label}
+          help={
+            engineLocked
+              ? copy.engine.helpLockedDuringSession
+              : copy.engine.help
+          }
+          note={
+            // Progress is conveyed as text and a meter (no spinner,
+            // DESIGN-SYSTEM §10); the live region announces phase changes.
+            <>
+              <span role="status" aria-live="polite">
+                {engineStatusText}
+              </span>
+              {engineDownloadPercent != null ? (
+                <span className="flex w-72 items-center gap-3 pt-1">
+                  <Progress
+                    value={engineDownloadPercent}
+                    aria-label={copy.engine.progressAriaLabel}
+                  />
+                  <span className="shrink-0 text-text-primary tabular-nums">
+                    {engineDownloadPercent}%
+                  </span>
+                </span>
+              ) : null}
+            </>
+          }
+          control={
+            engineInfo?.supported === false ? undefined : (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => void handleInstallEngine()}
+                disabled={engineBusy || modelSetupBusy || engineLocked}
+                aria-label={copy.engine.installAria}
+              >
+                {engineInfo?.installed
+                  ? copy.engine.reinstallCta
+                  : copy.engine.installCta}
+              </Button>
+            )
+          }
+        />
+        <SettingsRow
+          label={copy.engine.auto.label}
+          note={copy.engine.auto.note}
+          help={copy.engine.auto.help}
+          control={
+            <Switch
+              checked={engineAutoInstall}
+              onCheckedChange={(checked) =>
+                void setEngineAutoInstall(Boolean(checked))
+              }
+              aria-label={copy.engine.auto.ariaLabel}
+            />
+          }
+        />
+        <SettingsRow
+          label={copy.hardware.label}
+          help={copy.hardware.help}
+          note={
+            <span
+              role="status"
+              aria-live="polite"
+              className={
+                computeDeviceSaveError ? 'text-status-alerted' : undefined
+              }
+            >
+              {computeDeviceStatus}
+            </span>
+          }
+          control={
+            <DropdownMenu modal={false}>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={computeDeviceDisabled}
+                  aria-label={copy.hardware.ariaLabel(computeDeviceLabel)}
+                  className="max-w-72 min-w-46 justify-between gap-3"
+                >
+                  <span className="truncate">{computeDeviceLabel}</span>
+                  <span
+                    aria-hidden="true"
+                    className="pixel-chevron rotate-90"
+                  />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuRadioGroup
+                  value={computeDevice}
+                  onValueChange={(value) =>
+                    void handleComputeDeviceChange(value)
+                  }
+                >
+                  <DropdownMenuRadioItem value="auto">
+                    {copy.hardware.auto}
+                  </DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="cpu">
+                    {copy.hardware.cpu}
+                  </DropdownMenuRadioItem>
+                  {selectedDeviceUnavailable ? (
+                    <DropdownMenuRadioItem value={computeDevice}>
+                      {computeDeviceLabel}
+                    </DropdownMenuRadioItem>
+                  ) : null}
+                  {engineDevices.map((device) => (
+                    <DropdownMenuRadioItem
+                      key={device.id}
+                      value={`device:${device.id}`}
+                    >
+                      {device.label}
+                    </DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          }
+        />
+        {aiFeaturesEnabled && tokenPresent ? (
+          <SettingsRow
+            label={copy.hfToken.label}
+            note={copy.hfToken.note}
+            help={copy.hfToken.help}
+            control={
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => void handleForgetToken()}
+              >
+                {copy.hfToken.forgetCta}
+              </Button>
+            }
+          />
+        ) : null}
+      </SettingsSection>
 
       <Dialog
         open={benchmarkWarningOpen}
@@ -966,19 +1014,38 @@ export function AiCategory() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{copy.benchmarkWarning.title}</DialogTitle>
-            <DialogDescription>
-              {copy.benchmarkWarning.description(
-                (activeModelId && getModel(activeModelId)?.displayName) ||
-                  copy.benchmarkWarning.fallbackModelName,
-                FALLBACK_SAMPLE_INTERVAL_SEC
-              )}{' '}
-              {copy.benchmarkWarning.recommendation}
-            </DialogDescription>
           </DialogHeader>
-          <DialogFooter className="flex-col sm:flex-row">
+          <div className="flex items-start gap-5">
+            <span className="pixel-notch flex size-27 shrink-0 items-center justify-center bg-bg-sunk">
+              <Sprite name="ai" size="lg" />
+            </span>
+            <DialogDescription asChild>
+              <div className="flex flex-col gap-3">
+                <div>
+                  <p className="text-base font-medium text-text-primary">
+                    {copy.benchmarkWarning.without.label}
+                  </p>
+                  <p>
+                    {copy.benchmarkWarning.without.detail(
+                      (activeModelId && getModel(activeModelId)?.displayName) ||
+                        copy.benchmarkWarning.fallbackModelName,
+                      FALLBACK_SAMPLE_INTERVAL_SEC
+                    )}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-base font-medium text-text-primary">
+                    {copy.benchmarkWarning.withOne.label}
+                  </p>
+                  <p>{copy.benchmarkWarning.withOne.detail}</p>
+                </div>
+              </div>
+            </DialogDescription>
+          </div>
+          <DialogFooter>
             <Button
               type="button"
-              variant="ghost"
+              variant="outline"
               onClick={() => setBenchmarkWarningOpen(false)}
             >
               {copy.benchmarkWarning.keepOffCta}
@@ -1003,6 +1070,35 @@ export function AiCategory() {
         onOpenChange={handlePermissionOpenChange}
         onRetry={() => void handleRetryPermission()}
       />
-    </SettingsSection>
+    </>
+  )
+}
+
+// A slider with its value beside it. The value ends at the page's right edge,
+// where every other control does.
+function SliderControl({
+  value,
+  valueText,
+  onValueChange,
+  ...props
+}: Omit<
+  ComponentProps<typeof Slider>,
+  'value' | 'onValueChange' | 'defaultValue'
+> & {
+  value: number
+  valueText: string
+  onValueChange: (value: number) => void
+}) {
+  return (
+    <div className="flex h-8.5 w-72 items-center gap-4">
+      <Slider
+        value={[value]}
+        onValueChange={([next]) => onValueChange(next)}
+        {...props}
+      />
+      <span className="w-18 shrink-0 text-right text-sm font-semibold text-accent-value tabular-nums">
+        {valueText}
+      </span>
+    </div>
   )
 }

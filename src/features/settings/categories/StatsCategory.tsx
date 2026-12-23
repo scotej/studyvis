@@ -1,7 +1,7 @@
 import { lazy, Suspense } from 'react'
 
 import { SettingsSection } from '@/components/SettingsRow'
-import { Skeleton } from '@/components/ui/skeleton'
+import { StatsSkeleton } from '@/features/stats/StatsSkeleton'
 import { strings } from '@/strings'
 
 // Dashboard statically pulls recharts (the study-minutes chart plus
@@ -13,31 +13,19 @@ const Dashboard = lazy(() =>
 )
 
 // Thin category wrapper, same shape as SessionsCategory → Report: the
-// feature owns the data shell + render; the category just mounts it.
+// feature owns the data shell + render; the category just mounts it. The
+// fallback is the skeleton the Dashboard itself loads with, so nothing moves
+// when the chunk arrives.
 export function StatsCategory() {
   return (
-    <Suspense fallback={<DashboardFallback />}>
+    <Suspense
+      fallback={
+        <SettingsSection heading={strings.stats.heading} hideHeading>
+          <StatsSkeleton />
+        </SettingsSection>
+      }
+    >
       <Dashboard />
     </Suspense>
-  )
-}
-
-// Shaped like the eventual dashboard (§10): the real heading, the two stat
-// tiles, and the chart card. Only visible for the brief chunk fetch — the
-// Dashboard's own loading/empty states take over once it mounts.
-function DashboardFallback() {
-  return (
-    <SettingsSection heading={strings.stats.heading}>
-      {/* pt-4 keeps this skeleton on the same 16px top offset as the
-          Dashboard states that replace it, so the chunk-fetch → mounted
-          swap doesn't shift the pane. */}
-      <div className="flex flex-col gap-8 pt-4">
-        <div className="grid grid-cols-2 gap-4">
-          <Skeleton className="h-24 rounded-lg" />
-          <Skeleton className="h-24 rounded-lg" />
-        </div>
-        <Skeleton className="h-56 w-full rounded-lg" />
-      </div>
-    </SettingsSection>
   )
 }

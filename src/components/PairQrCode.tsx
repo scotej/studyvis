@@ -47,17 +47,20 @@ export function PairQrCode({ value, label, size = QR_SIZE }: PairQrCodeProps) {
     // Sized to the requested QR so resolving doesn't shift the layout
     // (callers render at 224 and 288; a fixed w-56 jumped for the latter).
     return (
-      <Skeleton className="aspect-square rounded-lg" style={{ width: size }} />
+      <Skeleton className="aspect-square bg-bg-sunk" style={{ width: size }} />
     )
   }
 
+  // The steps only cut into the corners of the white quiet zone (2 modules, at
+  // least 7px at the sizes we use), never into a module. No line around it: a
+  // scanner needs the white to stay plain.
   return (
     <img
       src={src}
       alt={label}
       width={size}
       height={size}
-      className="rounded-lg border border-border-default"
+      className="pixel-notch shrink-0 [--step:3px]"
     />
   )
 }

@@ -16,7 +16,6 @@ import {
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 
@@ -65,10 +64,11 @@ export function AudioDevicePicker({
         <Button
           variant="ghost"
           size="sm"
+          // The size's own padding for a button with an icon is wider.
+          className="has-[>svg]:px-1.5"
           disabled={swapping}
           aria-label={strings.session.audio.micAriaLabel(label)}
           title={strings.session.audio.micAriaLabel(label)}
-          className="gap-2"
         >
           <MicIcon />
           <span
@@ -80,12 +80,12 @@ export function AudioDevicePicker({
           >
             {label}
           </span>
+          <span aria-hidden="true" className="pixel-chevron rotate-90" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-[16rem]">
+      <DropdownMenuContent align="start" className="min-w-64">
         <DropdownMenuLabel>{strings.session.audio.menuLabel}</DropdownMenuLabel>
-        <DropdownMenuSeparator />
-        {/* Radio semantics (menuitemradio + aria-checked + dot indicator):
+        {/* Radio semantics (menuitemradio + aria-checked + tick):
             with two identically-named devices ("USB Audio Device") the open
             menu is otherwise the only place selection can be told apart —
             and it used to carry a dead data-active attribute no CSS ever

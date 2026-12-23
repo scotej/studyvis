@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
+import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -15,7 +16,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { presenceState, type PresenceMap } from '@/features/friends'
+import {
+  presenceState,
+  shortPubkey,
+  type PresenceMap,
+} from '@/features/friends'
 import { useIdentity } from '@/features/identity'
 // Deep path, not the '@/features/stats' barrel: the barrel statically
 // re-exports Dashboard, which pulls recharts, and that would undo the lazy
@@ -51,6 +56,9 @@ export function FriendsCategory({ presence }: FriendsCategoryProps) {
   const remove = useFriendsStore((s) => s.remove)
   const { identity } = useIdentity()
   const [pendingRemoval, setPendingRemoval] = useState<Friend | null>(null)
+  // Who the prompt describes. It outlives pendingRemoval, so the words don't
+  // vanish while the prompt fades out.
+  const [described, setDescribed] = useState<Friend | null>(null)
   const [removing, setRemoving] = useState(false)
   const removalInFlight = useRef(false)
   const removalOpener = useRef<HTMLButtonElement | null>(null)
@@ -149,6 +157,7 @@ export function FriendsCategory({ presence }: FriendsCategoryProps) {
             removalSucceeded.current = false
             removalOpener.current = opener
             setPendingRemoval(friend)
+            setDescribed(friend)
           }
         }}
       />
@@ -174,19 +183,17 @@ export function FriendsCategory({ presence }: FriendsCategoryProps) {
         >
           <DialogHeader>
             <DialogTitle>{copy.confirm.title}</DialogTitle>
-            <DialogDescription>
-              {pendingRemoval
-                ? copy.confirm.body(
-                    pendingRemoval.display_name?.trim() ||
-                      copy.defaultFriendDisplay
-                  )
-                : ''}
-            </DialogDescription>
           </DialogHeader>
+          {described ? <FriendSummary friend={described} /> : null}
+          <DialogDescription>
+            {copy.confirm.body(
+              described?.display_name?.trim() || copy.defaultFriendDisplay
+            )}
+          </DialogDescription>
           <DialogFooter>
             <Button
               type="button"
-              variant="ghost"
+              variant="outline"
               onClick={() => setPendingRemoval(null)}
               disabled={removing}
             >
@@ -205,6 +212,27 @@ export function FriendsCategory({ presence }: FriendsCategoryProps) {
         </DialogContent>
       </Dialog>
     </>
+  )
+}
+
+// Who the prompt is about, so nobody removes the wrong friend.
+function FriendSummary({ friend }: { friend: Friend }) {
+  const name = friend.display_name?.trim()
+  const short = shortPubkey(friend.ed_pubkey_hex)
+  return (
+    <div className="flex items-center gap-4">
+      <Avatar size="lg">
+        <AvatarFallback>{(name || short).slice(0, 1)}</AvatarFallback>
+      </Avatar>
+      <div className="min-w-0">
+        {name ? (
+          <p className="truncate text-base font-medium text-text-primary">
+            {name}
+          </p>
+        ) : null}
+        <p className="font-mono text-xs text-text-muted">{short}</p>
+      </div>
+    </div>
   )
 }
 

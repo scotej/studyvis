@@ -1,7 +1,8 @@
-import { UsersIcon } from 'lucide-react'
-
-import { Button } from '@/components/ui/button'
-import { tokens } from '@/design/tokens'
+import {
+  OnboardingStep,
+  StepChoice,
+  StepHelp,
+} from '@/components/OnboardingStep'
 import { strings } from '@/strings'
 
 export type InterruptedSessionViewProps = {
@@ -45,66 +46,54 @@ export function InterruptedSessionView({
   onEnd,
 }: InterruptedSessionViewProps) {
   const copy = strings.session.interrupted
+  const started = startedLine(startedAt, now)
   return (
-    <main
-      aria-label={copy.ariaLabel}
-      className="flex min-h-full flex-col items-center justify-center bg-bg-base px-4 py-4 text-text-primary sm:px-6 sm:py-6"
+    <OnboardingStep
+      ariaLabel={copy.ariaLabel}
+      title={copy.heading}
+      intro={<p>{copy.body}</p>}
+      dialogue={
+        <StepHelp
+          sprite="sessions"
+          text={copy.rejoinHelp}
+          detail={copy.footnote}
+        />
+      }
     >
-      <div
-        className="flex w-full flex-col items-center gap-6 text-center"
-        // Text-dense centered card → the §12 reading measure.
-        style={{ maxWidth: tokens.sizes.readingMaxWidth }}
-      >
-        <div className="flex size-12 items-center justify-center rounded-full bg-bg-raised text-text-secondary">
-          <UsersIcon className="size-6" aria-hidden />
-        </div>
-        <header className="flex flex-col items-center gap-3">
-          <p className="text-xs font-medium tracking-wide text-text-muted uppercase">
-            {copy.eyebrow}
-          </p>
-          <h1 className="text-2xl font-semibold tracking-tight">
-            {copy.heading}
-          </h1>
-          <p className="max-w-md text-sm leading-snug text-text-secondary">
-            {copy.body}
-          </p>
-        </header>
-        <div className="flex max-w-md flex-col gap-1 text-sm leading-snug text-text-secondary">
-          {studyTopic ? (
-            <p>
-              {copy.topicBefore}
-              <span className="font-medium text-text-primary">
-                {studyTopic}
-              </span>
-              {copy.topicAfter}
-            </p>
-          ) : null}
-          <p>{startedLine(startedAt, now)}</p>
-        </div>
-        <div className="flex w-full max-w-xs flex-col gap-3">
-          <Button
-            size="lg"
-            autoFocus
-            onClick={onRejoin}
-            disabled={rejoining}
-            aria-disabled={rejoining || undefined}
-          >
-            {rejoining ? copy.rejoining : copy.rejoinCta}
-          </Button>
-          <Button
-            size="lg"
-            variant="outline"
-            onClick={onEnd}
-            disabled={rejoining}
-            aria-disabled={rejoining || undefined}
-          >
-            {copy.endCta}
-          </Button>
-        </div>
-        <p className="max-w-md text-xs leading-snug text-text-muted">
-          {copy.footnote}
+      <div className="flex max-w-3xl flex-col gap-0.5">
+        <p className="text-xs font-semibold text-accent-value">
+          {copy.eyebrow}
         </p>
+        {studyTopic ? (
+          <>
+            <p className="text-lg font-semibold break-words text-text-primary">
+              {studyTopic}
+            </p>
+            <p className="text-sm text-text-muted">{started}</p>
+          </>
+        ) : (
+          <p className="text-base text-text-primary">{started}</p>
+        )}
       </div>
-    </main>
+      <div className="flex flex-col gap-2">
+        <StepChoice
+          sprite="friends"
+          label={rejoining ? copy.rejoining : copy.rejoinCta}
+          help={copy.rejoinHelp}
+          detail={copy.footnote}
+          autoFocus
+          onClick={onRejoin}
+          disabled={rejoining}
+        />
+        <StepChoice
+          sprite="door"
+          label={copy.endCta}
+          help={copy.endHelp}
+          detail={copy.footnote}
+          onClick={onEnd}
+          disabled={rejoining}
+        />
+      </div>
+    </OnboardingStep>
   )
 }

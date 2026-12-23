@@ -1,23 +1,40 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { expect, userEvent, within } from 'storybook/test'
 
+import { PageShell, SidebarItem } from '@/components/PageShell'
 import { computeInsights, computeStats, DashboardView } from '@/features/stats'
 import type { AuditEventRecord } from '@/lib/db/audit'
 import type { Friend } from '@/lib/db/friends'
 import type { SessionRecord } from '@/lib/db/sessions'
+import { strings } from '@/strings'
 
 // Render the pure view directly with synthetic data, the same pattern as
-// Report.stories.tsx. The decorator reproduces the exact width the Stats
-// category renders at in production (Settings pane, max-w-2xl) so the
-// 30-bar chart is visually verified under the real constraint.
+// Report.stories.tsx. The decorator is the page it lives on in production, so
+// the figures, the year and the 30-bar chart are seen at their real width and
+// the dialogue box explains them.
 const meta = {
   title: 'Features/Stats/Dashboard',
   component: DashboardView,
-  parameters: { layout: 'padded' },
+  parameters: { layout: 'fullscreen' },
   decorators: [
     (Story) => (
-      <div className="mx-auto w-full max-w-2xl rounded-lg border border-border-subtle bg-bg-base px-8 py-8">
+      <PageShell
+        name={strings.settings.heading}
+        sidebar={
+          <nav aria-label={strings.settings.navAriaLabel}>
+            <SidebarItem sprite="stats" aria-current="page">
+              {strings.settings.nav.stats}
+            </SidebarItem>
+          </nav>
+        }
+        title={strings.settings.nav.stats}
+        sectionLabel={strings.settings.sectionAriaLabel(
+          strings.settings.nav.stats
+        )}
+        help={{ idle: strings.settings.dialogueIdle, sprite: 'stats' }}
+      >
         <Story />
-      </div>
+      </PageShell>
     ),
   ],
 } satisfies Meta<typeof DashboardView>
@@ -29,6 +46,7 @@ const DAY = 86_400_000
 const NOW = Date.UTC(2026, 4, 18, 12, 0, 0) // 2026-05-18T12:00:00Z
 const ALICE = 'a'.repeat(64)
 const BO = 'b'.repeat(64)
+const ME = 'c'.repeat(64)
 
 let n = 0
 function session(over: Partial<SessionRecord> = {}): SessionRecord {
@@ -46,6 +64,8 @@ function session(over: Partial<SessionRecord> = {}): SessionRecord {
     confident_samples: null,
     skipped_samples: null,
     ai_enabled: null,
+    // Insights count a distraction only when the session says whose it is.
+    local_ed_pubkey: ME,
     ...over,
   }
 }
@@ -77,7 +97,7 @@ function distraction(
   return {
     session_id: sessionId,
     ts: sessionStart + offsetMin * 60_000,
-    who: ALICE,
+    who: ME,
     kind,
     detail: JSON.stringify({ severity: 'moderate', reasoning }),
     sig: `${sessionId}-${kind}-${offsetMin}`,
@@ -94,7 +114,7 @@ export const Empty: Story = {
 
 // 1 session — a single bar, a one-day streak, one partner, one score. AI ran
 // but logged no distractions, so focus insights shows the shared
-// no-distractions card over a one-point trend.
+// no-distractions line over a one-point trend.
 const singleSession = [
   session({
     total_minutes: 25,
@@ -151,8 +171,51 @@ export const PopulatedMonth: Story = {
   },
 }
 
+// The dialogue box says what a figure counts while the cursor is on it.
+export const ExplainsAFigure: Story = {
+  args: PopulatedMonth.args,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.hover(canvas.getByText(strings.stats.streak.label))
+    await expect(canvas.getByRole('status')).toHaveTextContent(
+      'Days in a row with a session'
+    )
+  },
+}
+
+// A long name and a long reason wrap inside their column.
+export const LongNames: Story = {
+  args: {
+    summary: computeStats(
+      busyMonthSessions,
+      [
+        {
+          ...friends[0],
+          display_name: 'Alexandria Montgomery-Featherstonehaugh the Third',
+        },
+        friends[1],
+      ],
+      NOW,
+      'UTC'
+    ),
+    insights: computeInsights(
+      busyMonthSessions,
+      busyMonthSessions.map((s, i) =>
+        distraction(
+          s.id,
+          s.started_at ?? NOW,
+          i,
+          i % 2 === 0
+            ? 'the window in front is a video streaming site and the lecture notes behind it have not moved for several minutes'
+            : 'phone notifications'
+        )
+      )
+    ),
+  },
+}
+
 // R6 — most sessions are unscored: "Average" over 2 of 40 sessions. The
-// score tile surfaces the denominator prominently instead of letting "87"
+// score keeps "From 2 of 40 sessions" in view instead of letting "87"
 // over-read.
 export const SparselyScored: Story = {
   args: {

@@ -1,0 +1,274 @@
+/* The pixel UI: the shapes every StudyVis screen shares (DESIGN-SYSTEM.md §4).
+ *
+ * The look is Ankimon's pixel UI. This file holds geometry only: corners,
+ * frames, the cursor. Colors stay in Tailwind token classes next to the markup,
+ * so scripts/check-contrast.ts can see what sits on what.
+ *
+ * Small parts are `pixel-notch` plus an `edge-*` color. Both are inset, because
+ * the notch clips anything drawn outside the part. */
+
+/* Neither may inherit, or a part would pass its own corner and frame on to the
+   parts inside it. */
+@property --step {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 2px;
+}
+@property --edge {
+  syntax: '<color>';
+  inherits: false;
+  initial-value: transparent;
+}
+
+/* Stepped corners. Set [--step:3px] for larger steps. */
+@utility pixel-notch {
+  clip-path: polygon(
+    0 var(--step),
+    var(--step) var(--step),
+    var(--step) 0,
+    calc(100% - var(--step)) 0,
+    calc(100% - var(--step)) var(--step),
+    100% var(--step),
+    100% calc(100% - var(--step)),
+    calc(100% - var(--step)) calc(100% - var(--step)),
+    calc(100% - var(--step)) 100%,
+    var(--step) 100%,
+    var(--step) calc(100% - var(--step)),
+    0 calc(100% - var(--step))
+  );
+}
+
+/* A 2px frame drawn inside the part: `edge-border-default`,
+   `focus-visible:edge-accent-cursor`. `edge-none` takes it away. */
+@utility edge-* {
+  --edge: --value(--color-*);
+  box-shadow: inset 0 0 0 2px var(--edge);
+}
+@utility edge-none {
+  box-shadow: none;
+}
+
+/* The large stepped frame: dialogue boxes, pop-ups and open menus. At most one
+   of each per screen. It paints its own fill, so give it no background, and it
+   takes 12px on each side before any padding. The picture already fills the
+   middle; the background repeats it for axe, which can't see a border-image and
+   would measure the text against whatever is behind the frame. */
+@utility pixel-box {
+  border: 12px solid transparent;
+  border-image: var(--frame) 12 fill;
+  background: var(--bg-raised) padding-box;
+}
+
+/* A ring whose line follows steps deeper than the 2px frame, where `edge-*`
+   alone would leave gaps at the corners. The part is the line, in its `edge-*`
+   color, and a plate covers the inside. For radio buttons, hollow
+   status dots and the lone button beside a page title. */
+@utility pixel-ring {
+  position: relative;
+  isolation: isolate;
+  background: var(--edge);
+  --step: 4px;
+  clip-path: polygon(
+    0 var(--step),
+    2px var(--step),
+    2px 2px,
+    var(--step) 2px,
+    var(--step) 0,
+    calc(100% - var(--step)) 0,
+    calc(100% - var(--step)) 2px,
+    calc(100% - 2px) 2px,
+    calc(100% - 2px) var(--step),
+    100% var(--step),
+    100% calc(100% - var(--step)),
+    calc(100% - 2px) calc(100% - var(--step)),
+    calc(100% - 2px) calc(100% - 2px),
+    calc(100% - var(--step)) calc(100% - 2px),
+    calc(100% - var(--step)) 100%,
+    var(--step) 100%,
+    var(--step) calc(100% - 2px),
+    2px calc(100% - 2px),
+    2px calc(100% - var(--step)),
+    0 calc(100% - var(--step))
+  );
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 2px;
+    z-index: -1;
+    background: var(--ring-fill, var(--bg-sunk));
+    clip-path: inherit;
+    --step: 4px;
+  }
+}
+
+/* The bevel of the one main button, and of a cost badge. */
+@utility pixel-bevel {
+  box-shadow:
+    inset 0 -3px var(--accent-shade),
+    inset 0 2px var(--accent-shine);
+}
+@utility pixel-bevel-badge {
+  box-shadow:
+    inset 0 -3px color-mix(in srgb, var(--accent-badge) 65%, black),
+    inset 0 2px color-mix(in srgb, var(--accent-badge) 55%, white);
+}
+
+/* Keyboard focus on a filled part. Gold alone is too close to the fill, so a
+   line of the text color sits between them. */
+@utility pixel-focus-fill {
+  box-shadow:
+    inset 0 0 0 2px var(--accent-cursor),
+    inset 0 0 0 4px var(--text-inverse);
+}
+
+/* Keycap: a frame with a deeper lower edge. */
+@utility pixel-key {
+  box-shadow:
+    inset 0 0 0 2px var(--border-key),
+    inset 0 -4px var(--border-key);
+}
+
+/* The bar under the open tab, and under the one with the keyboard. */
+@utility underbar-* {
+  --edge: --value(--color-*);
+  box-shadow: inset 0 -3px 0 var(--edge);
+}
+
+/* The gold cursor. It hangs in the left margin so that names line up with
+   titles. Put it on the name with a variant: `data-[current]:pixel-cursor`. */
+@utility pixel-cursor {
+  position: relative;
+  &::before {
+    content: '';
+    position: absolute;
+    top: calc(50% - 7px);
+    left: var(--cursor-x, -20px);
+    width: 9px;
+    height: 14px;
+    background: var(--accent-cursor);
+    clip-path: polygon(
+      0 0,
+      33% 0,
+      33% 16%,
+      66% 16%,
+      66% 33%,
+      100% 33%,
+      100% 67%,
+      66% 67%,
+      66% 84%,
+      33% 84%,
+      33% 100%,
+      0 100%
+    );
+  }
+}
+
+/* A pixel chevron that points right. Rotate it for the other directions. */
+@utility pixel-chevron {
+  display: block;
+  flex: none;
+  width: 6px;
+  height: 10px;
+  background: currentColor;
+  clip-path: path('M0 0h2v2H0zM2 2h2v2H2zM4 4h2v2H4zM2 6h2v2H2zM0 8h2v2H0z');
+}
+
+/* A pixel tick, for a checkbox and the chosen item of a menu. */
+@utility pixel-tick {
+  display: block;
+  flex: none;
+  width: 12px;
+  height: 10px;
+  background: currentColor;
+  clip-path: polygon(
+    10px 0,
+    12px 0,
+    12px 4px,
+    10px 4px,
+    10px 6px,
+    8px 6px,
+    8px 8px,
+    6px 8px,
+    6px 10px,
+    4px 10px,
+    4px 8px,
+    2px 8px,
+    2px 6px,
+    0 6px,
+    0 2px,
+    2px 2px,
+    2px 4px,
+    4px 4px,
+    4px 6px,
+    6px 6px,
+    6px 4px,
+    8px 4px,
+    8px 2px,
+    10px 2px
+  );
+}
+
+/* A pixel cross, for closing something. */
+@utility pixel-cross {
+  display: block;
+  flex: none;
+  width: 12px;
+  height: 12px;
+  background: currentColor;
+  clip-path: path(
+    'M0 0h2v2H0zM10 0h2v2h-2zM2 2h2v2H2zM8 2h2v2H8zM4 4h4v4H4zM2 8h2v2H2zM8 8h2v2H8zM0 10h2v2H0zM10 10h2v2h-2z'
+  );
+}
+
+/* A sparkle on something good that is waiting, such as an invite. Never use it
+   for an error or a cost. It twinkles frame by frame, like a sprite. */
+@utility pixel-sparkle {
+  position: relative;
+  display: block;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--accent-reward);
+    clip-path: polygon(
+      6px 0,
+      8px 0,
+      8px 4px,
+      10px 4px,
+      10px 6px,
+      14px 6px,
+      14px 8px,
+      10px 8px,
+      10px 10px,
+      8px 10px,
+      8px 14px,
+      6px 14px,
+      6px 10px,
+      4px 10px,
+      4px 8px,
+      0 8px,
+      0 6px,
+      4px 6px,
+      4px 4px,
+      6px 4px
+    );
+    animation: pixel-twinkle 2.6s step-end infinite;
+  }
+}
+@keyframes pixel-twinkle {
+  0%,
+  78%,
+  100% {
+    transform: none;
+  }
+  62%,
+  72% {
+    transform: scale(0.72);
+  }
+  67% {
+    transform: scale(0.44);
+  }
+}

@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-// Design-token guard (DESIGN-SYSTEM.md §7 rule 1): every color, px value, and
+// Design-token guard (DESIGN-SYSTEM.md §7 rule 12): every color, px value, and
 // easing must come from src/design/tokens.ts, so this script walks src/ and
 // fails on hardcoded visual values — raw hex, inline cubic-bezier, px inside
 // style props, and Tailwind arbitrary-bracket px/ring/hex utilities.
@@ -17,25 +17,8 @@ const SRC = join(ROOT, 'src')
 
 const ALLOWLIST_FILES = new Set<string>([join('src', 'design', 'tokens.ts')])
 
-// Vendored shadcn primitives we cannot rewrite inside this pass: they were
-// Group D's to own in the original build plan, and their bracket-arbitraries
-// are load-bearing visuals needing a coordinated visual-design pass to replace.
 // Each entry is exempted ONLY for the named rule(s); other rules still apply.
-// TODO(V3 polish): drop this allowlist after replacing the bracketed values
-// with token-derived utilities.
 const PER_FILE_RULE_EXEMPTIONS: Record<string, ReadonlySet<string>> = {
-  // shadcn tabs internals: p-[3px], h-[calc(100%-1px)], after:bottom-[-5px],
-  // ring-[3px]. Visually load-bearing; kept until V3 polish.
-  'src/components/ui/tabs.tsx': new Set([
-    'arbitrary-bracket-px',
-    'arbitrary-bracket-ring',
-  ]),
-  // shadcn tooltip arrow: translate-y-[calc(-50%_-_2px)] rounded-[2px].
-  'src/components/ui/tooltip.tsx': new Set(['arbitrary-bracket-px']),
-  // shadcn switch thumb: translate-x-[calc(100%-2px)] is a load-bearing
-  // micro-offset for the thumb's checked-state position. Replacing it with
-  // a token requires a visual-design pass.
-  'src/components/ui/switch.tsx': new Set(['arbitrary-bracket-px']),
   // shadcn dialog content: top-[50%], left-[50%], translate-x-[-50%],
   // translate-y-[-50%], max-w-[calc(100%-2rem)] — all percentage / rem /
   // calc-without-px and pass the new rules naturally. No exemption needed.
@@ -44,6 +27,8 @@ const PER_FILE_RULE_EXEMPTIONS: Record<string, ReadonlySet<string>> = {
   // own tokens via var(--*). Allowed as a single carve-out because Sonner's
   // theming hook is its public API.
   'src/components/ui/sonner.tsx': new Set(['inline-style-string-literal']),
+  // `rounded` is a number here, not a class.
+  'src/features/ai/scoreMachine.ts': new Set(['soft-corner-shadow-or-ring']),
   // The AI dialog is its own chromeless webview window — the raw viewport
   // IS its slot, so h-screen/w-screen are correct there. (Storybook's
   // fullscreen frame also uses h-dvh, but it lives in .storybook/ outside
@@ -208,8 +193,7 @@ const RULES: WholeFileRule[] = [
     // e.g. w-[280px], p-[3px], rounded-[2px], h-[calc(100%-1px)],
     // after:bottom-[-5px]. Skips data-attribute selectors like
     // data-[state=active], CSS-variable references like [--my-var:value],
-    // and `ring-[Npx]` (handled by arbitrary-bracket-ring so the message
-    // can suggest the built-in `ring-N` width utility).
+    // and `ring-[Npx]` (handled by arbitrary-bracket-ring).
     name: 'arbitrary-bracket-px',
     scan: (text) => {
       const out: Array<{ index: number; match: string }> = []
@@ -227,9 +211,8 @@ const RULES: WholeFileRule[] = [
     },
   },
   {
-    // Tailwind ring-[Npx]: replace with the built-in `ring-N` width utility
-    // (e.g. ring-3) plus a token-named ring color (`ring-accent-ring`). Split
-    // out from arbitrary-bracket-px so the message points at the right fix.
+    // Tailwind ring-[Npx]. Rings are out altogether (soft-corner-shadow-or-ring);
+    // this catches the bracketed form, which that rule's word match leaves out.
     name: 'arbitrary-bracket-ring',
     scan: (text) => {
       const out: Array<{ index: number; match: string }> = []
@@ -260,6 +243,27 @@ const RULES: WholeFileRule[] = [
         const linePrefix = text.slice(lineStart, m.index)
         if (/(^|[^:])\/\//.test(linePrefix)) continue
         if (/^\s*\*/.test(linePrefix)) continue
+        out.push({ index: m.index, match: m[0] })
+      }
+      return out
+    },
+  },
+  {
+    // The pixel UI has stepped corners, no drop shadows and a gold focus drawn
+    // inside the part (DESIGN-SYSTEM.md §7 rules 2 and 3). Tailwind's rounded,
+    // shadow and ring utilities would bring the old look back: use
+    // `pixel-notch`, `edge-*` and `focus-visible:edge-accent-cursor`.
+    name: 'soft-corner-shadow-or-ring',
+    scan: (text) => {
+      const out: Array<{ index: number; match: string }> = []
+      const re =
+        /(?<=^|[\s'"`:])(?:rounded(?:-(?!none\b)[\w[\]().-]+)?|(?:drop-)?shadow(?:-(?!none\b)[\w[\]().-]+)?|ring(?:-[\w[\]().-]+)?)(?=$|[\s'"`])/g
+      let m: RegExpExecArray | null
+      while ((m = re.exec(text))) {
+        const lineStart = text.lastIndexOf('\n', m.index - 1) + 1
+        const linePrefix = text.slice(lineStart, m.index)
+        if (/(^|[^:])\/\//.test(linePrefix)) continue
+        if (/^\s*(?:\/?\*|\{\/\*)/.test(linePrefix)) continue
         out.push({ index: m.index, match: m[0] })
       }
       return out

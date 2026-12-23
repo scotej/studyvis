@@ -2,7 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { emit } from '@tauri-apps/api/event'
 import { getCurrentWindow } from '@tauri-apps/api/window'
-import '@fontsource-variable/inter/index.css'
+import '@fontsource-variable/outfit/index.css'
 import '@fontsource-variable/jetbrains-mono/index.css'
 import '@/design/index.css'
 

@@ -9,10 +9,12 @@ import type {
 import type { MirrorSessionSnapshot } from '@/features/mirror/sessionBridge'
 import { strings } from '@/strings'
 
+import { rowName } from './rowName'
+
 const SELF = 'a'.repeat(64)
 const ALICE = 'b'.repeat(64)
 const BLAKE = 'c'.repeat(64)
-const START = Date.UTC(2026, 9, 7, 12)
+const START = Date.now() - 25 * 60_000
 const snapshot: MirrorSessionSnapshot = {
   version: 1,
   sessionId: 'mirror-story-session',
@@ -112,7 +114,7 @@ const snapshot: MirrorSessionSnapshot = {
   pomodoro: {
     phase: 'work-25',
     preset: '25/5',
-    endsAt: Date.UTC(2029, 0, 1),
+    endsAt: Date.now() + 18 * 60_000,
     iAmBroadcaster: true,
     broadcasterName: 'You',
   },
@@ -177,6 +179,47 @@ export const Connected: Story = {
     })
   },
 }
+// A camera and a microphone made of nothing, so the story can go past the
+// permission prompt anywhere it runs.
+function stubCapture() {
+  const devices = navigator.mediaDevices
+  const original = devices.getUserMedia
+  devices.getUserMedia = async () => {
+    const canvas = document.createElement('canvas')
+    const context = canvas.getContext('2d')
+    context?.fillRect(0, 0, canvas.width, canvas.height)
+    const audio = new AudioContext().createMediaStreamDestination()
+    return new MediaStream([
+      ...canvas.captureStream().getVideoTracks(),
+      ...audio.stream.getAudioTracks(),
+    ])
+  }
+  return () => {
+    devices.getUserMedia = original
+  }
+}
+
+// On camera with the mic held open: the box is gone and the video has its room.
+export const OnCamera: Story = {
+  beforeEach: stubCapture,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(
+      canvas.getByRole('button', { name: strings.mirror.enableMedia })
+    )
+    const keepOn = canvas.getByRole('button', {
+      name: strings.mirror.keepMicrophoneOn,
+    })
+    await waitFor(() => expect(keepOn).toBeEnabled())
+    await userEvent.click(keepOn)
+    await expect(
+      canvas.getByRole('button', { name: strings.mirror.muteMicrophone })
+    ).toHaveAttribute('aria-pressed', 'true')
+    await expect(
+      canvas.queryByRole('button', { name: strings.mirror.enableMedia })
+    ).toBeNull()
+  },
+}
 export const CrowdedControls: Story = {
   args: {
     connection: connection({
@@ -238,8 +281,109 @@ export const NotificationsDialog: Story = {
     ).toBeNull()
   },
 }
+export const SettingsDialog: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(
+      canvas.getByRole('button', { name: strings.settings.openAriaLabel })
+    )
+    const body = within(canvasElement.ownerDocument.body)
+    const dialog = within(
+      await body.findByRole('dialog', { name: strings.mirror.controls })
+    )
+    // The cursor is on the row in use.
+    await userEvent.click(
+      rowName(canvasElement.ownerDocument, strings.mirror.screenRow)
+    )
+    await expect(
+      dialog.getByRole('textbox', { name: strings.mirror.topic })
+    ).toHaveValue('Linear algebra')
+  },
+}
+export const AiConsentDialog: Story = {
+  args: {
+    connection: connection({
+      snapshot: { ...snapshot, aiEnabled: false, aiEnableNeedsConsent: true },
+    }),
+  },
+  play: async ({ canvasElement }) => {
+    await userEvent.click(
+      within(canvasElement).getByRole('button', {
+        name: strings.settings.openAriaLabel,
+      })
+    )
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.click(
+      await body.findByRole('switch', { name: strings.mirror.aiEnable })
+    )
+    await waitFor(() =>
+      expect(
+        body.getByRole('dialog', {
+          name: strings.settings.ai.benchmarkWarning.title,
+        })
+      ).toBeVisible()
+    )
+  },
+}
+export const TalkToAi: Story = {
+  args: {
+    connection: connection({
+      snapshot: {
+        ...snapshot,
+        aiAction: {
+          pending: false,
+          text: 'Approved. Five minutes, then back to problem four.',
+          tone: 'approved',
+        },
+      },
+    }),
+  },
+  play: async ({ canvasElement }) => {
+    await userEvent.click(
+      within(canvasElement).getByRole('button', {
+        name: strings.mirror.aiAction,
+      })
+    )
+    await expect(
+      await within(canvasElement.ownerDocument.body).findByRole('dialog', {
+        name: strings.mirror.aiAction,
+      })
+    ).toBeInTheDocument()
+  },
+}
+export const LongTopic: Story = {
+  args: {
+    connection: connection({
+      snapshot: {
+        ...snapshot,
+        declaredTopic:
+          'Organic chemistry problem set seven, then the whole of the reading for Thursday morning',
+        hadAnyPeer: false,
+        peers: {},
+        tiles: snapshot.tiles.slice(0, 1),
+      },
+    }),
+  },
+}
+export const Ended: Story = {
+  args: {
+    connection: connection({
+      status: 'disconnected',
+      snapshot: { ...snapshot, status: 'ended' },
+    }),
+  },
+}
 export const Pairing: Story = {
   args: { connection: connection({ status: 'pairing', snapshot: null }) },
+}
+export const PairingFailed: Story = {
+  args: {
+    connection: connection({
+      status: 'pairing',
+      snapshot: null,
+      error: 'rejected',
+    }),
+  },
 }
 export const PairingRateLimited: Story = {
   args: {

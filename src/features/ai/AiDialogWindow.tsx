@@ -5,6 +5,9 @@ import {
   type AiResponseTone,
 } from '@/components/AiResponseBubble'
 import { AiTextBox } from '@/components/AiTextBox'
+import { Sprite } from '@/components/Sprite'
+import { Kbd } from '@/components/ui/kbd'
+import { Skeleton } from '@/components/ui/skeleton'
 import { strings } from '@/strings'
 
 import { handleUserText, AiAgentError } from './aiAgent'
@@ -245,7 +248,7 @@ export function AiDialogWindow({
         ...s,
         response: {
           text: strings.ai.dialog.contextMissing,
-          tone: 'denied',
+          tone: 'error',
         },
       }))
       return
@@ -291,7 +294,7 @@ export function AiDialogWindow({
             pending: false,
             response: {
               text: strings.ai.dialog.breakNeedsApp,
-              tone: 'denied',
+              tone: 'error',
             },
           })
           return
@@ -361,23 +364,27 @@ export function AiDialogWindow({
       setState((s) => ({
         ...s,
         pending: false,
-        response: { text, tone: 'denied' },
+        response: { text, tone: 'error' },
       }))
     }
   }, [context, effective.pending, handle, runtime, state.text])
 
+  const copy = strings.ai.dialog
   return (
+    // No background and no padding: the frame is the whole window, and the
+    // desktop shows through its stepped corners (ai_dialog.rs).
     <div
       data-testid="ai-dialog-window"
-      className="flex h-screen w-screen items-center justify-center bg-transparent p-4"
+      className="flex h-screen w-screen items-center justify-center bg-transparent"
     >
-      <div className="w-full max-w-md rounded-xl border border-border-default bg-bg-raised p-4 shadow-lg">
-        <header className="mb-3 flex items-center justify-between">
-          <span className="text-sm font-medium text-text-primary">
-            {strings.ai.dialog.header}
-          </span>
-          <span className="text-xs text-text-secondary">
-            {strings.ai.dialog.hint}
+      <div
+        // The caps are the size of the window, for hosts that are larger.
+        className="pixel-box flex h-full max-h-55 w-full max-w-115 animate-in flex-col gap-3 px-2.5 pb-1 fade-in-0"
+      >
+        <header className="flex shrink-0 items-center justify-between gap-4">
+          <h1 className="text-lg font-bold text-text-primary">{copy.header}</h1>
+          <span className="flex items-center gap-1.5 text-xs text-text-muted">
+            <Kbd>{copy.hintKey}</Kbd> {copy.hintAction}
           </span>
         </header>
         <AiTextBox
@@ -385,15 +392,30 @@ export function AiDialogWindow({
           onChange={(next) => setState((s) => ({ ...s, text: next }))}
           onSubmit={submit}
           pending={effective.pending}
+          className="shrink-0"
         />
         {effective.response ? (
-          <div className="mt-3">
+          // A long answer scrolls here, because the window can't grow. The tab
+          // stop lets the arrow keys scroll it.
+          <div tabIndex={0} className="min-h-0 flex-1 overflow-y-auto py-0.5">
             <AiResponseBubble
               text={effective.response.text}
               tone={effective.response.tone}
             />
           </div>
-        ) : null}
+        ) : (
+          <div className="flex items-center gap-3.5 py-0.5">
+            <Sprite name="ai" size="md" />
+            {effective.pending ? (
+              <div aria-hidden="true" className="flex flex-1 flex-col gap-2">
+                <Skeleton className="h-4 w-4/5 bg-bg-selection" />
+                <Skeleton className="h-4 w-1/2 bg-bg-selection" />
+              </div>
+            ) : (
+              <p className="text-sm text-text-muted">{copy.idle}</p>
+            )}
+          </div>
+        )}
       </div>
     </div>
   )

@@ -29,6 +29,21 @@ const MOCK_WORDS = [
   'bridge',
 ]
 
+const BAD_CHECKSUM_WORDS = [
+  'ocean',
+  'ladder',
+  'cinnamon',
+  'trumpet',
+  'copper',
+  'hammer',
+  'pink',
+  'mirror',
+  'quarter',
+  'fold',
+  'pencil',
+  'bridge',
+]
+
 type StoryArgs = {
   initialTab: AddFriendTab
   initialMode?: AddFriendMode
@@ -36,6 +51,7 @@ type StoryArgs = {
   missingDisplayName: boolean
   myCardLink?: string | null
   cardBuildError?: boolean
+  initialWords?: string[]
 }
 
 function Harness({
@@ -45,6 +61,7 @@ function Harness({
   missingDisplayName,
   myCardLink = MOCK_CARD_LINK,
   cardBuildError = false,
+  initialWords,
 }: StoryArgs) {
   const [open, setOpen] = useState(true)
   const [tab, setTab] = useState<AddFriendTab>(initialTab)
@@ -74,8 +91,9 @@ function Harness({
         }}
         onCancel={() => setOpen(false)}
         onCopyLink={async () => true}
+        initialWords={initialWords}
       />
-      <Toaster position="bottom-right" />
+      <Toaster />
     </>
   )
 }
@@ -119,7 +137,7 @@ export const CardBuildError: Story = {
   },
 }
 
-// Legacy 12-word live-pairing surface (reached via the "older StudyVis?" link).
+// Legacy 12-word live-pairing surface (reached via the "older StudyVis?" button).
 export const PreState: Story = {
   args: {
     initialTab: 'host',
@@ -171,6 +189,27 @@ export const JoinForm: Story = {
     initialTab: 'join',
     phase: { kind: 'idle' },
     missingDisplayName: false,
+  },
+}
+
+// Halfway through typing: listed words get a tick, and a word that isn't on the
+// list gets a cross and a red frame.
+export const JoinFormPartlyFilled: Story = {
+  args: {
+    initialTab: 'join',
+    phase: { kind: 'idle' },
+    missingDisplayName: false,
+    initialWords: [...BAD_CHECKSUM_WORDS.slice(0, 6), 'studyvis'],
+  },
+}
+
+// Twelve listed words that don't add up to a code, so Connect stays off.
+export const JoinFormBadChecksum: Story = {
+  args: {
+    initialTab: 'join',
+    phase: { kind: 'idle' },
+    missingDisplayName: false,
+    initialWords: BAD_CHECKSUM_WORDS,
   },
 }
 

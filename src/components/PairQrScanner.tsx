@@ -107,7 +107,7 @@ export function PairQrScanner({
   }, [])
 
   return (
-    <div className="overflow-hidden rounded-lg border border-border-default bg-bg-surface">
+    <div className="pixel-notch bg-bg-sunk [--step:3px]">
       <video
         ref={videoRef}
         className="aspect-square w-full object-cover"

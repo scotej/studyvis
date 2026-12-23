@@ -166,11 +166,17 @@ fetch_one() (
   case "$asset" in
     *.tar.gz) tar -xzf "$archive" -C "$extract_dir" ;;
     *.zip)
-      if ! command -v unzip >/dev/null 2>&1; then
-        echo "fetch-llama-server: unzip not on PATH; cannot extract $asset" >&2
+      # GitHub's windows-2025 image dropped unzip. Windows itself ships bsdtar,
+      # which reads zip archives; Git Bash's own `tar` is GNU tar and can't.
+      if command -v unzip >/dev/null 2>&1; then
+        unzip -q "$archive" -d "$extract_dir"
+      elif command -v cygpath >/dev/null 2>&1 && [ -x "$(cygpath -S)/tar.exe" ]; then
+        "$(cygpath -S)/tar.exe" -xf "$(cygpath -w "$archive")" \
+          -C "$(cygpath -w "$extract_dir")"
+      else
+        echo "fetch-llama-server: need unzip or Windows tar.exe to extract $asset" >&2
         exit 1
       fi
-      unzip -q "$archive" -d "$extract_dir"
       ;;
     *) echo "fetch-llama-server: unknown archive type for $asset" >&2; exit 1 ;;
   esac

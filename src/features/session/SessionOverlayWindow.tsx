@@ -1,11 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import {
-  AlertTriangleIcon,
-  CircleAlertIcon,
-  MessageSquareIcon,
-  XIcon,
-} from 'lucide-react'
 
+import { Sprite } from '@/components/Sprite'
+import { Button } from '@/components/ui/button'
+import type { SpriteName } from '@/design/sprites'
+import { cn } from '@/lib/utils'
 import { strings } from '@/strings'
 
 import {
@@ -16,8 +14,8 @@ import {
   SESSION_OVERLAY_PRESENT,
   SESSION_OVERLAY_READY,
   SESSION_OVERLAY_UPDATE,
+  type SessionOverlayItem,
   type SessionOverlaySnapshot,
-  type SessionOverlayTone,
   type SessionOverlayUpdatePayload,
 } from './sessionOverlay'
 
@@ -170,17 +168,23 @@ export function SessionOverlayWindow({
       ref={frameRef}
       className="flex w-full items-start justify-end bg-transparent p-4"
     >
+      {/* The window is transparent and floats over other apps, so nothing is
+          drawn outside the frame. The frame paints its own fill, as a border
+          image; the background under it lets a contrast audit see the color. */}
       <section
         data-testid="session-overlay-window"
         role={item.tone === 'neutral' ? 'status' : 'alert'}
         aria-atomic="true"
-        className={`group relative flex min-h-24 w-full gap-3 rounded-xl border bg-bg-raised p-4 pr-12 shadow-md ${toneBorder(item.tone)}`}
+        className="group pixel-box relative flex min-h-24 w-full items-center gap-4 pr-7 pl-2"
       >
-        <span className={`mt-0.5 shrink-0 ${toneText(item.tone)}`} aria-hidden>
-          {toneIcon(item.tone)}
-        </span>
+        <Sprite name={itemSprite(item)} size="md" />
         <div className="min-w-0 flex-1">
-          <strong className="block text-sm font-semibold text-text-primary">
+          <strong
+            className={cn(
+              'block text-base leading-tight font-bold',
+              titleColor(item)
+            )}
+          >
             {item.title}
           </strong>
           <div
@@ -188,39 +192,35 @@ export function SessionOverlayWindow({
             role="region"
             aria-label={item.title}
             tabIndex={0}
-            className="mt-1 overflow-y-auto whitespace-pre-wrap break-words rounded-sm text-sm leading-snug text-text-secondary outline-none focus-visible:ring-2 focus-visible:ring-accent-ring"
+            className="mt-1 overflow-y-auto text-sm leading-snug break-words whitespace-pre-wrap text-text-secondary"
             style={{ maxHeight: SESSION_OVERLAY_BODY_MAX_HEIGHT }}
           >
             {item.body}
           </div>
         </div>
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="icon-xs"
           onClick={dismiss}
           aria-label={strings.common.actions.close}
-          className="pointer-events-none absolute right-2 top-2 inline-flex size-8 items-center justify-center rounded-md text-text-secondary opacity-0 outline-none transition-opacity hover:bg-bg-sunk hover:text-text-primary focus-visible:pointer-events-auto focus-visible:opacity-100 focus-visible:ring-3 focus-visible:ring-accent-ring group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100"
+          className="pointer-events-none absolute top-0 right-0 opacity-0 group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100 focus-visible:pointer-events-auto focus-visible:opacity-100"
         >
-          <XIcon className="size-4" aria-hidden />
-        </button>
+          <span aria-hidden="true" className="pixel-cross" />
+        </Button>
       </section>
     </div>
   )
 }
 
-function toneBorder(tone: SessionOverlayTone): string {
-  if (tone === 'alerted') return 'border-status-alerted/60'
-  if (tone === 'warning') return 'border-status-warning/60'
-  return 'border-border-default'
+function itemSprite(item: SessionOverlayItem): SpriteName {
+  if (item.tone !== 'neutral') return 'warning'
+  return item.category === 'chat' ? 'chat' : 'notifications'
 }
 
-function toneText(tone: SessionOverlayTone): string {
-  if (tone === 'alerted') return 'text-status-alerted'
-  if (tone === 'warning') return 'text-status-warning'
-  return 'text-accent-default'
-}
-
-function toneIcon(tone: SessionOverlayTone) {
-  if (tone === 'alerted') return <CircleAlertIcon className="size-5" />
-  if (tone === 'warning') return <AlertTriangleIcon className="size-5" />
-  return <MessageSquareIcon className="size-5" />
+// The words say what happened; the color only ranks them.
+function titleColor(item: SessionOverlayItem): string {
+  if (item.tone === 'alerted') return 'text-status-alerted'
+  if (item.tone === 'warning') return 'text-status-warning'
+  return 'text-text-primary'
 }

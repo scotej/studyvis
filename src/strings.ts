@@ -47,8 +47,9 @@ export const strings = {
     resumed: 'Controls stay here while the desktop reconnects.',
     takeover:
       'Desktop capture is paused. Choose your camera, microphone, and screen in the browser. Stop the companion to use this desktop again.',
-    disconnected:
-      'Desktop disconnected. Your session continues on the desktop. If StudyVis closed or restarted, rejoin the session there. This page reconnects automatically.',
+    disconnected: 'Desktop disconnected.',
+    disconnectedDetail:
+      'Your session continues on the desktop. If StudyVis closed or restarted, rejoin the session there. This page reconnects automatically.',
     pairing: 'Connect to your desktop',
     password: 'Pairing password',
     pair: 'Connect',
@@ -104,21 +105,28 @@ export const strings = {
     enableMedia: 'Enable camera and microphone',
     retryMedia: 'Try camera and microphone again',
     enableAudio: 'Enable session audio',
+    enableAudioShort: 'Enable',
+    audioRow: 'Session audio',
+    audioHelp:
+      "Press this if you can't hear your friends. Browsers hold sound back until you do.",
     mediaHelp:
-      'Choose this device’s camera and microphone. Your microphone starts muted. Hold Talk, or choose Keep mic on to talk while using another tab.',
+      'Use this device’s camera and mic. The mic starts muted. Hold Talk, or choose Keep mic on to talk while using another tab.',
     keepMicrophoneOn: 'Keep mic on',
     muteMicrophone: 'Mute mic',
     backgroundTalkHelp:
       'Hold to talk works while this tab has focus. Choose Keep mic on before switching tabs or apps, then Mute mic when finished. Closing or disconnecting the companion mutes it.',
-    shortcutHelp: 'Hold to talk while this tab has focus:',
     screenHelp:
       'Choose a screen for local AI checks. Sharing with friends is a separate control.',
+    screenRow: 'Screen for AI',
     screenCapture: 'Choose screen for AI',
+    screenCaptureShort: 'Choose',
     screenUnavailable:
       'This browser cannot capture a screen. Camera, microphone, chat, text AI, timers, and incoming screens remain available. AI focus checks stay paused.',
     screenFailed: "Couldn't capture the screen. Try again and choose a screen.",
     screenStop: 'Stop screen capture',
+    screenStopShort: 'Stop',
     controls: 'Session controls',
+    controlGroups: { session: 'Session', ai: 'AI', device: 'This device' },
     aiAction: 'Talk to AI',
     aiDisabled: 'Enable AI on the desktop and select a model to use it here.',
     aiEnable: 'Enable AI checks',
@@ -142,13 +150,18 @@ export const strings = {
     awakeUnavailable: 'This browser cannot keep the screen awake.',
     topic: 'Study topic',
     updateTopic: 'Update topic',
+    updateTopicShort: 'Update',
     ended:
       'This study session has ended. Return to StudyVis on your desktop for your report.',
+    disconnectRow: 'This browser',
     disconnect: 'Disconnect this browser',
+    disconnectShort: 'Disconnect',
     invalidSnapshot:
       'The desktop sent an incompatible session. Update StudyVis and reconnect.',
     offlineImages: 'Images will return when the desktop reconnects.',
-    reconnecting: `Reconnecting to your desktop${ELLIPSIS} Your camera, microphone, and screen stay on for a moment while it reconnects.`,
+    reconnecting: `Reconnecting to your desktop${ELLIPSIS}`,
+    reconnectingDetail:
+      'Your camera, microphone, and screen stay on for a moment while it reconnects.',
     notificationsTitle: 'Browser notifications',
     notificationsReady:
       'Notifications are on for this browser. Send a test to check your system settings.',
@@ -169,6 +182,8 @@ export const strings = {
 
   common: {
     loading: `Loading${ELLIPSIS}`,
+    on: 'On',
+    off: 'Off',
     actions: {
       continue: 'Continue',
       cancel: 'Cancel',
@@ -222,7 +237,11 @@ export const strings = {
       heading: 'Set up your identity',
       body: 'New to StudyVis, or moving to a new device? Either way, no account and no server.',
       createCta: 'Create a new identity',
+      createHelp:
+        'You get a new identity on this device. Next, you write down 24 words, the only way to get it back.',
       recoverCta: 'I have a 24-word backup',
+      recoverHelp:
+        "Your 24 words bring the same identity to this device. Your friends list isn't part of it, so you'll pair with them again.",
     },
     displayName: {
       ariaLabel: 'Pick a display name',
@@ -234,7 +253,8 @@ export const strings = {
     permissions: {
       ariaLabel: 'Permissions',
       heading: 'A few permissions to study together',
-      body: 'StudyVis only asks for what a session needs. You can change any of these later in Settings.',
+      body: 'StudyVis only asks for what a session needs.',
+      bodyDetail: 'You can change any of these later in Settings.',
       privacyNote:
         'Video and audio go straight to your friends. Nothing is recorded, nothing touches a server.',
       listAriaLabel: 'Permission list',
@@ -267,8 +287,11 @@ export const strings = {
     addFriend: {
       ariaLabel: 'Add your first friend',
       heading: 'Add your first friend',
-      body: 'You and a friend each generate a one-time code; pasting it on the other side pairs you. After that, sessions are one click.',
+      body: 'You and a friend each make a one-time code. Pasting it on the other side pairs you.',
+      bodyDetail: 'After that, sessions are one click.',
       addCta: 'Add a friend',
+      skipHelp: 'You can add friends from the home screen whenever you like.',
+      pairedHeading: 'Your first friend',
       paired: 'Paired. Now invite them to a session.',
       pairedDetail: "They'll be in your friends list when you're done.",
     },
@@ -302,6 +325,8 @@ export const strings = {
     step: {
       progressAriaLabel: (current: number, total: number) =>
         `Step ${current} of ${total}`,
+      // The dialogue box, before the cursor is on a choice.
+      choiceIdle: 'Point at a choice to see what it does.',
     },
   },
 
@@ -318,7 +343,7 @@ export const strings = {
     setup: {
       ariaLabel: 'Save your recovery phrase',
       heading: 'Save these 24 words somewhere safe',
-      body: 'If you lose this laptop, these words are the only way to recover this identity. Pen and paper. No cloud sync.',
+      body: 'If you lose this computer, these words are the only way to get this identity back. Pen and paper. There is no cloud copy.',
       // Shown when creating a new identity is refused because this device's
       // keychain already holds keys (e.g. identity.json was deleted but the
       // keychain entry survived). Creating fresh would abandon those keys, so
@@ -351,6 +376,9 @@ export const strings = {
         heading: 'Replace the identity on this device?',
         body: "This writes recovered keys over the ones already here. The current identity stays only on whatever device still has it, and this can't be undone.",
         cta: 'Replace identity',
+        // The picture of what happens: words → device.
+        from: 'Your 24 words',
+        to: 'This device',
       },
       // D5 — shown only when the typed words recompute to a DIFFERENT identity
       // than the one already on this device. The replacement is real and
@@ -408,7 +436,10 @@ export const strings = {
       recoverNote:
         'Still stuck? If you have your 24-word backup, you can restore your identity from it.',
       retryCta: 'Try again',
+      retryHelp: 'Reads the file again. Nothing is changed or deleted.',
       recoverCta: 'Restore from backup',
+      recoverHelp:
+        'You type your 24 words on the next screen. StudyVis asks before it replaces anything.',
     },
     // #47 E1 — identity.json parsed fine but the keychain holds no private
     // keys (file-level backup restore, keychain/Credential Manager reset).
@@ -421,7 +452,10 @@ export const strings = {
       recoverNote:
         'Restoring from your 24-word backup brings back the exact same identity — your friends and history stay intact.',
       retryCta: 'Check again',
+      retryHelp: 'Looks for the keys again. Nothing is changed or deleted.',
       recoverCta: 'Restore from backup',
+      recoverHelp:
+        'You type your 24 words on the next screen. StudyVis asks first if they belong to a different identity.',
     },
     keysInvalid: {
       ariaLabel: 'Identity keys need recovery',
@@ -430,7 +464,10 @@ export const strings = {
       recoverNote:
         'Use your original backup to keep the same identity, friends, and history.',
       retryCta: 'Check again',
+      retryHelp: 'Compares them again. Nothing is changed or deleted.',
       recoverCta: 'Restore from backup',
+      recoverHelp:
+        'You type your 24 words on the next screen. StudyVis asks first if they belong to a different identity.',
     },
     // identity.json parsed, but the OS credential store rejected the probe.
     // This is deliberately separate from keysMissing: a locked provider does
@@ -442,6 +479,7 @@ export const strings = {
       recoverNote:
         "StudyVis hasn't treated your keys as missing and won't overwrite them while the credential store is unavailable.",
       retryCta: 'Try again',
+      retryHelp: 'Opens the credential store again. Unlock it first.',
     },
   },
 
@@ -452,15 +490,25 @@ export const strings = {
     loadError: "Couldn't load your friends list.",
     list: {
       heading: 'Friends',
+      navAriaLabel: 'Main menu',
       addCta: 'Add friend',
+      // The dialogue box under the list, until the cursor is on a friend.
+      dialogueIdle: "Point at a friend to see if they're around.",
       empty: 'Add a friend to start studying together.',
+      // What happens once you have a friend, in three pictures.
+      emptySteps: {
+        ariaLabel: 'How it works',
+        swap: 'Swap codes',
+        invite: 'Send an invite',
+        study: 'Study together',
+      },
+      nameHeading: 'Name',
+      lastTogetherHeading: 'Last together',
       available: 'Available',
       // I74 — relay heartbeats are landing but no P2P heartbeat has for the
       // settle window: the friend is genuinely around, and a video session
       // very likely won't connect. Both facts in one short label.
       availableLimited: 'Available · limited connection',
-      limitedTitle:
-        "You can see each other, but a direct connection isn't forming — video sessions may not connect.",
       offline: 'Offline',
       // I74 — session-scoped recency once a friend drops offline. Beyond a
       // day we stop counting and show the plain label.
@@ -469,25 +517,43 @@ export const strings = {
         minutesAgo: (n: number) => `Offline · seen ${n} min ago`,
         hoursAgo: (n: number) => `Offline · seen ${n} hr ago`,
       },
+      // The dialogue box while the cursor is on a friend: what it means for
+      // you, then the detail.
+      explain: {
+        available: (name: string) => `${name} is available.`,
+        availableDetail: 'Invite them to start a session.',
+        limited: (name: string) =>
+          `${name} is available, but a direct connection isn't forming.`,
+        limitedDetail:
+          'You can see each other, but a video session may not connect.',
+        offline: (name: string) => `${name} is offline.`,
+        offlineDetail: "You can invite them when they're back.",
+        seenJustNow:
+          "They left just now. You can invite them when they're back.",
+        seenMinutesAgo: (n: number) =>
+          `They were last around ${n} minutes ago. You can invite them when they're back.`,
+        seenHoursAgo: (n: number) =>
+          `They were last around ${n} hour${n === 1 ? '' : 's'} ago. You can invite them when they're back.`,
+      },
       // I74 — shown once above the list while ANY friend is in the limited
       // state; the one place that says what to do about it.
       limitedHint: {
-        body: "A direct connection to some friends isn't forming, so video sessions may not connect. A TURN relay in Network settings usually fixes this.",
+        label: 'Limited connection',
+        help: "A TURN relay passes your video along when a direct connection can't form.",
+        body: "Some friends can't reach you directly, so video sessions may not connect. A TURN relay in Network settings usually fixes this.",
         cta: 'Network settings',
       },
       inviteCta: 'Invite',
       inviteAriaLabel: (name: string) => `Invite ${name}`,
+      // Always beside the words "Last together", here and in Settings → Friends.
       lastTogether: {
-        never: 'never studied together',
-        today: 'last together · today',
-        yesterday: 'last together · yesterday',
-        daysAgo: (n: number) => `last together · ${n} days ago`,
-        weeksAgo: (n: number) =>
-          `last together · ${n} week${n === 1 ? '' : 's'} ago`,
-        monthsAgo: (n: number) =>
-          `last together · ${n} month${n === 1 ? '' : 's'} ago`,
-        yearsAgo: (n: number) =>
-          `last together · ${n} year${n === 1 ? '' : 's'} ago`,
+        never: 'Not yet',
+        today: 'Today',
+        yesterday: 'Yesterday',
+        daysAgo: (n: number) => `${n} days ago`,
+        weeksAgo: (n: number) => `${n} week${n === 1 ? '' : 's'} ago`,
+        monthsAgo: (n: number) => `${n} month${n === 1 ? '' : 's'} ago`,
+        yearsAgo: (n: number) => `${n} year${n === 1 ? '' : 's'} ago`,
       },
     },
     addDialog: {
@@ -508,10 +574,11 @@ export const strings = {
       host: {
         codeAriaLabel: 'One-time pairing code',
         qrAlt: 'QR code containing your one-time pairing link',
-        qrCaption: 'Have your friend scan this — or send them the link below.',
+        qrCaption:
+          'Have your friend scan this, or send them the words or the link.',
         // F9 — the ~10-minute one-time-use lifetime is otherwise invisible.
         freshnessNote:
-          'One-time use. If a while has passed, close and reopen this to generate a fresh code.',
+          "One-time use. If it's been a while, close and reopen this for a fresh code.",
         copyAriaLabel: 'Copy pairing link to clipboard',
         copyCta: 'Copy link',
         copiedCta: 'Copied',
@@ -538,7 +605,7 @@ export const strings = {
         connected: 'Friend joined. Exchanging keys.',
         searching: 'Looking for your friend on the network.',
         hint: (wordCount: number) =>
-          `Type the ${wordCount} words, or paste the code or link your friend sent. Only BIP39 words work; anything else is flagged as you type.`,
+          `Type the ${wordCount} words, or paste the code or link your friend sent. A word that isn't on the list gets a cross.`,
         validCount: (valid: number, total: number) =>
           `${valid} / ${total} valid`,
         notInWordlist: (count: number) => `${count} not in wordlist`,
@@ -583,9 +650,8 @@ export const strings = {
           'Swap codes with your friend — no waiting for a connection, and it works even if one of you is offline.',
         yourCodeHeading: 'Your code',
         yourCodeCaption:
-          'Send this to your friend so they can add you. It only holds your public keys — safe to share anywhere.',
+          "Let your friend scan this, or send them a copy. It only holds your public keys, so it's safe to share anywhere.",
         qrAlt: 'QR code containing your StudyVis friend code',
-        qrCaption: 'Have your friend scan this, or send them the code below.',
         copyAriaLabel: 'Copy your friend code to clipboard',
         copyCta: 'Copy code',
         copiedCta: 'Copied',
@@ -606,7 +672,6 @@ export const strings = {
         pasteFailed:
           "Couldn't read a code from the clipboard. Paste it into the box instead.",
         legacyLink: 'Friend on an older StudyVis? Use a pairing code',
-        backToCards: '← Back',
       },
       // Confirm sheet shown after a friend's code is decoded — the safety-number
       // check is the man-in-the-middle defense on the remote (paste/link) path.
@@ -664,7 +729,7 @@ export const strings = {
     inviteTimeout:
       "Couldn't deliver the invite yet. We'll retry if a direct connection forms while you keep this session open.",
     inviteLimitedConnection:
-      "Your friend is online, but a direct connection isn't forming. Check TURN preference and Test connection in Network settings on both devices, then fully restart StudyVis.",
+      "Your friend is online, but a direct connection isn't forming. On both devices, open Network settings, check Use a TURN relay and run the Connection test under Your own relays. Then fully restart StudyVis.",
     // F1/F6 — the relays themselves were unreachable, so this is the user's own
     // network, not an offline friend. No retry is queued (the relay would be
     // just as unreachable), so the copy points at the network, not the friend.
@@ -688,6 +753,8 @@ export const strings = {
     talkingCta: 'Talking',
     holdToTalkAriaLabel: 'Hold to talk to everyone in the session',
     mainAriaLabel: 'Active session',
+    // The word on the header button. Its accessible name says it opens them.
+    header: { settings: 'Settings' },
     // #96 — the grid holds shared screens as well as people now, so the label
     // can no longer say "participants" and stay true.
     gridAriaLabel: 'Session participants and shared screens',
@@ -874,6 +941,10 @@ export const strings = {
       // #515 — a friend is pairing or reconnecting their browser companion.
       companionTileLabel: `Connecting browser companion${ELLIPSIS}`,
     },
+    // V2-P6 — the strip across the top of an off-task tile: the lead, then the
+    // AI's own words for why.
+    offTaskNoteAriaLabel: 'Off-task reasoning',
+    offTaskNoteLead: 'Off task.',
     // #96 — screen sharing. Everyone in the session can publish their screen
     // alongside their camera; the tiles below sit in the same grid.
     screenShare: {
@@ -991,19 +1062,20 @@ export const strings = {
       ariaLabel: 'Interrupted session',
       eyebrow: 'Session left open',
       heading: 'Pick up where you left off',
-      body: 'StudyVis closed while you were in a session. If anyone is still in the room, rejoining puts you straight back with them.',
-      // Split so the topic itself carries the emphasis, the way the session
-      // footer's hold-to-talk copy wraps its keybinding.
-      topicBefore: 'You were working on ',
-      topicAfter: '.',
+      body: 'StudyVis closed while you were in a session.',
       startedJustNow: 'It started a few moments ago.',
       startedMinutesAgo: (minutes: number) =>
         `It started ${minutes} ${minutes === 1 ? 'minute' : 'minutes'} ago.`,
       startedHoursAgo: (hours: number) =>
         `It started about ${hours} ${hours === 1 ? 'hour' : 'hours'} ago.`,
+      // Shown with either choice, so it is always in view.
       footnote: 'Either way, the time you already studied is saved.',
       rejoinCta: 'Rejoin session',
+      rejoinHelp:
+        'If anyone is still in the room, rejoining puts you straight back with them.',
       endCta: 'End session',
+      endHelp:
+        "You go to your friends list and can't rejoin this session without a new invite.",
       rejoining: 'Rejoining…',
       rejoinError: "Couldn't rejoin that session.",
     },
@@ -1076,15 +1148,37 @@ export const strings = {
     summaryMinutes: (n: number) => `${n} min`,
     summaryUnknownDuration: 'unknown duration',
     summaryMiddle: ' · Focused-time ',
+    withPeople: (names: string) => `With ${names}`,
+    figures: {
+      studied: 'Studied',
+      min: 'min',
+      unknown: 'Unknown',
+      focused: 'Focused time',
+    },
+    score: {
+      label: 'Focus score',
+      outOf: '/ 100',
+      ariaLabel: (label: string, score: number) =>
+        `${label}: ${score} out of 100`,
+    },
     privacy:
       'Reports stay on this device. Friends never see your score breakdown unless you share it.',
     identityUnavailable:
       'This session predates identity tracking, so local-only analysis cannot be reconstructed.',
     sections: {
-      topic: { heading: 'Topic', empty: 'No topic recorded.' },
-      timeline: { heading: 'Timeline', empty: 'No events were recorded.' },
+      topic: {
+        heading: 'Topic',
+        empty: 'No topic recorded.',
+        columns: { topic: 'Topic', when: 'When' },
+      },
+      timeline: {
+        heading: 'Timeline',
+        empty: 'No events were recorded.',
+        columns: { when: 'When', what: 'What happened', score: 'Score' },
+      },
       distractions: {
         heading: 'Top distractions',
+        columns: { what: 'Distraction', times: 'Times', points: 'Points lost' },
         empty: 'No distractions detected. Nice work.',
         // I83 — the same section when nothing was measured. "Nice work" is
         // earned praise for a session the AI watched and found clean; on a
@@ -1100,6 +1194,7 @@ export const strings = {
       breaks: {
         heading: 'Breaks',
         empty: 'No breaks were taken.',
+        columns: { who: 'Who', count: 'Breaks', total: 'Total time' },
         count: (n: number) => `${n} ${n === 1 ? 'break' : 'breaks'}`,
       },
       // #236 — the written account of the session, produced after it ended by
@@ -1185,6 +1280,7 @@ export const strings = {
       copyLineNoChecks: 'Score: not recorded (AI ran no checks)',
       copyLineNoConfident: 'Score: not recorded (no readable AI checks)',
     },
+    keepCopy: 'Keep a copy',
     copyCta: 'Copy report',
     copyAriaLabel: 'Copy session report to clipboard',
     timelineResizeAriaLabel: 'Resize report timeline',
@@ -1222,6 +1318,9 @@ export const strings = {
   },
 
   settings: {
+    // The dialogue box under the rows, before the cursor is on one.
+    dialogueIdle: 'Point at a row to find out more.',
+    dialogueIdleStats: 'Point at a number or a chart to find out more.',
     layoutAriaLabel: 'Settings',
     openAriaLabel: 'Open settings',
     closeAriaLabel: 'Close settings',
@@ -1364,7 +1463,7 @@ export const strings = {
       heading: 'Identity',
       displayName: {
         label: 'Display name',
-        help: 'Friends see this name next to your tile. You can change it any time.',
+        help: 'Friends see this name on your tile. You can change it any time.',
         placeholder: 'Your name',
         ariaLabel: 'Display name',
         saveCta: 'Save',
@@ -1373,12 +1472,14 @@ export const strings = {
       },
       publicKey: {
         label: 'Public key',
-        help: 'Your pseudonymous identity. Friends recognize you by this key + name.',
+        note: 'Safe to share.',
+        help: "Friends recognize you by this key and your name. It's a pseudonym.",
         copyAriaLabel: 'Copy public key',
       },
+      recoveryHeading: 'Recovery',
       recoveryPhrase: {
         sessionHelp:
-          'You can restore the same identity during a session. To restore a different identity, leave and save this session first.',
+          'You can restore the same identity during a session. To restore a different one, leave and save this session first.',
         leaveCta: 'Leave and save session',
         retrySaveCta: 'Retry saving session',
         savePendingHelp:
@@ -1388,20 +1489,22 @@ export const strings = {
         // D4 — honest copy: the 24 words are never persisted, so they cannot
         // be re-shown here and lost words are unrecoverable by design.
         // Replacement semantics live in the Restore flow.
-        help: "Your 24 words were shown once during setup and never saved — keep the original safe. Lost words can't be recovered; you'd start fresh and pair with your friends again.",
+        note: "Your 24 words were shown once, during setup, and never saved. Keep them safe. If you lose them, you'd start fresh and pair with your friends again.",
+        help: 'Swaps this identity for another one, using its own 24 words.',
         restoreCta: 'Restore a different identity',
       },
       // D3 — local friends-list backup/restore, encrypted to your own key.
       // Pairs with the 24-word recovery, which restores only the keypair.
       friendsBackup: {
         label: 'Friends backup',
-        help: 'Your 24 words restore your identity, but not your friends list. Save an encrypted copy to keep alongside them — only this identity can open it.',
+        note: 'Your 24 words restore your identity, but not your friends list. The backup is encrypted, and only this identity can open it.',
+        help: 'Saves your friends list to a file, or brings one back. Keep the file with your 24 words.',
         // Aria labels start with the visible button text (WCAG 2.5.3
         // label-in-name) so voice-control users can target them by what
         // they read.
-        exportCta: 'Export friends',
+        exportCta: 'Export',
         exportAriaLabel: 'Export friends to an encrypted backup file',
-        importCta: 'Import friends',
+        importCta: 'Import',
         importAriaLabel: 'Import friends from a backup file',
         fileFilterName: 'StudyVis friends backup',
         exportDefaultName: 'studyvis-friends',
@@ -1427,6 +1530,14 @@ export const strings = {
       heading: 'Friends',
       emptyLabel: 'No friends yet',
       emptyHelp: 'Pair with a friend from the main view to see them here.',
+      columns: {
+        name: 'Name',
+        status: 'Status',
+        studied: 'Studied together',
+        actions: 'Actions',
+      },
+      rowHelp: (name: string) =>
+        `Open Details to check that this is really ${name}. The safety number, their public key and the day you paired are in there.`,
       removeAriaLabel: (name: string) => `Remove ${name}`,
       removeCta: 'Remove',
       confirm: {
@@ -1447,25 +1558,28 @@ export const strings = {
         toggleCta: 'Details',
         showAriaLabel: (name: string) => `Show details for ${name}`,
         hideAriaLabel: (name: string) => `Hide details for ${name}`,
-        statusLabel: 'Status',
         safetyNumberLabel: 'Safety number',
-        safetyNumberHelp:
+        // A security check only works if people know how to do it, so the
+        // steps stay in view and only the reason goes to the dialogue box.
+        safetyNumberNote:
           'Read these digits aloud on a call or in person. Matching on both screens means no one has swapped keys on you since you paired.',
+        safetyNumberHelp: (name: string) =>
+          `You and ${name} see the same digits, as long as no one swapped your keys.`,
         safetyNumberPending: 'Loading your identity…',
         safetyNumberCopyAriaLabel: (name: string) =>
           `Copy the safety number for ${name}`,
         publicKeyLabel: 'Public key',
-        publicKeyHelp: "Your friend's identity key. Safe to share.",
+        publicKeyNote: 'Safe to share.',
+        publicKeyHelp: "Your friend's identity key.",
         publicKeyCopyAriaLabel: (name: string) =>
           `Copy the public key for ${name}`,
         addedLabel: 'Added',
+        addedHelp: 'The day the two of you paired.',
         addedUnknown: 'Unknown',
-        studiedLabel: 'Studied together',
-        studiedNone: 'No sessions together yet',
-        // "3 sessions · 2 h 15 min". Minutes are each session's full length,
-        // counted for every friend who was in it — not split between them.
-        studiedSummary: (sessions: string, duration: string) =>
-          `${sessions} · ${duration}`,
+        studiedNone: 'No sessions yet',
+        studiedUnknown: '—',
+        // Under the time. Minutes are each session's full length, counted for
+        // every friend who was in it — not split between them.
         studiedSessions: (n: number) =>
           `${n} ${n === 1 ? 'session' : 'sessions'}`,
         durationMinutes: (n: number) => `${n} min`,
@@ -1474,30 +1588,50 @@ export const strings = {
         studiedLoading: 'Reading your session history…',
         studiedError: "Couldn't read your session history.",
         lastTogetherLabel: 'Last together',
+        lastTogetherHelp: 'The last session you were both in.',
       },
     },
 
     sessions: {
       heading: 'Sessions',
       loadErrorLabel: "Couldn't load session history.",
+      loadErrorRowHelp:
+        'Retry reads your saved sessions from this computer again.',
       loadErrorHelp:
         'Something went wrong reading your local data. Retrying usually fixes it; restarting StudyVis helps if it keeps happening.',
       emptyLabel: 'No sessions yet',
       emptyHelp: 'Finish a session to see its report here.',
       loadingAriaLabel: 'Loading sessions',
       missing: '—',
+      columns: {
+        when: 'When',
+        topic: 'Topic',
+        length: 'Length',
+        score: 'Focus',
+        actions: 'Actions',
+      },
+      // The dialogue box while the cursor is on a session.
+      rowHelp: 'Open the report to see how this session went.',
+      rowStarted: (when: string) => `It started on ${when}.`,
+      when: {
+        justNow: 'Just now',
+        minutesAgo: (n: number) => `${n} min ago`,
+        hoursAgo: (n: number) => `${n} ${n === 1 ? 'hour' : 'hours'} ago`,
+      },
       meta: {
-        solo: 'solo',
+        solo: 'Solo',
         oneFriend: '1 friend',
         manyFriends: (n: number) => `${n} friends`,
         minutes: (n: number) => `${n} min`,
+        hours: (h: number, m: number) =>
+          m === 0 ? `${h} h` : `${h} h ${m} min`,
         score: (n: number) => `${n} / 100`,
         unknown: 'Details unavailable',
         // I83 — Settings → Sessions is the second place a user looks for a
         // missing score, and a row with no score used to be indistinguishable
         // from one where AI was off. Only rendered when the row actually
         // recorded that AI was on (ai_enabled === 1), never inferred.
-        notMeasured: 'not measured',
+        notMeasured: 'Not measured',
       },
       review: {
         cta: 'View report',
@@ -1517,7 +1651,7 @@ export const strings = {
           `Delete session ${ordinal} from ${when}`,
         confirmTitle: 'Delete this session?',
         confirmBody:
-          'This removes the session and its focus history from this device. It cannot be undone.',
+          "This removes the session and its focus history from this device. It can't be undone.",
         confirmCta: 'Delete',
         cancelCta: 'Cancel',
         deletedToast: 'Session deleted.',
@@ -1529,19 +1663,19 @@ export const strings = {
       heading: 'Appearance',
       theme: {
         label: 'Theme',
-        help: 'Switches the entire app immediately.',
+        help: 'Changes how all of StudyVis looks, right away. Match system follows your computer.',
         ariaLabel: 'Theme',
         options: {
           dark: 'Dark',
           light: 'Light',
-          auto: 'Auto (follow system)',
+          auto: 'Match system',
         },
       },
       windowStyle: {
         label: 'Window style',
-        helpRelaunchOnly: 'Applies on next relaunch.',
+        helpRelaunchOnly: 'Changes the next time StudyVis starts.',
         helpRelaunchAndDescribe:
-          'Replaces the native title bar with our own. Applies after a relaunch.',
+          "Custom swaps your computer's title bar for our own. It changes the next time StudyVis starts.",
         ariaLabel: 'Window style',
         options: {
           system: 'System',
@@ -1556,19 +1690,19 @@ export const strings = {
       },
       reduceMotion: {
         label: 'Reduce motion',
-        help: 'Collapses transitions and animations to a fade. Picks this up automatically if your OS already has reduce-motion on.',
+        help: 'Takes the movement out of menus, meters and pop-ups. If your computer already asks for less motion, StudyVis follows it.',
         ariaLabel: 'Reduce motion',
       },
       window: {
         heading: 'Window',
         remember: {
           label: 'Remember size and position',
-          help: 'Reopens the window where you left it.',
+          help: 'Opens the window where you left it, at the same size.',
           ariaLabel: 'Remember window size and position',
         },
         reset: {
           label: 'Window size',
-          help: 'Back to the default size, centered on your screen.',
+          help: 'Goes back to the default size, centered on your screen.',
           resetCta: 'Reset',
           // Starts with the visible button text (WCAG 2.5.3 label-in-name).
           resetAriaLabel: 'Reset window size and position',
@@ -1590,7 +1724,11 @@ export const strings = {
         grantedHelp: 'Your system is allowing StudyVis notifications.',
         grantedBadge: 'Allowed',
         deniedHelp:
-          "Your system is blocking StudyVis notifications, so none of the alerts below will appear — even when they're switched on.",
+          "Your system is blocking StudyVis, so none of these alerts will appear, even when they're on.",
+        // The row's explanation while it is blocked. The consequence above
+        // stays in view.
+        deniedAction:
+          'Opens your system settings, where you can allow StudyVis. If your system has never asked, Request permission may be enough.',
         requestCta: 'Request permission',
         openSettingsCta: 'Open system settings',
         stillDenied:
@@ -1598,33 +1736,34 @@ export const strings = {
         openErrorFallback: "Couldn't open your system's notification settings.",
       },
       invites: {
-        label: 'Incoming invite notifications',
-        help: 'OS-level prompt when a friend invites you to study. The in-app toast always fires.',
+        label: 'Friend invites',
+        help: 'Your computer tells you when a friend invites you to study. StudyVis shows the invite in its own window either way.',
         ariaLabel: 'Incoming invite notifications',
       },
       tray: {
-        label: 'Minimize to tray on close',
-        help: 'When on, closing the window keeps StudyVis in the tray so friends can still reach you. When off, closing exits the app.',
+        label: 'Close to tray',
+        help: 'Closing the window keeps StudyVis in the tray, so friends can still reach you. When this is off, closing the window quits the app.',
         ariaLabel: 'Minimize to tray on close',
       },
+      pomodoroHeading: 'Pomodoro',
       // N2 — opt-out: ON by default. The boundary is invisible when the
       // window is minimized to the tray, so this is the most-wanted nudge.
       pomodoro: {
-        label: 'Pomodoro break notifications',
-        help: "OS prompt when your focus block flips to a break, and back. Skipped while you're looking at the timer.",
+        label: 'Break reminders',
+        help: "Your computer tells you when your focus block turns into a break, and back. It stays quiet while you're looking at the timer.",
         ariaLabel: 'Pomodoro break notifications',
       },
       // N6 — opt-in: OFF by default (the calm default IS the accommodation;
       // no extra reduced-motion gate needed since nothing plays unless asked).
       pomodoroSound: {
-        label: 'Pomodoro chime',
-        help: 'Plays a short, quiet chime when your focus block flips to a break, and back. Off by default.',
+        label: 'Chime',
+        help: 'Plays a short, quiet sound when your focus block turns into a break, and back.',
         ariaLabel: 'Pomodoro chime',
       },
       // N3 — opt-in: OFF by default. Honest about the ~60s presence latency.
       friendOnline: {
-        label: 'Friend-online notifications',
-        help: "OS prompt when a friend comes online — a good moment to invite them. Off by default; can lag a friend's arrival by up to a minute.",
+        label: 'Friend comes online',
+        help: 'Your computer tells you when a friend comes online, a good moment to invite them. It can be up to a minute late.',
         ariaLabel: 'Friend-online notifications',
       },
     },
@@ -1633,27 +1772,29 @@ export const strings = {
       heading: 'Shortcuts',
       micToggle: {
         label: 'Always-on microphone',
-        help: 'Keep your microphone on without holding push to talk.',
+        help: 'Keeps your microphone on without holding push to talk. Press it again to turn it off.',
       },
       pttFriends: {
-        label: 'Push to talk · friends',
-        help: 'Hold to unmute your microphone for everyone in the session.',
+        label: 'Push to talk',
+        help: 'Hold it to turn on your microphone for everyone in the session.',
       },
       pttAi: {
         label: 'Talk to AI',
-        helpOn:
-          'Opens the floating AI dialog globally on macOS, Windows, and X11. Wayland may require the button below.',
-        helpOff: 'Active when AI features are on.',
+        help: "Opens the AI dialog over whatever you're doing, even outside StudyVis.",
+        // Linux only, beside the button it points at.
+        helpLinux:
+          "Opens the AI dialog over whatever you're doing, even outside StudyVis. That works on X11. On Wayland you may need the button below.",
+        offNote: 'Works when AI features are on.',
         fallbackLabel: 'Wayland fallback',
         fallbackHelp:
-          'Use this when the global shortcut cannot fire over a native Wayland app.',
+          "Opens the AI dialog from here. Use it when the shortcut can't reach StudyVis over a native Wayland app.",
         fallbackCta: 'Open AI dialog',
         fallbackError: (message: string) =>
           `Couldn't open the AI dialog: ${message}`,
       },
       reset: {
         label: 'Reset to defaults',
-        help: 'Restores the original combos for all shortcuts.',
+        help: 'Puts every shortcut back to its original keys.',
         cta: 'Reset',
         resetError: (message: string) => `Couldn't reset shortcuts: ${message}`,
       },
@@ -1661,17 +1802,37 @@ export const strings = {
 
     ai: {
       heading: 'AI',
-      // One privacy statement for the pane; the enable row's help and the
-      // model row already say what turning AI on unlocks. Scoped to captures
-      // (PR-88 review): model + engine downloads DO fetch from Hugging Face /
-      // GitHub, and their own rows disclose that.
-      intro:
-        'The vision model runs on this machine and only looks at your camera and screen — none of that ever leaves your computer. Downloading a model or the engine fetches files from the internet; nothing about you is sent.',
+      // The pane's privacy statement, as facts that stay in view. "None of
+      // that" is scoped to captures (PR-88 review): model + engine downloads
+      // DO fetch from Hugging Face / GitHub, so the last fact says so.
+      facts: {
+        ariaLabel: 'What the AI sees and sends',
+        rows: [
+          { label: 'Looks at', value: 'Only your camera and screen.' },
+          {
+            label: 'Runs on',
+            value: 'This computer. The pictures never leave it.',
+          },
+          {
+            label: 'Friends see',
+            value: "A flag and the AI's short reason. Never a picture.",
+          },
+          {
+            label: 'Downloads',
+            value: 'Model and engine files. Nothing about you is sent.',
+          },
+        ],
+      },
+      headings: {
+        checks: 'How strict it is',
+        records: 'What it sees and keeps',
+        engine: 'Engine',
+      },
       // D5 — canonical screen-recording indicator note: the OS indicator
       // stays lit while sampling, and macOS grant/revoke lives in System
       // Settings. Rendered only while the AI gate is on.
       screenIndicatorNote:
-        "While the AI is sampling, your operating system's screen-recording indicator stays on for the whole session. That's expected — it turns off when you leave. On macOS, screen-recording access is granted and revoked only in System Settings → Privacy & Security → Screen Recording; StudyVis can open it for you when needed.",
+        "While the AI is checking, your computer's screen-recording indicator stays on for the whole session. That's expected, and it turns off when you leave. On macOS, you can only give or take back access in System Settings → Privacy & Security → Screen Recording. StudyVis can open it for you.",
       enable: {
         label: 'Enable AI features',
         checkingHelp:
@@ -1680,7 +1841,11 @@ export const strings = {
           'AI is off because engine support could not be checked. Close and reopen Settings to try again. You can still study with friends.',
         unavailablePreferenceHelp:
           'AI is off on this computer. Your saved preference is kept; you can still turn it off.',
-        help: "Off by default. Model setup and benchmarks stay available while AI is off. We'll ask for screen access when you turn AI on.",
+        help: "The AI checks whether you're on task during a session. It's off by default, and you can download, choose and benchmark a model before you turn it on.",
+        // Privacy statements, so they stay in view under the switch.
+        noChecksNote: 'No camera or screen checks are running.',
+        asksForAccessNote:
+          'StudyVis asks for screen access when you turn AI on.',
         ariaLabel: 'Enable AI features',
         loadingToast:
           'Model settings are still loading. Try again in a moment.',
@@ -1691,10 +1856,6 @@ export const strings = {
         benchmarkBusyToast:
           'Wait for the current model setup or benchmark to finish before turning AI on.',
       },
-      modelOff: {
-        label: 'AI is off',
-        help: 'No camera or screen checks are running. You can still download, choose, and benchmark a model below.',
-      },
       benchmarkWarning: {
         title: 'Benchmark this model first?',
         fallbackModelName: 'Your selected model',
@@ -1702,26 +1863,40 @@ export const strings = {
           `${displayName} can run without a benchmark. Until you measure it, StudyVis uses a ${fallbackSec}-second sampling interval, allows extra time for each result, and has nothing to call a check slow against — it will still space checks out if one freezes the app.`,
         recommendation:
           'Benchmarking is recommended for timing tuned to this computer, but it is not required.',
+        // The same facts as `description` and `recommendation`, side by side.
+        // Settings has the room for them; the browser companion shows the prose.
+        without: {
+          label: 'Without a benchmark',
+          detail: (displayName: string, fallbackSec: number) =>
+            `${displayName} looks every ${fallbackSec} seconds and gets extra time for each result. StudyVis can't tell when a check is slow, but it still spaces checks out if one freezes the app.`,
+        },
+        withOne: {
+          label: 'With one',
+          detail:
+            "Timing is tuned to this computer. It's recommended, but not required.",
+        },
         keepOffCta: 'Keep AI off',
         benchmarkFirstCta: 'Benchmark first',
         enableAnywayCta: 'Turn on anyway',
       },
       sampleInterval: {
-        label: 'Sample interval',
+        label: 'Look every',
+        value: (seconds: number) => `${seconds} s`,
         helpMeasured: (measuredFloor: number, max: number) =>
-          `How often the model looks (seconds). The floor is what this machine measured (${measuredFloor}s); you can only slow it down, up to ${max}s. Takes effect on the next sample.`,
+          `How often the AI looks at you and your screen. ${measuredFloor} seconds is the fastest this computer measured, and you can slow it down to ${max}. It takes effect on the next check.`,
         helpDefault: (fallbackFloor: number, max: number) =>
-          `How often the model looks (seconds). Until you benchmark it, the model uses a ${fallbackFloor}s floor; you can slow it down up to ${max}s. Takes effect on the next sample.`,
+          `How often the AI looks at you and your screen. Until you benchmark the model the fastest is ${fallbackFloor} seconds, and you can slow it down to ${max}. It takes effect on the next check.`,
         ariaLabel: 'Sample interval (seconds)',
       },
+      checks: (count: number) => (count === 1 ? '1 check' : `${count} checks`),
       warnAfter: {
-        label: 'Warning after',
-        help: 'Consecutive off-task samples before StudyVis warns you privately (only you see it).',
+        label: 'Warn me after',
+        help: 'You get a private warning after this many off-task checks in a row. Only you see it.',
         ariaLabel: 'Warning after N off-task samples',
       },
       alertAfter: {
-        label: 'Alert peers after',
-        help: 'Consecutive off-task samples before your friends see you flagged. Always kept above the warning count.',
+        label: 'Alert friends after',
+        help: 'Your friends see you flagged after this many off-task checks in a row. It always stays above your own warning.',
         ariaLabel: 'Alert peers after N off-task samples',
       },
       // A3 — off-task sensitivity. The slider is the on-topic-confidence floor
@@ -1730,7 +1905,8 @@ export const strings = {
       // (correct) direction; the code gate lives in scoreMachine.step().
       confidenceFloor: {
         label: 'Off-task sensitivity',
-        help: 'Higher counts more of the model’s off-task calls against you (more flags). Lower skips the calls the model only half-doubts, so only confident off-task moments count (fewer false alarms). Skipped samples are never held against you.',
+        value: (percent: number) => `${percent}%`,
+        help: 'Higher counts more of the AI’s off-task calls, so you get more flags. Lower skips the calls it half-doubts, so there are fewer false alarms. A skipped check is never held against you.',
         ariaLabel: 'Off-task sensitivity',
       },
       // D5/V3-P4 — captureDisplays. Note: sharpened to match the V3-P4
@@ -1739,7 +1915,8 @@ export const strings = {
       // effect on the next session (the no-mid-session-prompt invariant).
       captureDisplays: {
         label: 'Capture displays',
-        help: 'All displays sends every monitor to the local AI as one image. Peers never see your screen. The OS share picker runs once per monitor at session start; changes between primary and all apply on the next session.',
+        note: 'All displays sends every monitor to the AI on this computer as one image. Friends never see your screen.',
+        help: "Your computer's share picker opens once for each monitor when a session starts. A change here applies from the next session.",
         ariaLabel: 'Capture displays',
         options: {
           primary: 'Primary only',
@@ -1752,17 +1929,20 @@ export const strings = {
       // without it the report has nothing to narrate.
       sessionTimeline: {
         label: 'Write up my sessions',
-        help: 'Records what the AI reports seeing during a session to a local file, then turns it into a minute-by-minute account in the session report. Never leaves this device; no images are saved.',
+        note: 'Saves what the AI reports seeing during a session to a file on this device. It never leaves this device, and no images are saved.',
+        help: 'Your session report gets a minute-by-minute account of what you did.',
         ariaLabel: 'Write up my sessions',
       },
       diagnostics: {
         label: 'Mirror AI diagnostics to console',
-        help: 'Per-sample AI detail is always saved to the local diagnostic log. Turn this on to mirror it to the developer console. Same setting as Advanced → Developer console.',
+        note: 'Details of each check are always saved to the diagnostic log on this device.',
+        help: 'Shows the same details in the developer console. This is the same setting as Advanced → Developer console.',
         ariaLabel: 'Mirror AI diagnostics to the developer console',
       },
       hfToken: {
         label: 'Hugging Face token',
-        help: 'Stored in your OS keychain for gated model downloads. None of the current catalog needs one — kept for gated models a future update may add. Forgetting it does not delete already-downloaded models.',
+        note: "Stored in your computer's keychain. Forgetting it doesn't delete models you've already downloaded.",
+        help: "It's for models that need your Hugging Face account. None of the current ones do, so it's kept for models a future update may add.",
         forgetCta: 'Forget',
         savedToast: 'Token saved to your keychain.',
         saveErrorPrefix: "Couldn't save the token: ",
@@ -1771,6 +1951,7 @@ export const strings = {
       },
       sidecar: {
         label: 'AI model crashed',
+        help: 'Restart it to go on with focus checks. You can keep studying with friends without it.',
         helpLastError: (lastError: string) => `Last error: ${lastError}`,
         helpExhausted: 'The AI tried to restart a few times and gave up.',
         restartCta: 'Restart',
@@ -1782,6 +1963,10 @@ export const strings = {
       // I73 — the llama.cpp engine row + auto-install toggle.
       engine: {
         label: 'AI engine',
+        help: "It runs the model on this computer. Reinstall it if AI won't start or can't find your GPU.",
+        helpLockedDuringSession:
+          "You can't reinstall it while AI is running in a session. Turn AI off or wait until the session ends.",
+        progressAriaLabel: 'AI engine download progress',
         helpBundled: (version: string) =>
           `llama.cpp ${version} — included with this build.`,
         helpManaged: (version: string) =>
@@ -1806,9 +1991,27 @@ export const strings = {
         installAria: 'Install the AI engine',
         auto: {
           label: 'Install engine automatically',
-          help: "Fetches the llama.cpp engine from GitHub if it's ever missing when AI starts. About 8–16 MB, verified against a pinned checksum.",
+          note: 'Downloads from GitHub, checked against a pinned checksum. The size varies by platform.',
+          help: "Fetches the pinned llama.cpp engine if it's ever missing when AI starts.",
           ariaLabel: 'Install engine automatically',
         },
+      },
+      hardware: {
+        label: 'AI hardware',
+        ariaLabel: (current: string) => `AI compute hardware: ${current}`,
+        auto: 'Automatic (recommended)',
+        cpu: 'CPU',
+        unavailableOption: (deviceId: string) => `Unavailable: ${deviceId}`,
+        help: 'Where the AI runs on this computer. Automatic uses your GPU when it can. If you change this, your benchmarks go out of date.',
+        saveError:
+          "Couldn't save that hardware choice. Your previous choice is still active.",
+        detectionFailed:
+          'Hardware detection failed. Automatic and CPU still work. Reinstall the AI engine if this keeps happening.',
+        engineMissing:
+          'Install the AI engine to find GPUs. Automatic and CPU always work.',
+        selectedUnavailable:
+          "That accelerator isn't available right now. StudyVis keeps your choice instead of quietly switching hardware.",
+        noneFound: 'No GPU found, so Automatic uses the CPU.',
       },
       permissions: {
         grantedToast: 'Screen recording granted.',
@@ -1823,10 +2026,18 @@ export const strings = {
       heading: 'Network',
       backup: {
         label: 'Backup relay',
-        help: 'Optionally link GitHub or Google to this StudyVis profile. Approval is required for relay access. Your friends, history and private keys stay on this device.',
+        help: "Gives your calls another way through when a direct connection fails. It's optional: link GitHub or Google to this StudyVis profile, then wait for approval.",
+        // In view beside the sign-in buttons, where the choice is made.
+        linkNote:
+          'Links the account to this StudyVis profile. Your friends, history and private keys stay on this device.',
+        accountLabel: 'Relay account',
+        linkedHelp:
+          'This account is linked to your StudyVis profile. Your friends, history and private keys stay on this device.',
         enabled: 'Enable the backup relay for this profile',
         github: 'Sign in with GitHub (recommended)',
+        githubCta: 'GitHub (recommended)',
         google: 'Sign in with Google',
+        googleCta: 'Google',
         disabled:
           'Off. Direct connections and your own TURN server still work.',
         checking: 'Checking relay access…',
@@ -1853,36 +2064,39 @@ export const strings = {
         unlink: 'Unlink account',
         unlinkHelp:
           'Unlinking stops new relay credentials. Existing credentials may work until they expire. Your StudyVis profile stays on this device.',
-        never: 'Backup relay disabled by “Never use TURN”.',
+        never: 'Off, because “Use a TURN relay” is set to Never.',
         identityRequired:
           'Set up or restore your StudyVis profile before linking an account.',
       },
       about: {
-        label: 'About connections',
+        label: 'How you connect',
+        value: 'End-to-end encrypted',
         // F8 — STUN-only by default. No TURN relay ships, so the old "a relay
         // passes the traffic along" promise was untrue on a fresh install. Be
         // honest: direct only, unless YOU add a TURN server (F3, below).
-        help: 'StudyVis connects you to friends directly. If a strict network (corporate firewall, locked-down Wi-Fi) blocks that, add your own TURN relay below — traffic stays end-to-end encrypted either way.',
+        help: 'StudyVis connects you to friends directly. If a strict network, such as a corporate firewall or locked-down Wi-Fi, blocks that, add your own TURN relay below. Traffic stays end-to-end encrypted either way.',
       },
       preference: {
-        label: 'TURN preference',
+        label: 'Use a TURN relay',
         // F8 — the help no longer claims a relay that doesn't exist. The
         // preference only does anything once a TURN server is configured (F3);
         // with none, every option is STUN-only.
-        // The radio labels below spell out what each option does; the help
-        // carries only what the labels can't — the no-server caveat.
-        help: 'Only takes effect once you add a TURN server below; with none configured, every option is direct-only.',
+        help: 'Decides when your calls go through a relay. When needed tries a direct connection first. Always uses the relay, and Never keeps every call direct. With no relay set up below, every choice is direct.',
         ariaLabel: 'TURN preference',
         options: {
-          auto: 'Auto (use TURN when direct fails)',
-          always: 'Always route through TURN',
-          never: 'Never use TURN',
+          auto: 'When needed',
+          always: 'Always',
+          never: 'Never',
         },
       },
       // F2 — connection-diagnostics panel (per-relay live status).
       diagnostics: {
-        label: 'Connection',
-        help: 'Live status of the signaling relays StudyVis uses to find your friends. This is a local read — nothing is sent anywhere.',
+        label: 'Signaling relays',
+        help: 'StudyVis finds your friends through these relays.',
+        privacy: 'A live reading on this computer. Nothing is sent anywhere.',
+        summary: (connected: number, total: number) =>
+          `${connected} of ${total} connected`,
+        statusHeading: 'Status',
         empty: 'No relay connections yet. They open a moment after launch.',
         // #47 C3 — two transports, labelled so a Nostr-blocked/MQTT-working
         // network reads honestly. Since #47 C1 the MQTT brokers back
@@ -1904,12 +2118,13 @@ export const strings = {
       },
       // F3 — Advanced disclosure for user-supplied relay URLs + one TURN server.
       advanced: {
-        toggleLabel: 'Advanced connection settings',
+        toggleLabel: 'Your own relays',
         toggleHelp:
-          'Add your own Nostr relays and a TURN server. Most people never need these — leave them empty to use the built-in defaults.',
+          'Adds your own Nostr relays and a TURN server. Most people never need these. Leave them empty to use the built-in defaults.',
         relays: {
           label: 'Custom signaling relays',
-          help: 'One wss:// URL per line. StudyVis uses these in addition to its built-in relays, so adding your own never cuts you off from friends on the defaults. Leave empty to use just the defaults. Restart StudyVis to apply a change.',
+          help: 'Adds these to the built-in relays, one wss:// URL per line. Adding your own never cuts you off from friends on the defaults. Leave it empty to use just the defaults.',
+          note: 'Restart StudyVis to apply a change.',
           placeholder: 'wss://relay.example.com',
           ariaLabel: 'Custom signaling relay URLs, one per line',
           invalid:
@@ -1917,7 +2132,8 @@ export const strings = {
         },
         turn: {
           label: 'TURN server',
-          help: 'A TURN relay can get you through strict firewalls and NATs. Self-host coturn, or use a provider. All three fields are required. Fully quit and reopen StudyVis on both devices after changing TURN settings so invite, presence, and session connections use them.',
+          help: 'A TURN relay can get you through strict firewalls and NATs. Self-host coturn, or use a provider. All three fields are required. Invites, presence and sessions use it once both devices have reopened StudyVis.',
+          note: 'After a change, fully quit and reopen StudyVis on both devices.',
           urlLabel: 'TURN URL',
           urlPlaceholder: 'turn:turn.example.com:3478',
           urlAriaLabel: 'TURN server URL',
@@ -1926,15 +2142,17 @@ export const strings = {
           credentialLabel: 'Password',
           credentialAriaLabel: 'TURN password',
           invalidUrl: 'TURN URL must start with turn: or turns:',
-          active:
-            'TURN server saved. Fully quit and reopen StudyVis on both devices after a change.',
-          disabled: 'TURN server saved but disabled by “Never use TURN” above.',
+          active: 'TURN server saved.',
+          disabled:
+            'TURN server saved, but off: “Use a TURN relay” is set to Never.',
           // #47 C5 — reachability probe: a throwaway relay-only
           // RTCPeerConnection against the user's own server, so a typo'd
           // credential is distinguishable from a network problem before a
           // session depends on it.
           test: {
-            cta: 'Test connection',
+            label: 'Connection test',
+            help: 'Checks that this computer can reach your TURN server. Fill in all three fields first.',
+            cta: 'Test',
             testing: `Testing${'…'}`,
             ariaLabel: 'Test the TURN server connection',
             success: (seconds: string) =>
@@ -1951,33 +2169,33 @@ export const strings = {
 
     advanced: {
       heading: 'Advanced',
+      dataHeading: 'Data and logs',
       autostart: {
-        label: 'Launch StudyVis at login',
-        help: 'Off by default. The app stays in the tray to receive invites.',
+        label: 'Launch at login',
+        help: 'Starts StudyVis when you log in. It stays in the tray to receive invites.',
         ariaLabel: 'Launch StudyVis at login',
       },
-      autostartUnavailable: {
-        label: 'Autostart unavailable',
-        help: 'This only works in the packaged app, not the dev build.',
-      },
-      autostartError: {
-        label: 'Autostart error',
-      },
+      autostartUnavailable:
+        'This only works in the packaged app, not the dev build.',
+      autostartError: (message: string) => `Autostart error: ${message}`,
       debugLog: {
         label: 'Developer console',
-        help: 'Verbose diagnostic detail is always saved to the local log. Turn this on to mirror info and debug records to the developer console. Off by default; persists across launches.',
+        help: 'Copies info and debug records to the developer console too. The local log always has the full detail. This stays on across launches.',
         ariaLabel: 'Mirror verbose diagnostics to the developer console',
       },
       dataFolder: {
-        label: 'Open data folder',
-        help: 'Reveals the directory holding your local SQLite database and identity record.',
+        label: 'Data folder',
+        help: 'Opens the folder that holds your local database and identity record.',
         openCta: 'Open',
         errorFallback: "Couldn't open the data folder.",
       },
       shareLog: {
         label: 'Diagnostics',
-        help: 'Download a ZIP with recent StudyVis and local AI-engine logs, copy a short app summary, or open the log folder. Nothing is uploaded — review the files and choose what to share.',
-        copyCta: 'Copy diagnostics',
+        help: 'Logs to share when something goes wrong. Download saves a ZIP of recent StudyVis and local AI engine logs. Copy takes a short app summary, and Open log shows the folder.',
+        note: 'Nothing is uploaded. Review the files and choose what to share.',
+        downloadCta: 'Download',
+        copyCta: 'Copy',
+        copyAriaLabel: 'Copy diagnostics',
         revealCta: 'Open log',
         copiedToast: 'Diagnostics copied to the clipboard.',
         copyError: "Couldn't copy the diagnostics.",
@@ -1996,7 +2214,7 @@ export const strings = {
       },
       replayOnboarding: {
         label: 'Replay onboarding',
-        help: 'Restarts the welcome → permissions → tutorial flow from the beginning. Your identity and friends are kept.',
+        help: 'Shows the welcome, permissions and tutorial screens again on the next launch. Your identity and friends are kept.',
         replayCta: 'Replay',
         scheduledToast: 'Onboarding will play on the next launch.',
       },
@@ -2007,7 +2225,7 @@ export const strings = {
         cleanupIncomplete:
           'History was removed, but some local check logs could not be deleted. Check folder access, then try Clear history again.',
         retryCleanup: 'Retry cleanup',
-        label: 'Clear all session history',
+        label: 'Session history',
         help: 'Permanently deletes every past session and its focus history from this device. Your identity and friends are kept.',
         clearCta: 'Clear history',
         confirmTitle: 'Clear all session history?',
@@ -2024,18 +2242,17 @@ export const strings = {
       heading: 'About',
       app: {
         label: 'StudyVis',
-        help: 'Peer-to-peer study app for friends. Local-first, no backend.',
+        help: "A peer-to-peer study app for friends. It's local-first, with no backend.",
+        version: (version: string) => `Version ${version}`,
       },
-      version: {
-        label: 'Version',
-      },
+      updatesHeading: 'Updates',
       copyright: {
         label: 'Copyright',
         line: (year: number) => `© ${year} Scott. All rights reserved.`,
       },
       releases: {
-        label: 'Releases',
-        help: 'Release notes for every version, and installers if you ever need one by hand.',
+        label: 'Release notes',
+        help: 'Opens the notes for every version in your browser. The installers are there too, if you ever need one by hand.',
         openCta: 'Open',
         errorFallback: "Couldn't open the Releases page.",
       },
@@ -2044,7 +2261,8 @@ export const strings = {
       // the X4 toggle used to carry.
       autoUpdate: {
         label: 'Automatic updates',
-        help: 'StudyVis checks GitHub for new releases, downloads them in the background, and installs on restart. It sends no data about you. Turn this off and nothing goes out.',
+        help: 'Keeps StudyVis up to date by itself. It checks GitHub for new releases, downloads them in the background and installs them when you restart.',
+        note: 'It sends no data about you. Turn this off and nothing goes out.',
         ariaLabel: 'Automatic updates',
       },
     },
@@ -2062,40 +2280,53 @@ export const strings = {
       label: 'Current streak',
       unit: (n: number) => (n === 1 ? 'day' : 'days'),
       help: (minMinutes: number) =>
-        `Days in a row with a session of ${minMinutes}+ min`,
+        `Days in a row with a session of at least ${minMinutes} minutes. Today counts once you've had one that long.`,
+    },
+    longestStreak: {
+      label: 'Longest streak',
+      help: 'Your best run of days in a row, over your whole history.',
+    },
+    timeStudied: {
+      label: 'Time studied',
+      hours: (n: number) => (n === 1 ? 'hour' : 'hours'),
+      minutes: 'min',
+      help: 'Time spent in sessions over the last year, the same one the squares show.',
     },
     avgScore: {
       label: 'Average score',
       unit: '/ 100',
-      helpNoScores: 'No scored sessions yet',
+      // In view whatever the cursor is on: it says why there is no number.
+      noScores: 'No scored sessions yet',
+      helpNoScores:
+        'The average of your focus scores. Turn on AI focus detection to get a score for each session.',
       help: (scoredSessions: number) =>
-        `Across ${scoredSessions} scored ${
+        `The average focus score of ${scoredSessions} ${
           scoredSessions === 1 ? 'session' : 'sessions'
-        }`,
+        } the AI scored.`,
       // R6 — when only a small share of sessions are AI-scored, the average
       // over-reads. Surface the denominator prominently ("from 2 of 40
       // sessions") so the number is read honestly.
       coverage: (scored: number, total: number) =>
         `From ${scored} of ${total} ${total === 1 ? 'session' : 'sessions'}`,
-      limitedData: 'Limited data',
     },
     studyMinutes: {
       heading: 'Study minutes · last 30 days',
+      help: 'One bar for each day. Point at a bar for its minutes.',
       minutes: (n: number) => `${n} ${n === 1 ? 'minute' : 'minutes'}`,
     },
     heatmap: {
       heading: 'Your year of studying',
-      help: 'One square per day, darker for a longer day. Hover a square for the date.',
-      // Read out as the whole grid's alt text: the numbers below repeat in
+      help: 'One square for each day. The stronger the color, the longer you studied.',
+      studied: (daysStudied: number, days: number) =>
+        `Studied ${daysStudied} of the last ${days} days`,
+      // Read out as the whole grid's alt text: the title row repeats it in
       // plain text, so nothing here is carried by colour alone.
       ariaLabel: (daysStudied: number, days: number) =>
         `Study heatmap: ${daysStudied} of the last ${days} days studied`,
       empty: 'Nothing on the calendar yet. Your first session fills a square.',
       cell: (day: string, minutes: number) =>
-        `${day} · ${minutes === 0 ? 'no study' : `${minutes} min`}`,
+        `${day}: ${minutes === 0 ? 'no study' : `${minutes} min`}.`,
       legend: {
-        less: 'Less',
-        more: 'More',
         // Level 0 is "no study"; 1–4 read as the minute band they stand for.
         level: (from: number, to: number | null) =>
           to === null ? `${from}+ min` : `${from}–${to} min`,
@@ -2108,24 +2339,17 @@ export const strings = {
         wednesday: 'Wed',
         friday: 'Fri',
       },
-      stats: {
-        daysStudied: 'Days studied',
-        daysStudiedOf: (days: number) => `Out of the last ${days}`,
-        hours: 'Hours studied',
-        hoursHelp: 'Across the same year',
-        longestStreak: 'Longest streak',
-        longestStreakHelp: 'Best run of days in a row, all time',
-        days: (n: number) => (n === 1 ? 'day' : 'days'),
-        hoursUnit: (n: number) => (n === 1 ? 'hour' : 'hours'),
-      },
     },
     partners: {
       heading: 'Top study partners',
+      help: 'Sessions you were both in, over your whole history.',
+      columns: { name: 'Friend', sessions: 'Sessions' },
       empty:
         'No study partners yet. Solo sessions still count toward your streak.',
-      sessions: (n: number) => `${n} ${n === 1 ? 'session' : 'sessions'}`,
     },
     export: {
+      label: 'Your history',
+      help: 'Saves your totals, the last 30 days and your study partners as a spreadsheet file.',
       cta: 'Export CSV',
       ariaLabel: 'Export stats as a CSV file',
       filterName: 'CSV',
@@ -2148,18 +2372,17 @@ export const strings = {
           mid: '15–45 min',
           late: 'After 45 min',
         },
-        count: (n: number) =>
-          `${n} ${n === 1 ? 'distraction' : 'distractions'}`,
+        columns: { when: 'Into the session', count: 'Distractions' },
       },
       reasons: {
         heading: 'Recurring distractions',
-        help: 'The same reasons, tallied across every session — not just the last one.',
+        help: 'The same reasons, counted over every session, not just the last one.',
+        columns: { what: 'Distraction', times: 'Times' },
         empty: 'No recurring distractions yet. Nice work.',
-        count: (n: number) => `${n}×`,
       },
       trend: {
         heading: 'Focus over time',
-        help: 'Focused-time % for each AI-scored session, oldest to newest.',
+        help: 'Focused time in each session the AI scored, oldest to newest.',
         empty: 'Finish a couple of AI-scored sessions to see your trend.',
         point: (pct: number) => `${pct}% focused`,
       },
@@ -2180,7 +2403,6 @@ export const strings = {
         'Your partial download is kept until you choose to remove it.',
       ariaLabel: 'Vision model picker',
       heading: 'Pick a vision model',
-      body: 'Download, choose, and benchmark separately. Benchmarking is recommended for tuned timing, but it is not required. The model runs only on this machine.',
       // Settings is reachable mid-session (#47 B2); the mutating picker
       // actions share the live sample loop's sidecar, so they stay locked
       // until the session ends.
@@ -2209,21 +2431,29 @@ export const strings = {
         installed: 'Installed',
         active: 'In use',
         incomplete: 'Incomplete',
+        recommended: 'Recommended',
       },
-      // Quant-variant selector on cards that offer the same model at
-      // several quantization levels (currently Gemma 3 4B).
+      // Quant-variant selector on rows that offer the same model at
+      // several quantization levels (currently Gemma 3 4B). It shows one
+      // level at a time, so the row says when another one is on disk.
       quantPicker: {
-        legend: 'Quantization',
         ariaLabel: (model: string) => `${model} quantization`,
-        installedSuffix: ' · installed',
-        activeSuffix: ' · in use',
+        alsoInstalled: (quants: string) => `Also installed: ${quants}.`,
+        otherInUse: (quant: string) => `In use: ${quant}.`,
       },
       dataLabels: {
         download: 'Download',
         ram: 'RAM',
-        license: 'License',
-        quant: 'Quant',
+        speed: 'Each check',
       },
+      speedValue: (p95Sec: number) => `${p95Sec.toFixed(1)} s`,
+      notMeasured: 'Not measured',
+      // The dialogue box's second line for a model.
+      technicalDetail: (quant: string, license: string) =>
+        `Quantization: ${quant}. License: ${license}.`,
+      downloadProgressAriaLabel: (name: string) => `${name} download progress`,
+      benchmarkProgressAriaLabel: (name: string) =>
+        `${name} benchmark progress`,
       cancelCta: 'Cancel',
       useModelCta: 'Use model',
       benchmarkCta: 'Benchmark',
@@ -2304,7 +2534,11 @@ export const strings = {
     },
     guide: {
       heading: 'What model should I pick?',
-      body: "Smaller models run faster and use less RAM but describe the screen in less detail. Bigger models catch subtler off-task behavior. Benchmarking is optional; measured numbers appear below after you run it, and dashes are tiers you haven't measured yet.",
+      rowHelp:
+        'Compare every model side by side. Smaller ones run faster and use less RAM, and bigger ones catch subtler off-task behavior.',
+      openCta: 'Compare models',
+      closeCta: 'Hide table',
+      body: "Smaller models run faster and use less RAM but describe the screen in less detail. Bigger models catch subtler off-task behavior. Benchmarking is optional but recommended: it measures your speed, and tunes the timing to this computer. A dash is a model you haven't measured yet.",
       tableHeaders: {
         tier: 'Tier',
         model: 'Model',
@@ -2315,11 +2549,18 @@ export const strings = {
       },
       measured: (p95Sec: number) => `${p95Sec.toFixed(1)} s / check (p95)`,
       footer:
-        'The AI runs on your machine. Your camera and screen stay here. Friends see a flag, not a frame.',
+        "The AI runs on your machine. Your camera and screen stay here. Friends see a flag and the AI's short reason, never a picture.",
     },
     dialog: {
       header: 'Ask the AI',
-      hint: 'Esc to close',
+      hintKey: 'Esc',
+      hintAction: 'to close',
+      idle: 'Ask for a break, change your topic or ask a question.',
+      // The word over a verdict on a break, so that yes and no don't differ by
+      // color alone. The reason under it already says "Approved". The browser
+      // companion reports a failed request as denied, so "no" has to fit both.
+      approvedLabel: 'Take your break',
+      deniedLabel: 'Not this time',
       ariaLabel: 'Ask the AI',
       defaultPlaceholder: `Ask the AI${ELLIPSIS}`,
       disabledPlaceholder: `Thinking${ELLIPSIS}`,
@@ -2497,19 +2738,24 @@ export const strings = {
       // Mirrors the banner in Settings → About so the update is reachable
       // after the banner is dismissed.
       readyLabel: 'Update ready',
+      readyRowHelp:
+        'Restarts StudyVis into the new version. It takes a couple of seconds.',
       readyHelp: (version: string) =>
         `Version ${version} is downloaded and waiting. Restart to finish.`,
       blockedLabel: 'Update available',
       blockedHelp: (version: string) =>
         `Version ${version} is out, but StudyVis can't update itself from where it's running. Download the current installer; use Applications on macOS or a writable AppImage folder on Linux.`,
       downloadingLabel: 'Downloading update',
-      downloadingHelp: (version: string, percent: number) =>
-        `Version ${version} — ${percent}%`,
+      downloadingNote: (version: string) => `Version ${version}`,
+      downloadingHelp:
+        'StudyVis is fetching the new version in the background. You can keep going.',
       checkingHelp: 'Checking for updates…',
       upToDateHelp: (version: string) => `You're on ${version}, the latest.`,
-      // Label for the state-driven status row, so it stops duplicating the
-      // read-only Version row.
-      statusLabel: 'Updates',
+      // Label for the state-driven status row. The state itself is the note
+      // under it, so it stays in view; this help explains the button.
+      statusLabel: 'Check for updates',
+      statusHelp:
+        'Looks for a new version now, rather than waiting for the next check.',
       // Step-agnostic on purpose: a background check failure and a background
       // download failure both land in (error, null), and this row must not
       // name a step it can't distinguish.
@@ -2518,7 +2764,7 @@ export const strings = {
       // For idle before the first check (and the session-deferral reset) — no
       // claim of currency, and no false "not checked yet" (idle is also
       // reached after a check that ran).
-      unknownHelp: 'Update status unknown — press Check now.',
+      unknownHelp: 'Update status unknown. Press Check now.',
       checkCta: 'Check now',
       restartCta: 'Restart now',
       // Mid-session lock, mirroring strings.ai.picker.lockedDuringSession:

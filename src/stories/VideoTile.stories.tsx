@@ -102,7 +102,7 @@ export const Local: Story = {
 export const Transmitting: Story = {
   render: () => (
     <div className="w-full max-w-md">
-      <MockedTile name="Bo" color={tokens.color.accent.muted} ptt />
+      <MockedTile name="Bo" color={tokens.color.sprite.blue} ptt />
     </div>
   ),
 }
@@ -195,7 +195,7 @@ export const CameraOffLocal: Story = {
 export const CameraOffPeer: Story = {
   render: () => (
     <div className="w-full max-w-md">
-      <MockedTile name="Bo" color={tokens.color.accent.muted} cameraOff />
+      <MockedTile name="Bo" color={tokens.color.sprite.blue} cameraOff />
     </div>
   ),
 }
@@ -204,7 +204,7 @@ export const CameraOffPeer: Story = {
 export const CompanionSetupPeer: Story = {
   render: () => (
     <div className="w-full max-w-md">
-      <MockedTile name="Bo" color={tokens.color.accent.muted} companionSetup />
+      <MockedTile name="Bo" color={tokens.color.sprite.blue} companionSetup />
     </div>
   ),
 }
@@ -218,7 +218,7 @@ export const SharedScreen: Story = {
     <div className="w-full max-w-md">
       <MockedTile
         name="Alice's screen"
-        color={tokens.color.accent.muted}
+        color={tokens.color.sprite.blue}
         variant="screen"
         width={1280}
         height={800}

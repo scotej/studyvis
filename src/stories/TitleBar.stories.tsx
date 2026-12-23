@@ -25,7 +25,7 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 // `min-h-32` keeps the band visible against a generous app-canvas swatch so
-// the drag region's border-bottom is verifiable against `bg-bg-base`.
+// the band's `bg-bg-side` is verifiable against `bg-bg-base`.
 
 function Frame({ children }: { children: React.ReactNode }) {
   return (
@@ -86,7 +86,7 @@ export const AllPlatforms: Story = {
           <select
             value={variant}
             onChange={(event) => setVariant(event.target.value)}
-            className="rounded-md border border-border-default bg-bg-surface p-2"
+            className="border-2 border-border-default bg-bg-sunk p-2"
           >
             <option value="mac">macOS</option>
             <option value="windows">Windows</option>
@@ -94,7 +94,7 @@ export const AllPlatforms: Story = {
             <option value="windows-maximized">Windows maximized</option>
           </select>
         </label>
-        <div className="overflow-hidden rounded-md border border-border-default">
+        <div className="border-2 border-border-default">
           <Frame>
             <TitleBar
               platform={

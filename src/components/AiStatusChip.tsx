@@ -1,4 +1,10 @@
-import { EyeOff, PauseCircle, ScanFace } from 'lucide-react'
+import {
+  CirclePauseIcon,
+  EyeOffIcon,
+  ScanFaceIcon,
+  SquareDashedIcon,
+  TriangleAlertIcon,
+} from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
@@ -11,15 +17,16 @@ import { strings } from '@/strings'
 export type AiStatus = 'off' | 'unconfigured' | 'active' | 'paused' | 'error'
 
 // Icon tint carries the status color; the label always renders in a
-// neutral text token so small footer text keeps AA contrast on
-// bg-surface. Color only reinforces the per-status icon + label, so the
-// chip satisfies no-color-alone (WCAG 1.4.1) on its own.
+// neutral text token so small footer text keeps AA contrast on the bar
+// behind it. Color only reinforces the label and an icon of its own shape
+// for each status, so the chip satisfies no-color-alone (WCAG 1.4.1).
 const STATUS_ICON: Record<AiStatus, LucideIcon> = {
-  off: EyeOff,
-  unconfigured: EyeOff,
-  active: ScanFace,
-  paused: PauseCircle,
-  error: EyeOff,
+  off: EyeOffIcon,
+  // An empty slot: the model is missing.
+  unconfigured: SquareDashedIcon,
+  active: ScanFaceIcon,
+  paused: CirclePauseIcon,
+  error: TriangleAlertIcon,
 }
 
 const STATUS_ICON_TINT: Record<AiStatus, string> = {
@@ -65,7 +72,7 @@ export function AiStatusChip({ status, className }: AiStatusChipProps) {
     >
       <Icon
         aria-hidden="true"
-        strokeWidth={1.5}
+
         className={cn('size-4 shrink-0', STATUS_ICON_TINT[status])}
       />
       <span>{label}</span>

@@ -20,12 +20,9 @@ import { isUpdateInstallReserved } from '@/lib/updateInstallGuard'
 
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
-import { Settings2Icon } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { UpdateReadyBanner } from '@/components/UpdateReadyBanner'
-import { Button } from '@/components/ui/button'
-import { tokens } from '@/design/tokens'
 import {
   discardPendingScreenStream,
   getAiPlatformSupported,
@@ -79,6 +76,7 @@ import {
 import { useSettingsStore } from '@/stores/settingsStore'
 import { strings } from '@/strings'
 
+import { HomeShell } from './HomeShell'
 import { joinAndRemovePendingInvite } from './pendingInviteJoin'
 
 const isDev = import.meta.env.DEV
@@ -115,6 +113,7 @@ export function Home() {
     identity?.x_pubkey_hex ?? null
   )
   const friendsStatus = useFriendsStore((s) => s.status)
+  const hasFriends = useFriendsStore((s) => s.friends.length > 0)
   const loadFriends = useFriendsStore((s) => s.load)
   // F3 — InboxBoot opens the boot-time presence + inbox trystero rooms, and
   // trystero pins its relay sockets on the FIRST joinRoom for the whole
@@ -178,9 +177,10 @@ export function Home() {
   const [presence, setPresence] = useState<PresenceMap>({})
   const presenceRef = useRef(presence)
   const [view, setView] = useState<View>('main')
-  // I74 — category the main-view Settings opens on. Normally undefined (the
-  // Settings default); the friends-list limited-connection hint deep-links to
-  // 'network'. Reset on every open so a hint-driven visit doesn't stick.
+  // I74 — category the main-view Settings opens on: undefined (the Settings
+  // default) from the sidebar's Settings item, its own section from Sessions,
+  // Stats and the friends list's limited-connection hint. Set on every open so
+  // no visit sticks.
   const [settingsCategory, setSettingsCategory] = useState<
     SettingsCategoryId | undefined
   >(undefined)
@@ -771,46 +771,45 @@ export function Home() {
     )
   }
 
+  const openSettings = (category?: SettingsCategoryId) => {
+    setSettingsCategory(category)
+    setView('settings')
+  }
+
   return (
     <>
-      <main className="min-h-full bg-bg-base text-text-primary">
-        {/* V3-P7 — Visually-hidden top-level heading. The visible heading on
-            this route is "Friends" (h2 inside FriendsListView, used as the
-            section's aria-labelledby anchor); add an h1 so SR users see a
-            clean hierarchy and routes don't skip levels. */}
-        <h1 className="sr-only">{strings.app.homeSrHeading}</h1>
-        <div
-          className="mx-auto flex w-full items-center justify-end gap-2 px-4 pt-4 sm:px-6 sm:pt-6"
-          style={{ maxWidth: tokens.sizes.readingMaxWidth }}
-        >
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => {
-              setSettingsCategory(undefined)
-              setView('settings')
-            }}
-            aria-label={strings.settings.openAriaLabel}
-          >
-            <Settings2Icon /> {strings.settings.heading}
-          </Button>
-        </div>
-        {/* X6 — the staged-update banner lives only on the dashboard: it's
-            the one view where restarting costs nothing. The component
-            self-hides mid-session and while nothing is staged. */}
-        <UpdateReadyBanner />
-        {/* #47 B1 — pending incoming invites persist here for their full
-            5-minute validity; accepting funnels through the same topic-gated
-            path as the toast. */}
-        <PendingInvites onAccept={handleInviteAccepted} />
+      <HomeShell
+        empty={!hasFriends}
+        onAddFriend={() => setAddOpen(true)}
+        onOpenSettings={openSettings}
+        banner={
+          <>
+            {/* X6 — the staged-update banner lives only on the dashboard: it's
+                the one view where restarting costs nothing. The component
+                self-hides mid-session and while nothing is staged. */}
+            <UpdateReadyBanner />
+            {/* #47 B1 — pending incoming invites persist here for their full
+                5-minute validity; accepting funnels through the same
+                topic-gated path as the toast. */}
+            <PendingInvites onAccept={handleInviteAccepted} />
+          </>
+        }
+        footer={
+          isDev ? (
+            <Link
+              to="/style"
+              className="text-center text-xs text-text-muted underline"
+            >
+              /style
+            </Link>
+          ) : null
+        }
+      >
         <FriendsList
           presence={presence}
           onAddFriend={() => setAddOpen(true)}
           onInvite={handleInvite}
-          onOpenNetworkSettings={() => {
-            setSettingsCategory('network')
-            setView('settings')
-          }}
+          onOpenNetworkSettings={() => openSettings('network')}
         />
         <AddFriendDialog
           open={addOpen}
@@ -822,14 +821,7 @@ export function Home() {
           initialWords={deepLinkWords}
           onImportCard={handleImportCard}
         />
-        {isDev ? (
-          <div className="px-6 pb-8 text-center">
-            <Link to="/style" className="text-sm text-text-secondary underline">
-              /style
-            </Link>
-          </div>
-        ) : null}
-      </main>
+      </HomeShell>
       {tail}
     </>
   )

@@ -1,7 +1,13 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { useState } from 'react'
+import { expect, userEvent, within } from 'storybook/test'
 
 import { Label } from '@/components/ui/label'
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
+import {
+  RadioGroup,
+  RadioGroupItem,
+  Stepper,
+} from '@/components/ui/radio-group'
 
 const meta = {
   title: 'UI/RadioGroup',
@@ -67,4 +73,39 @@ export const Disabled: Story = {
       </div>
     </RadioGroup>
   ),
+}
+
+const THEMES = [
+  { value: 'dark', label: 'Dark' },
+  { value: 'light', label: 'Light' },
+  { value: 'auto', label: 'Match system' },
+] as const
+
+function ThemeStepper({ disabled }: { disabled?: boolean }) {
+  const [theme, setTheme] = useState<'dark' | 'light' | 'auto'>('dark')
+  return (
+    <Stepper
+      value={theme}
+      onValueChange={setTheme}
+      options={THEMES}
+      disabled={disabled}
+      aria-label="Theme"
+    />
+  )
+}
+
+// Up to four named choices between two arrows. It is a radio group underneath.
+export const StepperChoice: Story = {
+  render: () => <ThemeStepper />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(canvas.getByRole('radio', { name: 'Dark' })).toBeChecked()
+    // The next arrow is for the pointer only; a click on the name does the same.
+    await userEvent.click(canvas.getByRole('radio', { name: 'Dark' }))
+    await expect(canvas.getByRole('radio', { name: 'Light' })).toBeChecked()
+  },
+}
+
+export const StepperDisabled: Story = {
+  render: () => <ThemeStepper disabled />,
 }

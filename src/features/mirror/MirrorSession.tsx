@@ -1,5 +1,7 @@
 import { mirrorCountdownDeadlines } from './sessionBridge'
 import {
+  type FormEvent,
+  type ReactNode,
   useCallback,
   useEffect,
   useMemo,
@@ -15,6 +17,7 @@ import {
   ScreenShareIcon,
   ScreenShareOffIcon,
   Settings2Icon,
+  UserPlusIcon,
   VideoIcon,
   VideoOffIcon,
 } from 'lucide-react'
@@ -27,10 +30,15 @@ import { AudioDevicePicker } from '@/components/AudioDevicePicker'
 import { AudioOutputPicker } from '@/components/AudioOutputPicker'
 import { AuditLogPanel } from '@/components/AuditLogPanel'
 import { BreakCountdownBadge } from '@/components/BreakCountdownBadge'
+import { moveCursor } from '@/components/cursor'
+import { CursorScope } from '@/components/CursorScope'
+import { DialogueBox, DialogueText } from '@/components/DialogueBox'
 import { MediaErrorBanner } from '@/components/MediaErrorBanner'
 import { ScreenShareViewer } from '@/components/ScreenShareViewer'
 import { SelfWarningBadge } from '@/components/SelfWarningBadge'
 import { SessionTimer } from '@/components/SessionTimer'
+import { SettingsRow, SettingsSection } from '@/components/SettingsRow'
+import { Sprite } from '@/components/Sprite'
 import { VideoGrid } from '@/components/VideoGrid'
 import { VideoTile } from '@/components/VideoTile'
 import { WaitingTile } from '@/components/WaitingTile'
@@ -38,6 +46,7 @@ import { Button } from '@/components/ui/button'
 import {
   Dialog,
   DialogContent,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
@@ -46,6 +55,8 @@ import { Label } from '@/components/ui/label'
 import { Kbd } from '@/components/ui/kbd'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
+import type { SpriteName } from '@/design/sprites'
+import { tokens } from '@/design/tokens'
 import { SessionImageViewer } from '@/features/session/SessionImageViewer'
 import { SessionInviteDialog } from '@/features/session/SessionInviteDialog'
 import { SessionNotesPanel } from '@/features/session/SessionNotesPanel'
@@ -54,7 +65,7 @@ import type { SessionImage, SessionNote } from '@/features/session/notesStore'
 import { validateOutgoingImage } from '@/features/session/images'
 import { strings } from '@/strings'
 import { parseAccelerator, comboToInlineDisplay } from '@/lib/keybindings'
-import { isMacLikePlatform } from '@/lib/utils'
+import { cn, isMacLikePlatform } from '@/lib/utils'
 import {
   createBrowserTalk,
   installBrowserTalkShortcut,
@@ -88,6 +99,54 @@ function pairingErrorCopy(error: string | null): string {
     default:
       return copy.pairFailed
   }
+}
+
+// The companion is mostly used by touch, so every button in its bars is at
+// least 40px in both directions, including the ones other components bring.
+const TOUCH_TARGETS = '[&_button]:min-h-10 [&_button]:min-w-10'
+
+// Pop-ups keep a margin on a phone, where the primitive's own width would run
+// to both edges of the screen.
+const POPUP_WIDTH = 'max-w-[calc(100%-2rem)] sm:max-w-lg'
+
+// The one dialogue box of the companion: what is going on, and the control that
+// answers it.
+function CompanionPrompt({
+  sprite,
+  className,
+  ...body
+}: {
+  sprite: SpriteName
+  className?: string
+} & PromptBodyProps) {
+  return (
+    <DialogueBox sprite={sprite} className={className}>
+      <PromptBody {...body} />
+    </DialogueBox>
+  )
+}
+
+type PromptBodyProps = { text: ReactNode; children?: ReactNode }
+
+// The control sits beside the words, or under them on a phone.
+function PromptBody({ text, children }: PromptBodyProps) {
+  return (
+    <div className="flex min-w-0 flex-1 flex-col gap-3 md:flex-row md:items-center md:gap-5">
+      <div role="status" className="min-w-0 flex-1">
+        {text}
+      </div>
+      {children}
+    </div>
+  )
+}
+
+// The picture of a pop-up, beside its words.
+function PopupPicture({ sprite }: { sprite: SpriteName }) {
+  return (
+    <span className="pixel-notch flex size-20 shrink-0 items-center justify-center bg-bg-sunk [--step:3px] sm:size-24">
+      <Sprite name={sprite} size="lg" />
+    </span>
+  )
 }
 
 const monotonicNow = () => performance.now()
@@ -610,25 +669,34 @@ export function MirrorSession({ connection }: MirrorSessionProps) {
   )
   const expandedStream = expandedScreen ? tileStream(expandedScreen) : null
   const online = new Set(snapshot?.onlineFriends ?? [])
+  const submitPairing = (event: FormEvent) => {
+    event.preventDefault()
+    void pair()
+  }
+  const passwordField = (
+    <div className="flex min-w-0 flex-1 flex-col gap-2">
+      <Label htmlFor="mirror-browser-password">{copy.password}</Label>
+      {/* text-base: a phone zooms the page into any field with smaller text. */}
+      <Input
+        id="mirror-browser-password"
+        value={password}
+        onChange={(event) => setPassword(event.target.value)}
+        autoComplete="one-time-code"
+        maxLength={64}
+        className="h-11 font-mono text-base"
+      />
+    </div>
+  )
+  const connectDisabled = pairing || password.trim().length === 0
+  const pairingAlert = state.error ? (
+    <p role="alert" className="text-sm text-status-alerted">
+      {pairingError}
+    </p>
+  ) : null
   const pairingForm = (
-    <form
-      className="flex flex-wrap items-end gap-3"
-      onSubmit={(event) => {
-        event.preventDefault()
-        void pair()
-      }}
-    >
-      <div className="flex min-w-0 flex-1 flex-col gap-2">
-        <Label htmlFor="mirror-browser-password">{copy.password}</Label>
-        <Input
-          id="mirror-browser-password"
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-          autoComplete="one-time-code"
-          maxLength={64}
-        />
-      </div>
-      <Button disabled={pairing || password.trim().length === 0}>
+    <form className="flex w-full items-end gap-3" onSubmit={submitPairing}>
+      {passwordField}
+      <Button size="lg" disabled={connectDisabled}>
         {copy.pair}
       </Button>
     </form>
@@ -642,28 +710,33 @@ export function MirrorSession({ connection }: MirrorSessionProps) {
         autoFocusClose
         topContent={
           state.status !== 'connected' || state.reportCached === false ? (
-            <div className="mx-auto mb-4 max-w-md rounded-md border border-border-default bg-bg-raised p-4">
-              {state.status !== 'connected' ? (
-                <>
-                  <p role="status" className="mb-3 text-sm text-text-secondary">
-                    {copy.savedReport}
-                  </p>
-                  {pairingForm}
-                  {state.error ? (
-                    <p
-                      role="alert"
-                      className="mt-3 text-sm text-status-alerted"
-                    >
-                      {pairingError}
-                    </p>
+            // A bar across the page, not a dialogue box: the report has its own.
+            <div className="bg-bg-side px-4 py-4 sm:px-8">
+              <div
+                className="mx-auto flex w-full items-center gap-5"
+                style={{ maxWidth: tokens.sizes.pageMaxWidth }}
+              >
+                <Sprite name="companion" size="md" className="max-sm:hidden" />
+                <PromptBody
+                  text={
+                    <>
+                      {state.status !== 'connected' ? (
+                        <DialogueText text={copy.savedReport} />
+                      ) : null}
+                      {state.reportCached === false ? (
+                        <p className="mt-0.5 text-sm">{copy.reportNotCached}</p>
+                      ) : null}
+                    </>
+                  }
+                >
+                  {state.status !== 'connected' ? (
+                    <div className="flex shrink-0 flex-col gap-2 md:w-72">
+                      {pairingForm}
+                      {pairingAlert}
+                    </div>
                   ) : null}
-                </>
-              ) : null}
-              {state.reportCached === false ? (
-                <p role="status" className="mt-3 text-sm text-text-secondary">
-                  {copy.reportNotCached}
-                </p>
-              ) : null}
+                </PromptBody>
+              </div>
             </div>
           ) : undefined
         }
@@ -672,37 +745,134 @@ export function MirrorSession({ connection }: MirrorSessionProps) {
 
   if (!snapshot)
     return (
-      <main className="flex min-h-full items-center justify-center bg-bg-base px-6 py-6 text-text-primary">
-        <div className="flex w-full max-w-md flex-col gap-4 rounded-lg border border-border-default bg-bg-surface p-6">
-          <h1 className="text-xl font-semibold">{copy.pairing}</h1>
-          <p className="text-sm text-text-secondary">{copy.pairingHelp}</p>
-          {state.status === 'connecting' ? (
-            <Skeleton className="h-4 w-full" />
-          ) : null}
-          {state.error ? (
-            <p role="alert" className="text-sm text-status-alerted">
-              {pairingError}
-            </p>
-          ) : null}
-          {state.snapshot && !snapshot ? (
-            <p role="alert" className="text-sm text-status-alerted">
-              {copy.invalidSnapshot}
-            </p>
-          ) : null}
-          {pairingForm}
-        </div>
+      <main className="flex min-h-full items-center justify-center bg-bg-base p-4 text-text-secondary">
+        <form
+          onSubmit={submitPairing}
+          className="pixel-box flex w-full max-w-xl flex-col gap-5 p-2 sm:p-4"
+        >
+          <h1 className="text-2xl font-bold tracking-tight text-text-primary">
+            {copy.pairing}
+          </h1>
+          <div className="flex flex-col gap-5 sm:flex-row sm:gap-6">
+            <span className="pixel-notch flex h-32 shrink-0 items-center justify-center bg-bg-sunk [--step:3px] sm:size-40">
+              <Sprite name="companion" size="xl" />
+            </span>
+            <div className="flex min-w-0 flex-1 flex-col justify-center gap-4">
+              <p className="text-sm">{copy.pairingHelp}</p>
+              {passwordField}
+              {state.status === 'connecting' ? (
+                <Skeleton className="h-4 w-full bg-bg-selection" />
+              ) : null}
+              {pairingAlert}
+              {state.snapshot && !snapshot ? (
+                <p role="alert" className="text-sm text-status-alerted">
+                  {copy.invalidSnapshot}
+                </p>
+              ) : null}
+            </div>
+          </div>
+          <Button
+            size="lg"
+            disabled={connectDisabled}
+            className="sm:min-w-36 sm:self-end"
+          >
+            {copy.pair}
+          </Button>
+        </form>
       </main>
     )
 
+  const ended = snapshot.status === 'ended'
+  const offlineDetail = [
+    copy.disconnectedDetail,
+    snapshot.offlineImagesOmitted ? copy.offlineImages : null,
+  ]
+    .filter(Boolean)
+    .join(' ')
+  // Whatever the companion needs from the person next. Under the video, where
+  // the Settings and Home pages have their box too; above it on a phone, where
+  // the page scrolls.
+  const prompt = !connected ? (
+    state.resuming && !ended ? (
+      <CompanionPrompt
+        sprite="screen"
+        className="shrink-0 lg:order-last"
+        text={
+          <DialogueText
+            text={copy.reconnecting}
+            detail={copy.reconnectingDetail}
+          />
+        }
+      >
+        {pairingAlert}
+      </CompanionPrompt>
+    ) : (
+      <CompanionPrompt
+        sprite={ended ? 'door' : 'screen'}
+        className="shrink-0 lg:order-last"
+        text={
+          ended ? (
+            <DialogueText text={copy.ended} />
+          ) : (
+            <DialogueText text={copy.disconnected} detail={offlineDetail} />
+          )
+        }
+      >
+        <div className="flex shrink-0 flex-col gap-2 md:w-72">
+          {pairingForm}
+          {pairingAlert}
+        </div>
+      </CompanionPrompt>
+    )
+  ) : !camera ? (
+    <CompanionPrompt
+      sprite="camera"
+      className="shrink-0 lg:order-last"
+      text={<DialogueText text={copy.mediaHelp} />}
+    >
+      <Button
+        size="lg"
+        disabled={cameraBusy}
+        onClick={() => acquireCamera()}
+        className="shrink-0 px-4 text-sm"
+      >
+        {copy.enableMedia}
+      </Button>
+    </CompanionPrompt>
+  ) : null
+  const talkCombo = shortcut ? parseAccelerator(shortcut) : null
+
   return (
     <main
-      className="flex h-full flex-col bg-bg-base text-text-primary"
+      className="flex h-full flex-col bg-bg-base text-text-secondary"
       aria-label={strings.session.mainAriaLabel}
     >
       <h1 className="sr-only">{strings.app.sessionSrHeading}</h1>
-      <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border-subtle bg-bg-surface px-4 py-2">
-        <span className="truncate text-sm font-medium">{copy.title}</span>
-        <div className="ml-auto flex shrink-0 items-center gap-2">
+      <header
+        className={cn(
+          'flex min-h-14 shrink-0 items-center gap-3 bg-bg-side px-3',
+          TOUCH_TARGETS
+        )}
+      >
+        <Sprite name="companion" className="max-sm:hidden" />
+        <div className="min-w-0 flex-1">
+          {snapshot.declaredTopic ? (
+            <p className="truncate text-base leading-tight font-bold tracking-tight text-text-primary sm:text-lg">
+              {snapshot.declaredTopic}
+            </p>
+          ) : null}
+          <p
+            className={cn(
+              'truncate',
+              snapshot.declaredTopic
+                ? 'text-xs text-text-muted'
+                : 'text-base font-bold text-text-primary'
+            )}
+          >
+            {copy.title}
+          </p>
+        </div>
+        <div className="flex shrink-0 items-center gap-1">
           <Button
             size="sm"
             variant="ghost"
@@ -725,6 +895,9 @@ export function MirrorSession({ connection }: MirrorSessionProps) {
             }}
           >
             <Settings2Icon />
+            <span className="max-lg:hidden">
+              {strings.session.header.settings}
+            </span>
           </Button>
           {snapshot.canInvite ? (
             <Button
@@ -737,7 +910,10 @@ export function MirrorSession({ connection }: MirrorSessionProps) {
                 setInviteOpen(true)
               }}
             >
-              {strings.session.invite.cta}
+              <UserPlusIcon />
+              <span className="max-sm:sr-only">
+                {strings.session.invite.cta}
+              </span>
             </Button>
           ) : null}
           <Button
@@ -745,41 +921,23 @@ export function MirrorSession({ connection }: MirrorSessionProps) {
             variant="secondary"
             disabled={!connected}
             onClick={() => control({ type: 'leave' })}
+            className="ml-1"
           >
             {strings.session.leaveCta}
           </Button>
         </div>
       </header>
-      {!connected ? (
-        <div
-          role="status"
-          className="border-b border-border-default bg-bg-raised px-4 py-3 text-sm"
-        >
-          {state.resuming && snapshot.status !== 'ended' ? (
-            <p>{copy.reconnecting}</p>
-          ) : (
-            <>
-              <p>
-                {snapshot.status === 'ended' ? copy.ended : copy.disconnected}
-              </p>
-              <div className="mt-3 max-w-md">{pairingForm}</div>
-            </>
-          )}
-          {state.error ? (
-            <p role="alert" className="mt-2 text-status-alerted">
-              {pairingError}
-            </p>
-          ) : null}
-        </div>
-      ) : null}
       {snapshot.controlError ? (
         <div
           role="alert"
-          className="flex items-center justify-between gap-3 border-b border-border-default bg-bg-raised px-4 py-3 text-sm"
+          className={cn(
+            'flex shrink-0 items-center justify-between gap-3 bg-bg-danger px-3 py-2 text-sm text-status-alerted',
+            TOUCH_TARGETS
+          )}
         >
           <p>{snapshot.controlError}</p>
           <Button
-            variant="ghost"
+            variant="outline"
             size="sm"
             disabled={!connected}
             onClick={() => control({ type: 'dismiss_error' })}
@@ -788,72 +946,84 @@ export function MirrorSession({ connection }: MirrorSessionProps) {
           </Button>
         </div>
       ) : null}
-      {snapshot.offlineImagesOmitted ? (
-        <p className="px-4 py-2 text-xs text-text-secondary">
-          {copy.offlineImages}
-        </p>
-      ) : null}
-      <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 px-4 py-4">
+      {/* Side by side on a laptop. On a phone or a tablet the rail stacks under
+          the video, and this whole part scrolls when the two don't fit. */}
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
+        <div className="flex min-w-0 flex-1 shrink-0 flex-col gap-3 p-3 lg:min-h-0 lg:shrink">
           {mediaError ? (
             <MediaErrorBanner
               errorName={mediaError}
               onRetry={() => acquireCamera()}
             />
           ) : null}
-          {connected && !camera ? (
-            <div className="flex flex-wrap items-center gap-3">
-              <Button disabled={cameraBusy} onClick={() => acquireCamera()}>
-                {copy.enableMedia}
-              </Button>
-              <p className="text-sm text-text-secondary">{copy.mediaHelp}</p>
-            </div>
-          ) : null}
-          <VideoGrid className="min-h-0 flex-1">
-            {snapshot.tiles.map((tile) => (
-              <VideoTile
-                key={tile.key}
-                name={tile.name}
-                stream={tileStream(tile.key)}
-                variant={tile.variant}
-                isLocal={tile.local}
-                state={tile.state}
-                ptt={tile.local ? talking : tile.ptt}
-                cameraOff={tile.cameraOff}
-                companionSetup={tile.companionSetup}
-                alertReasoning={tile.alertReasoning}
-                sinkId={outputDevice ?? undefined}
-                volume={
-                  tile.local || tile.variant === 'screen'
-                    ? undefined
-                    : (volumes[tile.key] ?? 1)
-                }
-                onVolumeChange={
-                  tile.local
-                    ? undefined
-                    : (volume) =>
-                        setVolumes((current) => ({
-                          ...current,
-                          [tile.key]: volume,
-                        }))
-                }
-                onExpand={
-                  tile.variant === 'screen'
-                    ? () => setExpandedScreen(tile.key)
-                    : undefined
-                }
-              />
-            ))}
-            {Object.keys(snapshot.peers).length === 0 ? (
-              <WaitingTile variant={snapshot.hadAnyPeer ? 'solo' : 'invite'} />
-            ) : null}
-          </VideoGrid>
+          {prompt}
+          {/* The grid sizes its tiles to the slot it measures, so the slot takes
+              its height from the page and never from the tiles inside it. */}
+          <div className="relative min-h-56 flex-1 lg:min-h-0">
+            <VideoGrid className="absolute inset-0 h-auto">
+              {snapshot.tiles.map((tile) => (
+                <VideoTile
+                  key={tile.key}
+                  name={tile.name}
+                  stream={tileStream(tile.key)}
+                  variant={tile.variant}
+                  isLocal={tile.local}
+                  state={tile.state}
+                  ptt={tile.local ? talking : tile.ptt}
+                  cameraOff={tile.cameraOff}
+                  companionSetup={tile.companionSetup}
+                  alertReasoning={tile.alertReasoning}
+                  sinkId={outputDevice ?? undefined}
+                  volume={
+                    tile.local || tile.variant === 'screen'
+                      ? undefined
+                      : (volumes[tile.key] ?? 1)
+                  }
+                  onVolumeChange={
+                    tile.local
+                      ? undefined
+                      : (volume) =>
+                          setVolumes((current) => ({
+                            ...current,
+                            [tile.key]: volume,
+                          }))
+                  }
+                  onExpand={
+                    tile.variant === 'screen'
+                      ? () => setExpandedScreen(tile.key)
+                      : undefined
+                  }
+                />
+              ))}
+              {Object.keys(snapshot.peers).length === 0 ? (
+                <WaitingTile
+                  variant={snapshot.hadAnyPeer ? 'solo' : 'invite'}
+                />
+              ) : null}
+            </VideoGrid>
+          </div>
         </div>
-        <aside className="flex h-80 min-h-0 shrink-0 flex-col lg:h-auto lg:w-80">
+        <aside className="flex h-80 shrink-0 flex-col bg-bg-side lg:h-auto lg:min-h-0 lg:w-80">
+          {/* min-w-full: the log carries the desktop rail's fixed width, which
+              leaves a gap beside it once the rail runs across the page. */}
           <AuditLogPanel
             events={snapshot.audit}
-            className="h-auto min-h-0 flex-1"
+            className="h-auto min-h-0 min-w-full flex-1"
           />
+          {snapshot.warning && !snapshot.breakEndsAt ? (
+            <SelfWarningBadge
+              reasoning={snapshot.warning.reasoning}
+              onDismiss={() => control({ type: 'dismiss_warning' })}
+              className="relative inset-auto mx-3 my-2 w-auto"
+            />
+          ) : null}
+          {snapshot.breakEndsAt ? (
+            <BreakCountdownBadge
+              endsAt={countdowns ? countdowns.break : snapshot.breakEndsAt}
+              now={countdownNow}
+              className="relative inset-auto mx-3 my-2 w-auto"
+            />
+          ) : null}
           <SessionNotesPanel
             notes={snapshot.notes}
             images={images}
@@ -896,17 +1066,23 @@ export function MirrorSession({ connection }: MirrorSessionProps) {
           />
         </aside>
       </div>
-      <footer className="flex shrink-0 flex-wrap items-center justify-between gap-3 whitespace-nowrap border-t border-border-subtle bg-bg-surface px-4 py-3 text-sm lg:flex-nowrap">
+      <footer
+        className={cn(
+          'flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 bg-bg-side px-3 py-2.5 text-sm whitespace-nowrap lg:flex-nowrap',
+          TOUCH_TARGETS
+        )}
+      >
         <fieldset
           disabled={!connected}
-          className="flex shrink-0 items-center gap-2"
+          className="flex min-w-0 flex-wrap items-center gap-x-1 gap-y-2 max-sm:w-full"
         >
           <Button
-            variant={holdActive ? 'secondary' : 'ghost'}
+            variant="secondary"
             size="sm"
             aria-pressed={holdActive}
             aria-label={strings.session.holdToTalkAriaLabel}
             disabled={!camera}
+            className="select-none max-sm:flex-1"
             onPointerDown={(event) => {
               if (!event.isPrimary || event.button !== 0) return
               event.currentTarget.setPointerCapture(event.pointerId)
@@ -936,7 +1112,7 @@ export function MirrorSession({ connection }: MirrorSessionProps) {
           </Button>
           <Button
             size="sm"
-            variant={microphoneOpen ? 'secondary' : 'ghost'}
+            variant="secondary"
             aria-pressed={microphoneOpen}
             aria-label={
               microphoneOpen ? copy.muteMicrophone : copy.keepMicrophoneOn
@@ -944,82 +1120,85 @@ export function MirrorSession({ connection }: MirrorSessionProps) {
             title={microphoneOpen ? copy.muteMicrophone : copy.keepMicrophoneOn}
             disabled={!camera}
             onClick={() => talk.setMicrophoneOpen(!microphoneOpen)}
+            className="max-sm:flex-1"
           >
             {microphoneOpen ? <MicIcon /> : <MicOffIcon />}
             <span>
               {microphoneOpen ? copy.muteMicrophone : copy.keepMicrophoneOn}
             </span>
           </Button>
-          <AudioDevicePicker
-            compact
-            currentDeviceId={audioDevice}
-            onSelect={(id) => {
-              setAudioDevice(id)
-              acquireCamera(id)
-            }}
-            swapping={cameraBusy}
-          />
-          <AudioOutputPicker
-            compact
-            currentDeviceId={outputDevice}
-            onSelect={setOutputDevice}
-          />
-          <Button
-            size="sm"
-            variant="ghost"
-            aria-label={strings.session.camera.toggleAriaLabel}
-            aria-pressed={snapshot.cameraOn}
-            onClick={() => {
-              for (const track of camera?.getVideoTracks() ?? [])
-                track.enabled = !snapshot.cameraOn
-              control({ type: 'camera', on: !snapshot.cameraOn })
-            }}
-          >
-            {snapshot.cameraOn ? <VideoIcon /> : <VideoOffIcon />}
-          </Button>
-          <Button
-            size="sm"
-            variant="ghost"
-            aria-label={
-              snapshot.screenSharing
-                ? undefined
-                : strings.session.screenShare.toggleAriaLabel
-            }
-            aria-pressed={snapshot.screenSharing}
-            disabled={
-              screenBusy ||
-              typeof navigator.mediaDevices?.getDisplayMedia !== 'function'
-            }
-            onClick={() => {
-              if (snapshot.screenSharing)
-                control({ type: 'screen_sharing', sharing: false })
-              else if (screen)
-                control({ type: 'screen_sharing', sharing: true })
-              else acquireScreen(true)
-            }}
-          >
-            {snapshot.screenSharing ? (
-              <>
-                <ScreenShareOffIcon />
-                {strings.session.screenShare.stopCta}
-              </>
-            ) : (
-              <ScreenShareIcon />
-            )}
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-label={copy.aiAction}
-            disabled={!snapshot.aiAvailable}
-            onClick={() => setAiOpen(true)}
-          >
-            <BotIcon />
-          </Button>
+          <div className="flex items-center gap-1 max-sm:w-full max-sm:justify-between">
+            <AudioDevicePicker
+              compact
+              currentDeviceId={audioDevice}
+              onSelect={(id) => {
+                setAudioDevice(id)
+                acquireCamera(id)
+              }}
+              swapping={cameraBusy}
+            />
+            <AudioOutputPicker
+              compact
+              currentDeviceId={outputDevice}
+              onSelect={setOutputDevice}
+            />
+            <Button
+              size="sm"
+              variant="ghost"
+              aria-label={strings.session.camera.toggleAriaLabel}
+              aria-pressed={snapshot.cameraOn}
+              onClick={() => {
+                for (const track of camera?.getVideoTracks() ?? [])
+                  track.enabled = !snapshot.cameraOn
+                control({ type: 'camera', on: !snapshot.cameraOn })
+              }}
+            >
+              {snapshot.cameraOn ? <VideoIcon /> : <VideoOffIcon />}
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              aria-label={
+                snapshot.screenSharing
+                  ? undefined
+                  : strings.session.screenShare.toggleAriaLabel
+              }
+              aria-pressed={snapshot.screenSharing}
+              disabled={
+                screenBusy ||
+                typeof navigator.mediaDevices?.getDisplayMedia !== 'function'
+              }
+              onClick={() => {
+                if (snapshot.screenSharing)
+                  control({ type: 'screen_sharing', sharing: false })
+                else if (screen)
+                  control({ type: 'screen_sharing', sharing: true })
+                else acquireScreen(true)
+              }}
+            >
+              {snapshot.screenSharing ? (
+                <>
+                  <ScreenShareOffIcon />
+                  {strings.session.screenShare.stopCta}
+                </>
+              ) : (
+                <ScreenShareIcon />
+              )}
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-label={copy.aiAction}
+              disabled={!snapshot.aiAvailable}
+              onClick={() => setAiOpen(true)}
+            >
+              <BotIcon />
+            </Button>
+          </div>
         </fieldset>
-        <div className="flex shrink-0 items-center gap-3">
+        <div className="flex shrink-0 items-center gap-3 max-sm:w-full max-sm:justify-between">
           <AiStatusChip status={snapshot.aiStatus} />
-          <span className="font-mono text-text-secondary">
+          <span className="text-text-primary tabular-nums">
             {copy.elapsed(Math.floor(snapshot.elapsedMs / 60_000))}
           </span>
           <fieldset disabled={!connected}>
@@ -1035,18 +1214,6 @@ export function MirrorSession({ connection }: MirrorSessionProps) {
           </fieldset>
         </div>
       </footer>
-      {snapshot.warning && !snapshot.breakEndsAt ? (
-        <SelfWarningBadge
-          reasoning={snapshot.warning.reasoning}
-          onDismiss={() => control({ type: 'dismiss_warning' })}
-        />
-      ) : null}
-      {snapshot.breakEndsAt ? (
-        <BreakCountdownBadge
-          endsAt={countdowns ? countdowns.break : snapshot.breakEndsAt}
-          now={countdownNow}
-        />
-      ) : null}
       <ScreenShareViewer
         open={expandedStream !== null}
         onOpenChange={(open) => {
@@ -1099,7 +1266,7 @@ export function MirrorSession({ connection }: MirrorSessionProps) {
         }}
       />
       <Dialog open={aiOpen} onOpenChange={setAiOpen}>
-        <DialogContent aria-describedby={undefined}>
+        <DialogContent className={POPUP_WIDTH} aria-describedby={undefined}>
           <DialogHeader>
             <DialogTitle>{copy.aiAction}</DialogTitle>
           </DialogHeader>
@@ -1122,12 +1289,13 @@ export function MirrorSession({ connection }: MirrorSessionProps) {
         </DialogContent>
       </Dialog>
       <Dialog open={notificationsOpen} onOpenChange={setNotificationsOpen}>
-        <DialogContent aria-describedby={undefined}>
+        <DialogContent className={POPUP_WIDTH} aria-describedby={undefined}>
           <DialogHeader>
             <DialogTitle>{copy.notificationsTitle}</DialogTitle>
           </DialogHeader>
-          <div className="flex flex-col gap-4">
-            <p role="status" className="text-sm text-text-secondary">
+          <div className="flex items-center gap-5">
+            <PopupPicture sprite="notifications" />
+            <p role="status" className="text-sm">
               {notificationHelp ??
                 (notificationPermission === 'granted'
                   ? copy.notificationsReady
@@ -1137,131 +1305,199 @@ export function MirrorSession({ connection }: MirrorSessionProps) {
                       ? copy.notificationsUnavailable
                       : copy.notificationsPending)}
             </p>
-            {notificationPermission !== 'unavailable' &&
-            notificationPermission !== 'denied' ? (
-              <Button onClick={() => void notifications()}>
+          </div>
+          {notificationPermission !== 'unavailable' &&
+          notificationPermission !== 'denied' ? (
+            <DialogFooter>
+              <Button className="min-h-10" onClick={() => void notifications()}>
                 {notificationPermission === 'granted'
                   ? copy.notificationsTest
                   : copy.notifications}
               </Button>
-            ) : null}
-          </div>
+            </DialogFooter>
+          ) : null}
         </DialogContent>
       </Dialog>
       <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
         <DialogContent
-          className="max-h-[90vh] overflow-y-auto"
+          // px-5 is the margin the gold cursor hangs in. The frame paints its own
+          // fill, but as a border image, which a contrast audit can't see: the
+          // plain background under it is there for that alone.
+          className="max-h-[calc(100dvh-1rem)] max-w-[calc(100%-2rem)] gap-3 overflow-y-auto px-5 py-1 sm:max-w-2xl"
           aria-describedby={undefined}
         >
           <DialogHeader>
             <DialogTitle>{copy.controls}</DialogTitle>
           </DialogHeader>
-          <div className="flex flex-col gap-4">
-            <form
-              className="flex flex-col gap-2"
-              onSubmit={(event) => {
-                event.preventDefault()
-                if (topicDraft.trim())
-                  control({
-                    type: 'topic',
-                    topic: topicDraft.trim().slice(0, 120),
-                  })
+          <CursorScope>
+            <div
+              onKeyDown={(event) => {
+                if (moveCursor(event)) event.preventDefault()
               }}
+              className={cn(
+                'flex flex-col gap-3 [&_button]:min-h-10',
+                '[&_[data-cursor-name]]:min-h-8'
+              )}
             >
-              <Label htmlFor="mirror-topic">{copy.topic}</Label>
-              <Input
-                id="mirror-topic"
-                value={topicDraft}
-                maxLength={120}
-                onChange={(event) => setTopicDraft(event.target.value)}
-                disabled={!connected}
-              />
-              <Button disabled={!connected || topicDraft.trim().length === 0}>
-                {copy.updateTopic}
-              </Button>
-            </form>
-            <div className="flex items-center justify-between gap-3">
-              <Label htmlFor="mirror-ai-enabled">{copy.aiEnable}</Label>
-              <Switch
-                id="mirror-ai-enabled"
-                checked={snapshot.aiEnabled}
-                disabled={!connected}
-                onCheckedChange={(enabled) => {
-                  if (enabled && snapshot.aiEnableNeedsConsent)
-                    setAiConsentOpen(true)
-                  else control({ type: 'ai_enabled', enabled })
-                }}
-              />
+              <SettingsSection heading={copy.controlGroups.session} hideHeading>
+                <SettingsRow
+                  label={copy.topic}
+                  className="max-sm:flex-col max-sm:items-stretch max-sm:gap-1"
+                  control={
+                    <form
+                      className="flex items-center gap-2 sm:w-80"
+                      onSubmit={(event) => {
+                        event.preventDefault()
+                        if (topicDraft.trim())
+                          control({
+                            type: 'topic',
+                            topic: topicDraft.trim().slice(0, 120),
+                          })
+                      }}
+                    >
+                      <Input
+                        id="mirror-topic"
+                        aria-label={copy.topic}
+                        value={topicDraft}
+                        maxLength={120}
+                        onChange={(event) => setTopicDraft(event.target.value)}
+                        disabled={!connected}
+                        className="h-10"
+                      />
+                      <Button
+                        variant="secondary"
+                        aria-label={copy.updateTopic}
+                        disabled={!connected || topicDraft.trim().length === 0}
+                      >
+                        {copy.updateTopicShort}
+                      </Button>
+                    </form>
+                  }
+                />
+                <SettingsRow
+                  label={copy.audioRow}
+                  note={copy.audioHelp}
+                  control={
+                    <Button
+                      variant="secondary"
+                      aria-label={copy.enableAudio}
+                      onClick={enableAudio}
+                    >
+                      {copy.enableAudioShort}
+                    </Button>
+                  }
+                />
+                <SettingsRow
+                  label={strings.session.holdToTalkCta}
+                  note={copy.backgroundTalkHelp}
+                  control={
+                    talkCombo ? (
+                      <Kbd>{comboToInlineDisplay(talkCombo, platform)}</Kbd>
+                    ) : undefined
+                  }
+                />
+              </SettingsSection>
+              <SettingsSection heading={copy.controlGroups.ai}>
+                <SettingsRow
+                  label={copy.aiEnable}
+                  note={copy.aiToggleHelp}
+                  control={
+                    <Switch
+                      id="mirror-ai-enabled"
+                      aria-label={copy.aiEnable}
+                      checked={snapshot.aiEnabled}
+                      disabled={!connected}
+                      onCheckedChange={(enabled) => {
+                        if (enabled && snapshot.aiEnableNeedsConsent)
+                          setAiConsentOpen(true)
+                        else control({ type: 'ai_enabled', enabled })
+                      }}
+                    />
+                  }
+                />
+                {typeof navigator.mediaDevices?.getDisplayMedia ===
+                'function' ? (
+                  <SettingsRow
+                    label={copy.screenRow}
+                    note={copy.screenHelp}
+                    control={
+                      <Button
+                        variant="secondary"
+                        aria-label={
+                          screen ? copy.screenStop : copy.screenCapture
+                        }
+                        disabled={!connected || screenBusy}
+                        onClick={() =>
+                          screen ? stopScreen() : acquireScreen(false)
+                        }
+                      >
+                        {screen
+                          ? copy.screenStopShort
+                          : copy.screenCaptureShort}
+                      </Button>
+                    }
+                  />
+                ) : (
+                  <SettingsRow
+                    label={copy.screenRow}
+                    note={copy.screenUnavailable}
+                  />
+                )}
+              </SettingsSection>
+              <SettingsSection heading={copy.controlGroups.device}>
+                <SettingsRow
+                  label={copy.keepAwake}
+                  control={
+                    <Switch
+                      id="mirror-awake"
+                      aria-label={copy.keepAwake}
+                      checked={awake}
+                      disabled={!connected}
+                      onCheckedChange={(next) => void toggleAwake(next)}
+                    />
+                  }
+                />
+                <SettingsRow
+                  label={copy.disconnectRow}
+                  control={
+                    <Button
+                      variant="secondary"
+                      aria-label={copy.disconnect}
+                      onClick={() => {
+                        talk.reset()
+                        connection.disconnect()
+                        setSettingsOpen(false)
+                      }}
+                    >
+                      {copy.disconnectShort}
+                    </Button>
+                  }
+                />
+              </SettingsSection>
             </div>
-            <p className="text-sm text-text-secondary">{copy.aiToggleHelp}</p>
-            {typeof navigator.mediaDevices?.getDisplayMedia === 'function' ? (
-              <>
-                <p className="text-sm text-text-secondary">{copy.screenHelp}</p>
-                <Button
-                  disabled={!connected || screenBusy}
-                  onClick={() => (screen ? stopScreen() : acquireScreen(false))}
-                >
-                  {screen ? copy.screenStop : copy.screenCapture}
-                </Button>
-              </>
-            ) : (
-              <p className="text-sm text-text-secondary">
-                {copy.screenUnavailable}
-              </p>
-            )}
-            <Button variant="secondary" onClick={enableAudio}>
-              {copy.enableAudio}
-            </Button>
-            <p className="text-sm text-text-secondary">
-              {copy.backgroundTalkHelp}
-            </p>
-            {shortcut && parseAccelerator(shortcut) ? (
-              <p className="text-sm text-text-secondary">
-                {copy.shortcutHelp}{' '}
-                <Kbd>
-                  {comboToInlineDisplay(parseAccelerator(shortcut)!, platform)}
-                </Kbd>
-              </p>
-            ) : null}
-            <div className="flex items-center justify-between gap-3">
-              <Label htmlFor="mirror-awake">{copy.keepAwake}</Label>
-              <Switch
-                id="mirror-awake"
-                checked={awake}
-                disabled={!connected}
-                onCheckedChange={(next) => void toggleAwake(next)}
-              />
-            </div>
-            <Button
-              variant="secondary"
-              onClick={() => {
-                talk.reset()
-                connection.disconnect()
-                setSettingsOpen(false)
-              }}
-            >
-              {copy.disconnect}
-            </Button>
-          </div>
+          </CursorScope>
         </DialogContent>
       </Dialog>
       <Dialog open={aiConsentOpen} onOpenChange={setAiConsentOpen}>
-        <DialogContent aria-describedby={undefined}>
+        <DialogContent className={POPUP_WIDTH} aria-describedby={undefined}>
           <DialogHeader>
             <DialogTitle>
               {strings.settings.ai.benchmarkWarning.title}
             </DialogTitle>
           </DialogHeader>
-          <p className="text-sm text-text-secondary">
-            {strings.settings.ai.benchmarkWarning.description(
-              strings.settings.ai.benchmarkWarning.fallbackModelName,
-              5
-            )}
-          </p>
-          <p className="text-sm text-text-secondary">
-            {strings.settings.ai.benchmarkWarning.recommendation}
-          </p>
-          <div className="flex justify-end gap-2">
+          <div className="flex gap-5">
+            <PopupPicture sprite="ai" />
+            <div className="flex flex-col gap-3 text-sm">
+              <p>
+                {strings.settings.ai.benchmarkWarning.description(
+                  strings.settings.ai.benchmarkWarning.fallbackModelName,
+                  5
+                )}
+              </p>
+              <p>{strings.settings.ai.benchmarkWarning.recommendation}</p>
+            </div>
+          </div>
+          <DialogFooter className="[&_button]:min-h-10">
             <Button variant="secondary" onClick={() => setAiConsentOpen(false)}>
               {strings.settings.ai.benchmarkWarning.keepOffCta}
             </Button>
@@ -1274,7 +1510,7 @@ export function MirrorSession({ connection }: MirrorSessionProps) {
             >
               {strings.settings.ai.benchmarkWarning.enableAnywayCta}
             </Button>
-          </div>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </main>

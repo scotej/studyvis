@@ -9,7 +9,7 @@
 // identityStore, friendsStore and auditStore all log, and an import cycle
 // would leave their singletons undefined at boot; vitest runs node-env with no
 // DOM; Storybook must not pull in Tauri; and src/components/ui/ stays free to
-// import this without breaching the layering wall (DESIGN-SYSTEM §7 rule 2).
+// import this without breaching the layering wall (DESIGN-SYSTEM §7 rule 13).
 //
 // ── ON-DISK SCHEMA ─────────────────────────────────────────────────────────
 // <data_dir>/logs/studyvis.log, newline-delimited JSON, one LogRecord per

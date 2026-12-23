@@ -1,4 +1,5 @@
-import { DownloadIcon, FolderInputIcon, RotateCcwIcon } from 'lucide-react'
+import { type ReactNode } from 'react'
+import { DownloadIcon, FolderInputIcon } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
@@ -31,45 +32,32 @@ export function UpdateReadyBannerView({
   const copy = strings.updater.banner
 
   return (
-    <section
-      role="status"
-      aria-live="polite"
-      aria-label={copy.ariaLabel}
-      className={cn('mx-auto w-full px-4 pt-4 sm:px-6', className)}
-      style={{ maxWidth: tokens.sizes.readingMaxWidth }}
+    <QuietBanner
+      ariaLabel={copy.ariaLabel}
+      icon={<DownloadIcon />}
+      title={copy.title(version)}
+      body={copy.body}
+      className={className}
     >
-      <div className="flex items-start gap-3 rounded-md border border-accent-default/40 bg-bg-surface px-4 py-3">
-        <span
-          aria-hidden="true"
-          className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-accent-default/15 text-accent-default"
-        >
-          <DownloadIcon className="size-4" />
-        </span>
-        <div className="flex flex-col gap-2">
-          <div className="flex flex-col gap-1">
-            <span className="text-sm font-medium text-text-primary">
-              {copy.title(version)}
-            </span>
-            <span className="text-sm text-text-secondary">{copy.body}</span>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button size="sm" onClick={onRestart} disabled={installing}>
-              <RotateCcwIcon />
-              {installing ? copy.installing : copy.restartCta}
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={onDismiss}
-              disabled={installing}
-              aria-label={copy.dismissAriaLabel}
-            >
-              {copy.laterCta}
-            </Button>
-          </div>
-        </div>
-      </div>
-    </section>
+      <Button
+        variant="ghost"
+        size="sm"
+        onClick={onDismiss}
+        disabled={installing}
+        aria-label={copy.dismissAriaLabel}
+      >
+        {copy.laterCta}
+      </Button>
+      {/* Framed, not filled: an update is never the main thing on the page. */}
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={onRestart}
+        disabled={installing}
+      >
+        {installing ? copy.installing : copy.restartCta}
+      </Button>
+    </QuietBanner>
   )
 }
 
@@ -90,40 +78,67 @@ export function UpdateBlockedBannerView({
   const copy = strings.updater.banner
 
   return (
+    <QuietBanner
+      ariaLabel={copy.blockedAriaLabel}
+      icon={<FolderInputIcon />}
+      title={copy.blockedTitle(version)}
+      body={copy.blockedBody}
+      className={className}
+    >
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={onDismiss}
+        aria-label={copy.blockedDismissAriaLabel}
+      >
+        {copy.blockedDismissCta}
+      </Button>
+    </QuietBanner>
+  )
+}
+
+// The gutter is PageShell's, so the words share the left and right edge of the
+// title under them.
+function QuietBanner({
+  ariaLabel,
+  icon,
+  title,
+  body,
+  className,
+  children,
+}: {
+  ariaLabel: string
+  icon: ReactNode
+  title: string
+  body: string
+  className?: string
+  children: ReactNode
+}) {
+  return (
     <section
       role="status"
       aria-live="polite"
-      aria-label={copy.blockedAriaLabel}
-      className={cn('mx-auto w-full px-4 pt-4 sm:px-6', className)}
-      style={{ maxWidth: tokens.sizes.readingMaxWidth }}
+      aria-label={ariaLabel}
+      className={cn(
+        'shrink-0 overflow-hidden px-8 pt-4 [scrollbar-gutter:stable_both-edges]',
+        className
+      )}
     >
-      <div className="flex items-start gap-3 rounded-md border border-accent-default/40 bg-bg-surface px-4 py-3">
+      <div
+        className="pixel-notch mx-auto flex items-center gap-4 bg-bg-surface py-2 pr-4 pl-5 [--step:3px]"
+        style={{ maxWidth: tokens.sizes.pageMaxWidth }}
+      >
         <span
           aria-hidden="true"
-          className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-accent-default/15 text-accent-default"
+          className="flex w-10.5 shrink-0 justify-center text-text-muted"
         >
-          <FolderInputIcon className="size-4" />
+          {icon}
         </span>
-        <div className="flex flex-col gap-2">
-          <div className="flex flex-col gap-1">
-            <span className="text-sm font-medium text-text-primary">
-              {copy.blockedTitle(version)}
-            </span>
-            <span className="text-sm text-text-secondary">
-              {copy.blockedBody}
-            </span>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={onDismiss}
-              aria-label={copy.blockedDismissAriaLabel}
-            >
-              {copy.blockedDismissCta}
-            </Button>
-          </div>
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-medium text-text-primary">{title}</p>
+          <p className="text-xs text-text-muted">{body}</p>
         </div>
+        <div className="flex shrink-0 items-center gap-2">{children}</div>
       </div>
     </section>
   )

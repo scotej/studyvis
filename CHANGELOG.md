@@ -1,5 +1,27 @@
 # Changelog
 
+## 2.2.0 — 2026-12-23 — Pixel UI
+
+### Changed
+
+- StudyVis has a new look: the pixel UI it now shares with Ankimon. Stepped
+  corners, one gold cursor, original pixel sprites and the Outfit typeface, in
+  dark and light.
+- One dialogue box at the bottom of Home and Settings explains whatever you
+  point at, in place of small print under every row. Errors, live status and
+  anything about your privacy, identity or data stay in view.
+- Settings, Home and lists work from the arrow keys like a D-pad: sections on
+  the left, rows on the right, left and right to change a value. A click
+  anywhere on a row works its control. `/` goes to the settings search.
+- Home has a sidebar with Friends, Sessions, Stats and Settings.
+- Friends, past sessions, relays and the report timeline are tables you can
+  compare at a glance. Past sessions list their topic, length and score.
+- The post-session score is a health bar, and Stats opens with four large
+  figures.
+- Off-task warnings and break countdowns sit between the session log and the
+  chat, so they no longer cover either. Notifications inside the app appear at
+  the top.
+
 ## 2.1.3 — 2026-11-03 — Browser companion connections
 
 ### Fixed
