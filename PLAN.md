@@ -217,7 +217,7 @@ Promoting it to shipped support requires all of the following:
    a generated, source-free-verifiable librice text/JSON notice pair for the
    exact locked `rice-proto`/`rice-io` `capi` normal-dependency union. The
    system-source bundle also carries StudyVis's source-built AppImage type-2
-   runtime revision 2: exact hash-pinned type2, musl, zlib,
+   runtime revision 3: exact hash-pinned type2, musl, zlib,
    decompression-only-zstd, libfuse, squashfuse, and Meson sources/licenses;
    exact Noble toolchain/CRT provenance; build metadata; a link map; and hashes
    for every selected input. Verification requires an `x86_64-linux-musl`

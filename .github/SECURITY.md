@@ -121,7 +121,7 @@ copy rests on three things:
    AppRun, and llama.cpp source/notice inputs. All four source assets are
    mandatory, re-downloaded, and verified before publication, and an unmapped
    modeled byte/source/checksum fails closed. The system-source pair includes
-   StudyVis's source-built AppImage type-2 runtime revision 2 with hash-pinned
+   StudyVis's source-built AppImage type-2 runtime revision 3 with hash-pinned
    type2, musl, zlib, decompression-only-zstd, libfuse, squashfuse, and Meson
    sources/licenses; exact Noble toolchain/CRT provenance; build metadata; a
    link map; and per-input hashes. Verification requires an
