@@ -774,7 +774,7 @@ recorded non-Ubuntu input, records byte hashes/build IDs and dynamic
 dependencies, and carries matching Ubuntu source/copyright material plus the
 modeled packaging-tool, AppRun, and llama.cpp sources/notices. It also carries
 the complete evidence set for StudyVis's source-built AppImage type-2 runtime
-revision 2: the hash-pinned type2 commit, musl 1.2.5, zlib 1.3.1,
+revision 3: the hash-pinned type2 commit, musl 1.2.5, zlib 1.3.1,
 decompression-only zstd 1.5.6, libfuse 3.15.0, squashfuse 0.5.2, and Meson 1.7.2
 sources and licenses; exact Noble compiler/linker source and package versions;
 build metadata; a link map; and hashes for every selected link input. The gate
