@@ -58,6 +58,7 @@ ignore = [
   # VariantStrIter's Iterator impls; patched in glib 0.20, which this repo
   # cannot reach on its own — the whole gtk-rs 0.18 stack is pinned beneath
   # tauri's tray-icon. Surfaced by `unsound = "all"` above; see ISSUES.md I98.
+  { id = "RUSTSEC-2026-0620", reason = "curve25519-dalek 4.1.3 under crypto_box: only nightly builds on an AVX-512 CPU are affected, and rust-toolchain.toml pins stable. Our direct 5.x is patched. Drop when crypto_box ships a release on dalek >=5.1." },
   { id = "RUSTSEC-2024-0429", reason = "glib VariantStrIter unsoundness; transitive under tauri's GTK tray stack on Linux. Drop when tauri pulls gtk-rs with glib >=0.20." },
 ]
 
