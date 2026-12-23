@@ -69,6 +69,7 @@ const APP_COMMANDS: &[&str] = &[
     "app_log_tail",
     "ai_dialog_toggle",
     "session_overlay_prepare",
+    "session_overlay_set_visible",
     "mirror_start",
     "mirror_stop",
     "mirror_send",

@@ -35,7 +35,7 @@ MAIN_PERMISSIONS = {
     "notification:default", "store:default", "dialog:default", "deep-link:default",
     "updater:default", "core:window:allow-start-dragging", "core:window:allow-minimize",
     "core:window:allow-toggle-maximize", "core:window:allow-close",
-    "core:window:allow-hide", "core:window:allow-show", "core:window:allow-is-fullscreen",
+    "core:window:allow-is-fullscreen",
     "core:window:allow-set-fullscreen", "core:window:allow-set-size",
     "core:window:allow-set-position", "core:window:allow-center",
     "core:window:allow-unmaximize",
