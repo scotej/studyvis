@@ -350,9 +350,16 @@ jobs:
         run: |
           set -euo pipefail
           bash scripts/prepare-linuxdeploy-tools.sh "$TOOL_CACHE_HOME"
+          # shellcheck source=scripts/linux-appimage-runtime.env
+          source scripts/linux-appimage-runtime.env
+          runtime_file="$TOOL_CACHE_HOME/studyvis-appimage-runtime-r${STUDYVIS_APPIMAGE_RUNTIME_BUILD_REVISION}/runtime-x86_64"
+          if [[ ! -f $runtime_file ]]; then
+            echo "::error::AppImage runtime is missing: $runtime_file"
+            exit 1
+          fi
           {
             echo "XDG_CACHE_HOME=$TOOL_CACHE_HOME"
-            echo "LDAI_RUNTIME_FILE=$TOOL_CACHE_HOME/studyvis-appimage-runtime-r2/runtime-x86_64"
+            echo "LDAI_RUNTIME_FILE=$runtime_file"
             echo "GSTREAMER_PLUGINS_DIR=$GITHUB_WORKSPACE/src-tauri/target/appimage-webkit/gstreamer-plugins"
             echo "GSTREAMER_HELPERS_DIR=$GITHUB_WORKSPACE/src-tauri/target/appimage-webkit/gstreamer"
           } >> "$GITHUB_ENV"
