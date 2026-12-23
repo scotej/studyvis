@@ -12,7 +12,10 @@ import {
   SESSION_OVERLAY_WINDOW_WIDTH,
   type SessionOverlayUpdatePayload,
 } from '@/features/session/sessionOverlay'
-import { SESSION_OVERLAY_PREPARE_COMMAND } from '@/features/session/sessionOverlayRuntime'
+import {
+  SESSION_OVERLAY_PREPARE_COMMAND,
+  SESSION_OVERLAY_SET_VISIBLE_COMMAND,
+} from '@/features/session/sessionOverlayRuntime'
 
 type EventHandler = (event: { payload: unknown }) => void
 type LogicalSizeLike = { width: number; height: number }
@@ -50,7 +53,17 @@ vi.mock('@/strings', () => ({
 }))
 
 vi.mock('@tauri-apps/api/core', () => ({
-  invoke: async (command: string) => {
+  invoke: async (command: string, args?: { visible: boolean }) => {
+    if (command === 'session_overlay_set_visible') {
+      if (!harness.overlay) throw new Error('overlay window is not open')
+      if (args?.visible) {
+        harness.sequence.push('show')
+        harness.overlay.showCalls += 1
+      } else {
+        harness.overlay.hideCalls += 1
+      }
+      return
+    }
     harness.invoked.push(command)
     harness.sequence.push(`invoke:${command}`)
     if (harness.failPrepare) throw new Error('ns_window() returned null')
@@ -107,13 +120,14 @@ vi.mock('@tauri-apps/api/webviewWindow', () => {
       return () => {}
     }
 
+    // The window's own methods activate it on Windows; the runtime must go
+    // through the native command instead.
     async hide(): Promise<void> {
-      this.hideCalls += 1
+      throw new Error('overlay visibility bypassed the native command')
     }
 
     async show(): Promise<void> {
-      harness.sequence.push('show')
-      this.showCalls += 1
+      throw new Error('overlay visibility bypassed the native command')
     }
 
     async setSize(size: LogicalSizeLike): Promise<void> {
@@ -514,6 +528,12 @@ describe('session overlay runtime lifecycle', () => {
 
     await runtime.pushSessionOverlayItem({ ...item, id: 'note:2' })
     expect(harness.invoked).toHaveLength(1)
+  })
+
+  test('names the native visibility command the backend registers', () => {
+    expect(SESSION_OVERLAY_SET_VISIBLE_COMMAND).toBe(
+      'session_overlay_set_visible'
+    )
   })
 
   test('still reveals the overlay when native preparation fails', async () => {

@@ -29,9 +29,8 @@ yanked = "deny"
 # "unmaintained" for a transitive crate is not a defect — it is a fact about
 # someone else's release cadence, and the fix is upstream's to make. Scoping
 # it to workspace dependencies keeps the signal (a crate WE chose has been
-# abandoned) and drops six findings that no change to this repo can resolve:
-# mach, unic-char-property, unic-char-range, unic-common, unic-ucd-ident,
-# unic-ucd-version — all pulled in beneath tauri.
+# abandoned) and drops five findings in crates pulled in beneath our own
+# dependencies: mach, proc-macro-error, zbus_names, zvariant, zvariant_derive.
 unmaintained = "workspace"
 # "unsound" is a different animal and does NOT get the same scoping. It marks
 # a soundness hole that can miscompile or crash the shipped binary, and where
@@ -109,9 +108,13 @@ wildcards = "deny"
 # Duplicated crates are routine in a Tauri graph (windows-sys generations,
 # syn 1/2) and blocking on them would be pure noise, hence "warn" above.
 skip = []
+# The hook for "we decided never to depend on X".
 deny = [
-  # Nothing yet. This is the hook for "we decided never to depend on X" —
-  # e.g. a crate that pulls in a network client the threat model forbids.
+  # 0.37.2 is the first tao with RUSTSEC-2026-0717 fixed. 0.37.3 added a drag
+  # guard on Windows that a quick click leaves set, after which the custom title
+  # bar cannot be dragged until the window is resized (tao #1470). Drop this
+  # when a release carries the fix (tao PR #1472).
+  { crate = "tao:>=0.37.3", reason = "Windows custom title bar stops dragging after a quick click (tao #1470). Stay on 0.37.2 until tao PR #1472 ships." },
 ]
 
 [sources]
