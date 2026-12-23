@@ -119,7 +119,9 @@ jobs:
       contents: read
       actions: read # the "Require CI success" step queries the runs API
     name: Quality gate
-    runs-on: ubuntu-latest
+    # The Playwright version bundled by Storybook supports Ubuntu 24.04, not the
+    # 26.04 image `ubuntu-latest` now selects. Matches ci.yml's Frontend job.
+    runs-on: ubuntu-24.04
     # ~15 for the checks themselves plus the capped CI wait in the last step
     # (CI_POLL_ATTEMPTS 60 = 30 minutes). Both must fit or the job dies before
     # the gate it is waiting on can answer.
