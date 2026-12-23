@@ -132,7 +132,7 @@
         }
       ],
       "licenseFiles": [
-        { "cargoPackage": "serde@1.0.229", "path": "LICENSE-MIT" }
+        { "cargoPackage": "serde@1.0.230", "path": "LICENSE-MIT" }
       ]
     },
     {
@@ -165,8 +165,8 @@
         }
       ],
       "licenseFiles": [
-        { "cargoPackage": "serde@1.0.229", "path": "LICENSE-MIT" },
-        { "cargoPackage": "serde@1.0.229", "path": "LICENSE-APACHE" }
+        { "cargoPackage": "serde@1.0.230", "path": "LICENSE-MIT" },
+        { "cargoPackage": "serde@1.0.230", "path": "LICENSE-APACHE" }
       ]
     },
     {
@@ -228,7 +228,7 @@
         }
       ],
       "licenseFiles": [
-        { "cargoPackage": "serde@1.0.229", "path": "LICENSE-MIT" }
+        { "cargoPackage": "serde@1.0.230", "path": "LICENSE-MIT" }
       ]
     },
     {
@@ -241,8 +241,8 @@
         }
       ],
       "licenseFiles": [
-        { "cargoPackage": "serde@1.0.229", "path": "LICENSE-MIT" },
-        { "cargoPackage": "serde@1.0.229", "path": "LICENSE-APACHE" }
+        { "cargoPackage": "serde@1.0.230", "path": "LICENSE-MIT" },
+        { "cargoPackage": "serde@1.0.230", "path": "LICENSE-APACHE" }
       ]
     }
   ],

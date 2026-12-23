@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "generatedBy": "scripts/generate-third-party-notices.ts",
   "noticePath": "THIRD-PARTY-NOTICES.txt",
-  "noticeSha256": "9124b0d591f34765b5ad2a62d78e8fe63b1fe5ff8e7e7e4d5b0965a76d38a2c5",
+  "noticeSha256": "b4a109919b19ac5236d8ba60f0a32fe9feb83e91a56c2fedf5c34a0e932cae3a",
   "scope": {
     "npm": "package-lock.json v3 entries beneath node_modules whose dev flag is not true",
     "cargo": "normal dependency edges reachable from the StudyVis root under each release target; build/dev edges excluded",
@@ -16,15 +16,15 @@
   "inputs": [
     {
       "path": "package-lock.json",
-      "sha256": "2982611cc30dc4217a3b4c07bf395fae885fcee86674c87e753c8384f3a23cea"
+      "sha256": "8768955e49667290f3bc423d58f6691e9deab1837d47b139f71c2147ec8c1dcb"
     },
     {
       "path": "package.json",
-      "sha256": "8dbf3e160714d56d104a280a8a56008756577cb77bf21dbea7b03a96941a4519"
+      "sha256": "01df48d0ca78852a749fb77b4eb5e075c49d7f163d2ff20a6f4b72e7258775d4"
     },
     {
       "path": "scripts/fetch-llama-server.sh",
-      "sha256": "ba847479a7bc2eaee68ab9ab5b010d06867b2dd695ed257f71c0e43190c3233f"
+      "sha256": "2a67fb1779c09cc0c22f762599b77220569cba889b09b0a9d9daa9f934559938"
     },
     {
       "path": "scripts/generate-third-party-notices.ts",
@@ -40,11 +40,11 @@
     },
     {
       "path": "scripts/third-party-notices-overrides.json",
-      "sha256": "23beba5997545cd998dcf4d88eac74b83c5e5a8ca5664496471f5a94439e3d80"
+      "sha256": "c7dc1c43902a74d282507b49e5edcda1be7597db1d34ee0a4e1e285325071fd0"
     },
     {
       "path": "src-tauri/Cargo.lock",
-      "sha256": "d6a1fd49a2664144f49f79c439c73fb2ce884553ffb629daa56bfcf00505fcd3"
+      "sha256": "0d98deafe70e01d9b20b702a9b35a5abfd9ca5141c459b1c1564506c2c1ffc44"
     },
     {
       "path": "src-tauri/Cargo.toml",
@@ -60,7 +60,7 @@
     "cargo": 560,
     "npm": 222,
     "external": 1,
-    "distinctLicenseTexts": 415
+    "distinctLicenseTexts": 416
   },
   "components": [
     {
@@ -992,7 +992,7 @@
       },
       "licenseFiles": [
         {
-          "path": "cargo:serde@1.0.229/LICENSE-MIT",
+          "path": "cargo:serde@1.0.230/LICENSE-MIT",
           "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
         }
       ]
@@ -1550,13 +1550,13 @@
       ]
     },
     {
-      "id": "cargo:cookie@0.18.1",
+      "id": "cargo:cookie@0.18.4",
       "ecosystem": "cargo",
       "name": "cookie",
-      "version": "0.18.1",
+      "version": "0.18.4",
       "licenseExpression": "MIT OR Apache-2.0",
-      "source": "https://crates.io/api/v1/crates/cookie/0.18.1/download",
-      "checksum": "4ddef33a339a91ea89fb53151bd0a4689cfce27055c291dfa69945475d22c747",
+      "source": "https://crates.io/api/v1/crates/cookie/0.18.4/download",
+      "checksum": "6d1051564d50bd034562c2205b1757823903e6bdf5f9cc4b0bb1d3d757889010",
       "repository": "https://github.com/SergioBenitez/cookie-rs",
       "targets": [
         "aarch64-apple-darwin",
@@ -1565,11 +1565,11 @@
       ],
       "licenseFiles": [
         {
-          "path": "cargo:cookie@0.18.1/LICENSE-APACHE",
+          "path": "cargo:cookie@0.18.4/LICENSE-APACHE",
           "sha256": "2773e20df8f4c52a026b5b578c7f2457341f5aa3fb6612fd87e1d2e1bd8f48ad"
         },
         {
-          "path": "cargo:cookie@0.18.1/LICENSE-MIT",
+          "path": "cargo:cookie@0.18.4/LICENSE-MIT",
           "sha256": "f28420c1906af38be726cd7842798f0194b27c41d6051c0d1e9ee348b8a4a0ea"
         }
       ]
@@ -2085,13 +2085,13 @@
       ]
     },
     {
-      "id": "cargo:curve25519-dalek@5.0.0",
+      "id": "cargo:curve25519-dalek@5.1.0",
       "ecosystem": "cargo",
       "name": "curve25519-dalek",
-      "version": "5.0.0",
+      "version": "5.1.0",
       "licenseExpression": "BSD-3-Clause",
-      "source": "https://crates.io/api/v1/crates/curve25519-dalek/5.0.0/download",
-      "checksum": "b5eed333089e2e1c1ac8c6c0398e5e2497b4c9926ca6d0365ed1e099afa5bc23",
+      "source": "https://crates.io/api/v1/crates/curve25519-dalek/5.1.0/download",
+      "checksum": "94c1aa5a9b7626ed65ac0cf5ea9d4f1547af89017fbac20bd4de40022fff516f",
       "repository": "https://github.com/dalek-cryptography/curve25519-dalek/tree/main/curve25519-dalek",
       "targets": [
         "aarch64-apple-darwin",
@@ -2100,8 +2100,8 @@
       ],
       "licenseFiles": [
         {
-          "path": "cargo:curve25519-dalek@5.0.0/LICENSE",
-          "sha256": "403c53069750101aeb9df7e15f127056ceaf7e4e92d0b919a1f4c084afd5f1d4"
+          "path": "cargo:curve25519-dalek@5.1.0/LICENSE",
+          "sha256": "9a4eec2812a40c48df5d728f1829c7ca081178ff4baad9ba2c5ff424bf656077"
         }
       ]
     },
@@ -2502,7 +2502,7 @@
       },
       "licenseFiles": [
         {
-          "path": "cargo:serde@1.0.229/LICENSE-MIT",
+          "path": "cargo:serde@1.0.230/LICENSE-MIT",
           "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
         }
       ]
@@ -2548,7 +2548,7 @@
       },
       "licenseFiles": [
         {
-          "path": "cargo:serde@1.0.229/LICENSE-MIT",
+          "path": "cargo:serde@1.0.230/LICENSE-MIT",
           "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
         }
       ]
@@ -2569,7 +2569,7 @@
       },
       "licenseFiles": [
         {
-          "path": "cargo:serde@1.0.229/LICENSE-MIT",
+          "path": "cargo:serde@1.0.230/LICENSE-MIT",
           "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
         }
       ]
@@ -3336,13 +3336,13 @@
       ]
     },
     {
-      "id": "cargo:form_urlencoded@1.2.2",
+      "id": "cargo:form_urlencoded@1.2.3",
       "ecosystem": "cargo",
       "name": "form_urlencoded",
-      "version": "1.2.2",
+      "version": "1.2.3",
       "licenseExpression": "MIT OR Apache-2.0",
-      "source": "https://crates.io/api/v1/crates/form_urlencoded/1.2.2/download",
-      "checksum": "cb4cb245038516f5f85277875cdaa4f7d2c9a0fa0468de06ed190163b1581fcf",
+      "source": "https://crates.io/api/v1/crates/form_urlencoded/1.2.3/download",
+      "checksum": "afa489199eaffb1211795df1c6236ce1ad0d41a6fa45250add73e3b02420f06e",
       "repository": "https://github.com/servo/rust-url",
       "targets": [
         "aarch64-apple-darwin",
@@ -3351,11 +3351,11 @@
       ],
       "licenseFiles": [
         {
-          "path": "cargo:form_urlencoded@1.2.2/LICENSE-APACHE",
+          "path": "cargo:form_urlencoded@1.2.3/LICENSE-APACHE",
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
         },
         {
-          "path": "cargo:form_urlencoded@1.2.2/LICENSE-MIT",
+          "path": "cargo:form_urlencoded@1.2.3/LICENSE-MIT",
           "sha256": "20c7855c364d57ea4c97889a5e8d98470a9952dade37bd9248b9a54431670e5e"
         }
       ]
@@ -5229,7 +5229,7 @@
       },
       "licenseFiles": [
         {
-          "path": "cargo:serde@1.0.229/LICENSE-MIT",
+          "path": "cargo:serde@1.0.230/LICENSE-MIT",
           "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
         }
       ]
@@ -5462,11 +5462,11 @@
       },
       "licenseFiles": [
         {
-          "path": "cargo:serde@1.0.229/LICENSE-APACHE",
+          "path": "cargo:serde@1.0.230/LICENSE-APACHE",
           "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
         },
         {
-          "path": "cargo:serde@1.0.229/LICENSE-MIT",
+          "path": "cargo:serde@1.0.230/LICENSE-MIT",
           "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
         }
       ]
@@ -6101,7 +6101,7 @@
       },
       "licenseFiles": [
         {
-          "path": "cargo:serde@1.0.229/LICENSE-MIT",
+          "path": "cargo:serde@1.0.230/LICENSE-MIT",
           "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
         }
       ]
@@ -6122,7 +6122,7 @@
       },
       "licenseFiles": [
         {
-          "path": "cargo:serde@1.0.229/LICENSE-MIT",
+          "path": "cargo:serde@1.0.230/LICENSE-MIT",
           "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
         }
       ]
@@ -6143,7 +6143,7 @@
       },
       "licenseFiles": [
         {
-          "path": "cargo:serde@1.0.229/LICENSE-MIT",
+          "path": "cargo:serde@1.0.230/LICENSE-MIT",
           "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
         }
       ]
@@ -6164,7 +6164,7 @@
       },
       "licenseFiles": [
         {
-          "path": "cargo:serde@1.0.229/LICENSE-MIT",
+          "path": "cargo:serde@1.0.230/LICENSE-MIT",
           "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
         }
       ]
@@ -6185,7 +6185,7 @@
       },
       "licenseFiles": [
         {
-          "path": "cargo:serde@1.0.229/LICENSE-MIT",
+          "path": "cargo:serde@1.0.230/LICENSE-MIT",
           "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
         }
       ]
@@ -6206,7 +6206,7 @@
       },
       "licenseFiles": [
         {
-          "path": "cargo:serde@1.0.229/LICENSE-MIT",
+          "path": "cargo:serde@1.0.230/LICENSE-MIT",
           "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
         }
       ]
@@ -6227,7 +6227,7 @@
       },
       "licenseFiles": [
         {
-          "path": "cargo:serde@1.0.229/LICENSE-MIT",
+          "path": "cargo:serde@1.0.230/LICENSE-MIT",
           "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
         }
       ]
@@ -6248,7 +6248,7 @@
       },
       "licenseFiles": [
         {
-          "path": "cargo:serde@1.0.229/LICENSE-MIT",
+          "path": "cargo:serde@1.0.230/LICENSE-MIT",
           "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
         }
       ]
@@ -6269,7 +6269,7 @@
       },
       "licenseFiles": [
         {
-          "path": "cargo:serde@1.0.229/LICENSE-MIT",
+          "path": "cargo:serde@1.0.230/LICENSE-MIT",
           "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
         }
       ]
@@ -6290,7 +6290,7 @@
       },
       "licenseFiles": [
         {
-          "path": "cargo:serde@1.0.229/LICENSE-MIT",
+          "path": "cargo:serde@1.0.230/LICENSE-MIT",
           "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
         }
       ]
@@ -6311,7 +6311,7 @@
       },
       "licenseFiles": [
         {
-          "path": "cargo:serde@1.0.229/LICENSE-MIT",
+          "path": "cargo:serde@1.0.230/LICENSE-MIT",
           "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
         }
       ]
@@ -6332,7 +6332,7 @@
       },
       "licenseFiles": [
         {
-          "path": "cargo:serde@1.0.229/LICENSE-MIT",
+          "path": "cargo:serde@1.0.230/LICENSE-MIT",
           "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
         }
       ]
@@ -6353,7 +6353,7 @@
       },
       "licenseFiles": [
         {
-          "path": "cargo:serde@1.0.229/LICENSE-MIT",
+          "path": "cargo:serde@1.0.230/LICENSE-MIT",
           "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
         }
       ]
@@ -6374,7 +6374,7 @@
       },
       "licenseFiles": [
         {
-          "path": "cargo:serde@1.0.229/LICENSE-MIT",
+          "path": "cargo:serde@1.0.230/LICENSE-MIT",
           "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
         }
       ]
@@ -6395,7 +6395,7 @@
       },
       "licenseFiles": [
         {
-          "path": "cargo:serde@1.0.229/LICENSE-MIT",
+          "path": "cargo:serde@1.0.230/LICENSE-MIT",
           "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
         }
       ]
@@ -6416,7 +6416,7 @@
       },
       "licenseFiles": [
         {
-          "path": "cargo:serde@1.0.229/LICENSE-MIT",
+          "path": "cargo:serde@1.0.230/LICENSE-MIT",
           "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
         }
       ]
@@ -6908,13 +6908,13 @@
       ]
     },
     {
-      "id": "cargo:pin-project-lite@0.2.17",
+      "id": "cargo:pin-project-lite@0.2.19",
       "ecosystem": "cargo",
       "name": "pin-project-lite",
-      "version": "0.2.17",
+      "version": "0.2.19",
       "licenseExpression": "Apache-2.0 OR MIT",
-      "source": "https://crates.io/api/v1/crates/pin-project-lite/0.2.17/download",
-      "checksum": "a89322df9ebe1c1578d689c92318e070967d1042b512afbe49518723f4e6d5cd",
+      "source": "https://crates.io/api/v1/crates/pin-project-lite/0.2.19/download",
+      "checksum": "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe",
       "repository": "https://github.com/taiki-e/pin-project-lite",
       "targets": [
         "aarch64-apple-darwin",
@@ -6923,11 +6923,11 @@
       ],
       "licenseFiles": [
         {
-          "path": "cargo:pin-project-lite@0.2.17/LICENSE-APACHE",
+          "path": "cargo:pin-project-lite@0.2.19/LICENSE-APACHE",
           "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
         },
         {
-          "path": "cargo:pin-project-lite@0.2.17/LICENSE-MIT",
+          "path": "cargo:pin-project-lite@0.2.19/LICENSE-MIT",
           "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
         }
       ]
@@ -8530,13 +8530,13 @@
       ]
     },
     {
-      "id": "cargo:serde@1.0.229",
+      "id": "cargo:serde@1.0.230",
       "ecosystem": "cargo",
       "name": "serde",
-      "version": "1.0.229",
+      "version": "1.0.230",
       "licenseExpression": "MIT OR Apache-2.0",
-      "source": "https://crates.io/api/v1/crates/serde/1.0.229/download",
-      "checksum": "4148590afebada386688f18773da617792bf2ef03ffc1e4cbd2b1d45b023e0ba",
+      "source": "https://crates.io/api/v1/crates/serde/1.0.230/download",
+      "checksum": "8437a8b4601ee770ce0c773480d21c760ee62f8fd64acfa662c4ab70a984f7a9",
       "repository": "https://github.com/serde-rs/serde",
       "targets": [
         "aarch64-apple-darwin",
@@ -8545,23 +8545,23 @@
       ],
       "licenseFiles": [
         {
-          "path": "cargo:serde@1.0.229/LICENSE-APACHE",
+          "path": "cargo:serde@1.0.230/LICENSE-APACHE",
           "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
         },
         {
-          "path": "cargo:serde@1.0.229/LICENSE-MIT",
+          "path": "cargo:serde@1.0.230/LICENSE-MIT",
           "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
         }
       ]
     },
     {
-      "id": "cargo:serde_core@1.0.229",
+      "id": "cargo:serde_core@1.0.230",
       "ecosystem": "cargo",
       "name": "serde_core",
-      "version": "1.0.229",
+      "version": "1.0.230",
       "licenseExpression": "MIT OR Apache-2.0",
-      "source": "https://crates.io/api/v1/crates/serde_core/1.0.229/download",
-      "checksum": "67dca2c9c51e58a4791a4b1ed58308b39c64224d349a935ab5039aa360942a48",
+      "source": "https://crates.io/api/v1/crates/serde_core/1.0.230/download",
+      "checksum": "10d1b8f4d9b0d838d1d99669695e4f1624eee663c864b8082bf19e9ee97d9d28",
       "repository": "https://github.com/serde-rs/serde",
       "targets": [
         "aarch64-apple-darwin",
@@ -8570,23 +8570,23 @@
       ],
       "licenseFiles": [
         {
-          "path": "cargo:serde_core@1.0.229/LICENSE-APACHE",
+          "path": "cargo:serde_core@1.0.230/LICENSE-APACHE",
           "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
         },
         {
-          "path": "cargo:serde_core@1.0.229/LICENSE-MIT",
+          "path": "cargo:serde_core@1.0.230/LICENSE-MIT",
           "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
         }
       ]
     },
     {
-      "id": "cargo:serde_derive@1.0.229",
+      "id": "cargo:serde_derive@1.0.230",
       "ecosystem": "cargo",
       "name": "serde_derive",
-      "version": "1.0.229",
+      "version": "1.0.230",
       "licenseExpression": "MIT OR Apache-2.0",
-      "source": "https://crates.io/api/v1/crates/serde_derive/1.0.229/download",
-      "checksum": "e7a5d71263a5a7d47b41f6b3f06ba276f10cc18b0931f1799f710578e2309348",
+      "source": "https://crates.io/api/v1/crates/serde_derive/1.0.230/download",
+      "checksum": "b0ae7ca74a3d1f19b1f0505dd53c9be96d8f4b54175516764124da7422cfb85e",
       "repository": "https://github.com/serde-rs/serde",
       "targets": [
         "aarch64-apple-darwin",
@@ -8595,11 +8595,11 @@
       ],
       "licenseFiles": [
         {
-          "path": "cargo:serde_derive@1.0.229/LICENSE-APACHE",
+          "path": "cargo:serde_derive@1.0.230/LICENSE-APACHE",
           "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
         },
         {
-          "path": "cargo:serde_derive@1.0.229/LICENSE-MIT",
+          "path": "cargo:serde_derive@1.0.230/LICENSE-MIT",
           "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
         }
       ]
@@ -8630,13 +8630,13 @@
       ]
     },
     {
-      "id": "cargo:serde_json@1.0.151",
+      "id": "cargo:serde_json@1.0.157",
       "ecosystem": "cargo",
       "name": "serde_json",
-      "version": "1.0.151",
+      "version": "1.0.157",
       "licenseExpression": "MIT OR Apache-2.0",
-      "source": "https://crates.io/api/v1/crates/serde_json/1.0.151/download",
-      "checksum": "c841b55ecdae098c80dcae9cf767f6f8a0c2cdb3416bbef72181df4d0fe73f14",
+      "source": "https://crates.io/api/v1/crates/serde_json/1.0.157/download",
+      "checksum": "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc",
       "repository": "https://github.com/serde-rs/json",
       "targets": [
         "aarch64-apple-darwin",
@@ -8645,11 +8645,11 @@
       ],
       "licenseFiles": [
         {
-          "path": "cargo:serde_json@1.0.151/LICENSE-APACHE",
+          "path": "cargo:serde_json@1.0.157/LICENSE-APACHE",
           "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
         },
         {
-          "path": "cargo:serde_json@1.0.151/LICENSE-MIT",
+          "path": "cargo:serde_json@1.0.157/LICENSE-MIT",
           "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
         }
       ]
@@ -9037,7 +9037,7 @@
       },
       "licenseFiles": [
         {
-          "path": "cargo:serde@1.0.229/LICENSE-MIT",
+          "path": "cargo:serde@1.0.230/LICENSE-MIT",
           "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
         }
       ]
@@ -11043,11 +11043,11 @@
       },
       "licenseFiles": [
         {
-          "path": "cargo:serde@1.0.229/LICENSE-APACHE",
+          "path": "cargo:serde@1.0.230/LICENSE-APACHE",
           "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
         },
         {
-          "path": "cargo:serde@1.0.229/LICENSE-MIT",
+          "path": "cargo:serde@1.0.230/LICENSE-MIT",
           "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
         }
       ]
@@ -11071,11 +11071,11 @@
       },
       "licenseFiles": [
         {
-          "path": "cargo:serde@1.0.229/LICENSE-APACHE",
+          "path": "cargo:serde@1.0.230/LICENSE-APACHE",
           "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
         },
         {
-          "path": "cargo:serde@1.0.229/LICENSE-MIT",
+          "path": "cargo:serde@1.0.230/LICENSE-MIT",
           "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
         }
       ]
@@ -11099,11 +11099,11 @@
       },
       "licenseFiles": [
         {
-          "path": "cargo:serde@1.0.229/LICENSE-APACHE",
+          "path": "cargo:serde@1.0.230/LICENSE-APACHE",
           "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
         },
         {
-          "path": "cargo:serde@1.0.229/LICENSE-MIT",
+          "path": "cargo:serde@1.0.230/LICENSE-MIT",
           "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
         }
       ]
@@ -11127,11 +11127,11 @@
       },
       "licenseFiles": [
         {
-          "path": "cargo:serde@1.0.229/LICENSE-APACHE",
+          "path": "cargo:serde@1.0.230/LICENSE-APACHE",
           "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
         },
         {
-          "path": "cargo:serde@1.0.229/LICENSE-MIT",
+          "path": "cargo:serde@1.0.230/LICENSE-MIT",
           "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
         }
       ]
@@ -11155,11 +11155,11 @@
       },
       "licenseFiles": [
         {
-          "path": "cargo:serde@1.0.229/LICENSE-APACHE",
+          "path": "cargo:serde@1.0.230/LICENSE-APACHE",
           "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
         },
         {
-          "path": "cargo:serde@1.0.229/LICENSE-MIT",
+          "path": "cargo:serde@1.0.230/LICENSE-MIT",
           "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
         }
       ]
@@ -11294,13 +11294,13 @@
       ]
     },
     {
-      "id": "cargo:url@2.5.8",
+      "id": "cargo:url@2.5.9",
       "ecosystem": "cargo",
       "name": "url",
-      "version": "2.5.8",
+      "version": "2.5.9",
       "licenseExpression": "MIT OR Apache-2.0",
-      "source": "https://crates.io/api/v1/crates/url/2.5.8/download",
-      "checksum": "ff67a8a4397373c3ef660812acab3268222035010ab8680ec4215f38ba3d0eed",
+      "source": "https://crates.io/api/v1/crates/url/2.5.9/download",
+      "checksum": "f00cd2407bb42c0ef17be88d4cf020f5cceffd121665bac9b8b9493a369b3b1a",
       "repository": "https://github.com/servo/rust-url",
       "targets": [
         "aarch64-apple-darwin",
@@ -11309,11 +11309,11 @@
       ],
       "licenseFiles": [
         {
-          "path": "cargo:url@2.5.8/LICENSE-APACHE",
+          "path": "cargo:url@2.5.9/LICENSE-APACHE",
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
         },
         {
-          "path": "cargo:url@2.5.8/LICENSE-MIT",
+          "path": "cargo:url@2.5.9/LICENSE-MIT",
           "sha256": "b38f11f6096706e6de553dabe2a7ed142d59b6fa8c97e290c67496154745cdd5"
         }
       ]
@@ -11564,7 +11564,7 @@
       },
       "licenseFiles": [
         {
-          "path": "cargo:serde@1.0.229/LICENSE-MIT",
+          "path": "cargo:serde@1.0.230/LICENSE-MIT",
           "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
         }
       ]
@@ -11585,7 +11585,7 @@
       },
       "licenseFiles": [
         {
-          "path": "cargo:serde@1.0.229/LICENSE-MIT",
+          "path": "cargo:serde@1.0.230/LICENSE-MIT",
           "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
         }
       ]
@@ -11606,7 +11606,7 @@
       },
       "licenseFiles": [
         {
-          "path": "cargo:serde@1.0.229/LICENSE-MIT",
+          "path": "cargo:serde@1.0.230/LICENSE-MIT",
           "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
         }
       ]
@@ -15412,20 +15412,24 @@
       ]
     },
     {
-      "id": "npm:node_modules/es-toolkit@1.46.1",
+      "id": "npm:node_modules/es-toolkit@1.54.0",
       "ecosystem": "npm",
       "name": "es-toolkit",
-      "version": "1.46.1",
+      "version": "1.54.0",
       "licenseExpression": "MIT",
-      "source": "https://registry.npmjs.org/es-toolkit/-/es-toolkit-1.46.1.tgz",
+      "source": "https://registry.npmjs.org/es-toolkit/-/es-toolkit-1.54.0.tgz",
       "repository": "https://github.com/toss/es-toolkit.git",
-      "integrity": "sha512-5eNtXOs3tbfxXOj04tjjseeWkRWaoCjdEI+96DgwzZoe6c9juL49pXlzAFTI72aWC9Y8p7168g6XIKjh7k6pyQ==",
+      "integrity": "sha512-FJGi3boRWj37yPXkjLxSJnz0NZoDrBZbmWFz1EBu4bi57oeiOubUrucPwm4TEF4z5G4RIfD28utqMrXa/evTNQ==",
       "lockPath": "node_modules/es-toolkit",
       "targets": ["frontend"],
       "licenseFiles": [
         {
           "path": "npm:node_modules/es-toolkit/LICENSE",
-          "sha256": "ed68888a2a28f32a05e88f24d4d4ee75075a1bda2b6372a1f2e00fa0576a5524"
+          "sha256": "51f3674294d988d89dbebd31273baaeb3c697a15482d9699b14d1fded2e132a7"
+        },
+        {
+          "path": "npm:node_modules/es-toolkit/NOTICE",
+          "sha256": "11ee5e3bce9b0a4dde7f73811caf98978e710228d891c3111ad8ef8d7d2a916f"
         }
       ]
     },
@@ -15646,14 +15650,14 @@
       ]
     },
     {
-      "id": "npm:node_modules/ip-address@10.7.2",
+      "id": "npm:node_modules/ip-address@10.7.8",
       "ecosystem": "npm",
       "name": "ip-address",
-      "version": "10.7.2",
+      "version": "10.7.8",
       "licenseExpression": "MIT",
-      "source": "https://registry.npmjs.org/ip-address/-/ip-address-10.7.2.tgz",
+      "source": "https://registry.npmjs.org/ip-address/-/ip-address-10.7.8.tgz",
       "repository": "https://github.com/beaugunderson/ip-address.git",
-      "integrity": "sha512-7H/2gFSIitxc0hG3nOI1glS8QLo/EHBFFLk8vEUjXY/xu0AdL8jZ9U1IzO2PUm0d2D/ofQcAifb0g6OBkt8U7w==",
+      "integrity": "sha512-+8FnKCMojco38ZaIPeXH3tuGvPugGeu9qn3047/yst8m7wfd4B9H4rXTi9rD3hRTIQqYEj8EAea0MpBHR0m6Lg==",
       "lockPath": "node_modules/ip-address",
       "targets": ["frontend"],
       "licenseFiles": [
@@ -16135,14 +16139,14 @@
       ]
     },
     {
-      "id": "npm:node_modules/react-router@8.4.0",
+      "id": "npm:node_modules/react-router@8.5.5",
       "ecosystem": "npm",
       "name": "react-router",
-      "version": "8.4.0",
+      "version": "8.5.5",
       "licenseExpression": "MIT",
-      "source": "https://registry.npmjs.org/react-router/-/react-router-8.4.0.tgz",
+      "source": "https://registry.npmjs.org/react-router/-/react-router-8.5.5.tgz",
       "repository": "https://github.com/remix-run/react-router",
-      "integrity": "sha512-JtydAkBvU9UTEe5qNC+POhu+ZBNM7rlKY2IegwXc7Idj7xfRG16x5RZrw3mju+XlqBxfvb2ky9P3jUp9WyWC1g==",
+      "integrity": "sha512-32uuYM/Yc647w2J5x/nbT+WNZbdoqGdUegH0Pg51nXEGdrt5VppHQzQ1V4cACcFMpdf00ohQw16eCGZwpJvATg==",
       "lockPath": "node_modules/react-router",
       "targets": ["frontend"],
       "licenseFiles": [
@@ -16892,14 +16896,14 @@
       ]
     },
     {
-      "id": "npm:node_modules/ws@8.21.3",
+      "id": "npm:node_modules/ws@8.23.4",
       "ecosystem": "npm",
       "name": "ws",
-      "version": "8.21.3",
+      "version": "8.23.4",
       "licenseExpression": "MIT",
-      "source": "https://registry.npmjs.org/ws/-/ws-8.21.3.tgz",
+      "source": "https://registry.npmjs.org/ws/-/ws-8.23.4.tgz",
       "repository": "git+https://github.com/websockets/ws.git",
-      "integrity": "sha512-201TZ/kPWxoPr/OKWjquZR1SWKXcvxdH+e1xrx89b3YbmzLMFCLfnaG1HFIgWzJOEWZ7MvpK++odZufgYR50Rw==",
+      "integrity": "sha512-fCvBW950sCPQdxt9hnxMvBNfEuoVX+yoX47AfFV1lrNkH2UVa51ek9M44MbNYqJ8yL6akB3JNdzSYGjeDv3DMw==",
       "lockPath": "node_modules/ws",
       "targets": ["frontend"],
       "licenseFiles": [
