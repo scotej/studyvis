@@ -46,6 +46,10 @@ import {
 // and the first reveal.
 export const SESSION_OVERLAY_PREPARE_COMMAND = 'session_overlay_prepare'
 
+// The window's own `show()` activates it on Windows, which would take the
+// keyboard from whatever app the user is working in. This command never does.
+export const SESSION_OVERLAY_SET_VISIBLE_COMMAND = 'session_overlay_set_visible'
+
 // Diagnostics only: ids, revisions and heights. Never the notification text.
 const log = logger.child('session.overlay')
 
@@ -198,7 +202,7 @@ async function applySessionOverlayPresentation(
 
     try {
       await resizeOverlayWindow(overlayWindow, normalized.height)
-      await overlayWindow.show()
+      await setOverlayVisible(true)
       clearLayoutTimer()
       pendingPresentation = null
       visiblePresentation = {
@@ -235,6 +239,10 @@ async function applySessionOverlayPresentation(
     log.warn('present.failed', { revision: normalized.revision, err })
     await abandonOverlayWindow(overlayWindow)
   }
+}
+
+function setOverlayVisible(visible: boolean): Promise<void> {
+  return invoke(SESSION_OVERLAY_SET_VISIBLE_COMMAND, { visible })
 }
 
 // tao's macOS resize is `setContentSize:`, which keeps the window's bottom-left
@@ -282,9 +290,9 @@ async function syncOverlayWindow(): Promise<void> {
 
   const payload: SessionOverlayUpdatePayload = { revision, snapshot }
   try {
-    // New content stays hidden until its measured size is applied. `hide()` is
+    // New content stays hidden until its measured size is applied. Hiding is
     // best-effort because a newly created window starts hidden already.
-    await overlayWindow.hide().catch(() => {})
+    await setOverlayVisible(false).catch(() => {})
     await emitTo(SESSION_OVERLAY_WINDOW_LABEL, SESSION_OVERLAY_UPDATE, payload)
     scheduleLayoutFallback(revision)
   } catch (err) {
