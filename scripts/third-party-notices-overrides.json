@@ -8,7 +8,7 @@
   "cargoOverrides": [
     {
       "name": "wry",
-      "version": "0.55.1",
+      "version": "0.57.4",
       "declaredLicense": "Apache-2.0 OR MIT",
       "selectedLicense": "MIT",
       "source": "vendored:path:src-tauri/vendor/wry",
@@ -136,50 +136,16 @@
       ]
     },
     {
-      "reason": "These rust-unic crates.io archives omit the workspace-root dual-license files.",
-      "components": [
-        {
-          "name": "unic-char-property",
-          "version": "0.9.0",
-          "declaredLicense": "MIT/Apache-2.0"
-        },
-        {
-          "name": "unic-char-range",
-          "version": "0.9.0",
-          "declaredLicense": "MIT/Apache-2.0"
-        },
-        {
-          "name": "unic-common",
-          "version": "0.9.0",
-          "declaredLicense": "MIT/Apache-2.0"
-        },
-        {
-          "name": "unic-ucd-ident",
-          "version": "0.9.0",
-          "declaredLicense": "MIT/Apache-2.0"
-        },
-        {
-          "name": "unic-ucd-version",
-          "version": "0.9.0",
-          "declaredLicense": "MIT/Apache-2.0"
-        }
-      ],
-      "licenseFiles": [
-        { "cargoPackage": "serde@1.0.230", "path": "LICENSE-MIT" },
-        { "cargoPackage": "serde@1.0.230", "path": "LICENSE-APACHE" }
-      ]
-    },
-    {
       "reason": "The selectors crates.io archive omits the workspace-root MPL-2.0 text.",
       "components": [
         {
           "name": "selectors",
-          "version": "0.36.1",
+          "version": "0.38.0",
           "declaredLicense": "MPL-2.0"
         }
       ],
       "licenseFiles": [
-        { "cargoPackage": "cssparser@0.36.0", "path": "LICENSE" }
+        { "cargoPackage": "cssparser@0.37.0", "path": "LICENSE" }
       ]
     },
     {
@@ -187,12 +153,12 @@
       "components": [
         {
           "name": "alloc-stdlib",
-          "version": "0.2.2",
+          "version": "0.3.0",
           "declaredLicense": "BSD-3-Clause"
         }
       ],
       "licenseFiles": [
-        { "cargoPackage": "brotli-decompressor@5.0.0", "path": "LICENSE" }
+        { "cargoPackage": "alloc-no-stdlib@3.0.0", "path": "LICENSE" }
       ]
     },
     {
@@ -213,7 +179,7 @@
         { "name": "sigchld", "version": "0.2.4", "declaredLicense": "MIT" },
         {
           "name": "webview2-com",
-          "version": "0.38.2",
+          "version": "0.39.1",
           "declaredLicense": "MIT"
         },
         {
@@ -223,7 +189,7 @@
         },
         {
           "name": "webview2-com-sys",
-          "version": "0.38.2",
+          "version": "0.39.1",
           "declaredLicense": "MIT"
         }
       ],
