@@ -87,11 +87,13 @@ scenario('call', async ({ lab, step, check, ui }) => {
     onboard(alice, { displayName: 'Alice' }),
     onboard(bob, { displayName: 'Bob' }),
   ])
-  await pairViaContactCard(alice, bob)
+  // This reloads the page, so it comes before pairing. Afterwards it would leave
+  // them holding connections to a page that is gone.
   const rollbacks = new Map([
     [alice, await countRollbacks(alice)],
     [bob, await countRollbacks(bob)],
   ])
+  await pairViaContactCard(alice, bob)
 
   step('the lobby shows alice to herself and sends nothing')
   await ui.click(alice.page(), 'Calls', { exact: true })
