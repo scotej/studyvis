@@ -1,6 +1,7 @@
-import { beforeEach, describe, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { __resetLog, recentRecords } from '@/lib/log'
+import type { TopicRoom } from '@/lib/trystero'
 
 // The integration tests mock `@/lib/trystero` and substitute their own
 // in-process bus, so the real wrapper's fanout/unsubscribe semantics are
@@ -15,12 +16,18 @@ type StreamHandler = (
   metadata?: unknown
 ) => void
 
+type ActionHandler = (data: unknown, context: { peerId: string }) => void
+
 const captured: {
   onPeerJoin: JoinHandler | null
   onPeerLeave: LeaveHandler | null
   onPeerStream: StreamHandler | null
   config: Record<string, unknown> | null
   callbacks: Record<string, unknown> | null
+  sent: [string, unknown, unknown][]
+  actions: Map<string, { onMessage: ActionHandler | null }>
+  receive: (name: string, data: unknown, peerId: string) => void
+  peers: Record<string, RTCPeerConnection>
   addStream: Array<[MediaStream, unknown]>
   mediaResults: Promise<void>[]
   removeStream: Array<[MediaStream, unknown]>
@@ -30,6 +37,11 @@ const captured: {
   onPeerStream: null,
   config: null,
   callbacks: null,
+  sent: [],
+  actions: new Map(),
+  receive: (name, data, peerId) =>
+    captured.actions.get(name)?.onMessage?.(data, { peerId }),
+  peers: {},
   addStream: [],
   mediaResults: [],
   removeStream: [],
@@ -60,11 +72,17 @@ vi.mock('trystero', () => ({
       set onPeerStream(fn: StreamHandler) {
         captured.onPeerStream = fn
       },
-      makeAction: () => ({
-        send: vi.fn(async () => {}),
-        onMessage: null,
-        onReceiveProgress: null,
-      }),
+      makeAction: (name: string) => {
+        const action = {
+          send: vi.fn(async (data: unknown, options?: { target?: unknown }) => {
+            captured.sent.push([name, data, options?.target])
+          }),
+          onMessage: null as ActionHandler | null,
+          onReceiveProgress: null,
+        }
+        captured.actions.set(name, action)
+        return action
+      },
       addStream: (stream: MediaStream, options: unknown) => {
         captured.addStream.push([stream, options])
         return captured.mediaResults
@@ -72,7 +90,7 @@ vi.mock('trystero', () => ({
       removeStream: (stream: MediaStream, options: unknown) => {
         captured.removeStream.push([stream, options])
       },
-      getPeers: () => ({}),
+      getPeers: () => captured.peers,
       leave: vi.fn(async () => {}),
     }
   },
@@ -87,6 +105,9 @@ beforeEach(() => {
   captured.onPeerStream = null
   captured.config = null
   captured.callbacks = null
+  captured.sent.length = 0
+  captured.actions.clear()
+  captured.peers = {}
   captured.addStream.length = 0
   captured.mediaResults = []
   __resetLog()
@@ -187,7 +208,7 @@ describe('trystero wrapRoom media options mapping', () => {
         rejectSecond = reject
       }),
     ]
-    expect(room.addStream({} as MediaStream)).toBeUndefined()
+    const published = room.addStream({} as MediaStream)
     const onJoin = vi.fn()
     room.onPeerJoin(onJoin)
     captured.onPeerJoin?.('new-peer')
@@ -195,7 +216,7 @@ describe('trystero wrapRoom media options mapping', () => {
 
     rejectFirst(new Error('private SDP and device details'))
     rejectSecond(new Error('second private failure'))
-    await Promise.resolve()
+    await expect(published).resolves.toBeUndefined()
     const records = recentRecords()
     expect(records).toContainEqual(
       expect.objectContaining({
@@ -318,5 +339,152 @@ describe('F2: getRelaySocketMap', () => {
 
   test('returns an empty object when there are no sockets', () => {
     expect(getRelaySocketMap()).toEqual({})
+  })
+})
+
+// Who may offer when is lib/webrtc/mediaTurns. This is what the room does with it.
+describe('trystero wrapRoom waits for its turn to add media', () => {
+  class FakeConnection extends EventTarget {
+    // Trystero sets this on the side that didn't open the connection.
+    ondatachannel: (() => void) | null = () => {}
+    signalingState = 'stable'
+    lines: string[] = []
+    getTransceivers() {
+      return this.lines.map((kind) => ({
+        sender: { track: null },
+        receiver: { track: { kind } },
+        currentDirection: null,
+      }))
+    }
+    // An offer with room for these.
+    offer(...lines: string[]) {
+      this.lines = lines
+      this.signal('have-remote-offer')
+    }
+    signal(state: string) {
+      this.signalingState = state
+      this.dispatchEvent(new Event('signalingstatechange'))
+    }
+  }
+  const connect = (peerId: string, setup?: (c: FakeConnection) => void) => {
+    const connection = new FakeConnection()
+    setup?.(connection)
+    captured.peers[peerId] = connection as unknown as RTCPeerConnection
+    captured.onPeerJoin?.(peerId)
+    return connection
+  }
+  const opened = (c: FakeConnection) => (c.ondatachannel = null)
+  const join = () =>
+    joinTopic({ topic: 't', password: 'p', carriesMedia: true })
+  const stream = (id: string, ...kinds: string[]) =>
+    ({ id, getTracks: () => kinds.map((kind) => ({ kind })) }) as MediaStream
+  const camera = stream('camera', 'audio', 'video')
+  const screen = stream('screen', 'video')
+  const added = () =>
+    captured.addStream.map(([stream, options]) => [
+      stream.id,
+      (options as { target?: unknown }).target,
+    ])
+  const later = () => vi.advanceTimersByTimeAsync(0)
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+    captured.mediaResults = []
+  })
+  afterEach(() => vi.useRealTimers())
+
+  test('the side that opened the connection sends in the same instant', () => {
+    const room = join()
+    connect('bo', opened)
+    room.addStream(camera)
+    expect(added()).toEqual([['camera', undefined]])
+  })
+
+  test('the other side asks on arrival, and sends when told to', async () => {
+    const room = join()
+    connect('bo')
+    expect(captured.sent).toEqual([['media-turn', 'ask', 'bo']])
+    const sent = room.addStream(camera, 'bo')
+    await later()
+    expect(added()).toEqual([])
+    captured.receive('media-turn', 'go', 'bo')
+    await sent
+    expect(added()).toEqual([['camera', 'bo']])
+  })
+
+  test('friends who are ready do not wait for one who is not', async () => {
+    const room = join()
+    connect('bo', opened)
+    const mei = connect('mei')
+    room.addStream(camera)
+    expect(added()).toEqual([['camera', ['bo']]])
+    mei.offer('audio', 'video')
+    await later()
+    expect(added()).toEqual([
+      ['camera', ['bo']],
+      ['camera', 'mei'],
+    ])
+  })
+
+  test('a shared screen waits behind the camera, in order', async () => {
+    const room = join()
+    const bo = connect('bo')
+    room.addStream(camera, 'bo')
+    room.addStream(screen, 'bo')
+    bo.offer('audio', 'video')
+    await later()
+    // There was room for one of them. The other needs an offer of its own.
+    expect(added()).toEqual([['camera', 'bo']])
+    captured.receive('media-turn', 'go', 'bo')
+    await later()
+    expect(added()).toEqual([
+      ['camera', 'bo'],
+      ['screen', 'bo'],
+    ])
+  })
+
+  test('a stream taken back while it waits is never sent', async () => {
+    const room = join()
+    const bo = connect('bo')
+    room.addStream(camera, 'bo')
+    room.addStream(screen, 'bo')
+    room.removeStream(camera)
+    bo.offer('audio', 'video', 'video')
+    await later()
+    expect(added()).toEqual([['screen', 'bo']])
+  })
+
+  test.each([
+    ['the friend leaves', () => captured.onPeerLeave?.('bo')],
+    ['we leave', (room: TopicRoom) => void room.leave()],
+  ])('nothing is sent after %s', async (_, end) => {
+    const room = join()
+    connect('bo')
+    room.addStream(camera, 'bo')
+    end(room)
+    await vi.advanceTimersByTimeAsync(20_000)
+    expect(added()).toEqual([])
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  test('a friend who reconnects gets the stream once, on the new connection', async () => {
+    const room = join()
+    room.onPeerJoin((peerId) => void room.addStream(camera, peerId))
+    const old = connect('bo')
+    const now = connect('bo')
+    old.offer('audio', 'video')
+    await later()
+    expect(added()).toEqual([])
+    now.offer('audio', 'video')
+    await later()
+    expect(added()).toEqual([['camera', 'bo']])
+  })
+
+  test('rooms without media keep out of it', () => {
+    const room = joinTopic({ topic: 't', password: 'p' })
+    connect('bo')
+    expect(captured.sent).toEqual([])
+    room.addStream(camera, 'bo')
+    expect(added()).toHaveLength(1)
   })
 })
