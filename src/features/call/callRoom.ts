@@ -416,12 +416,13 @@ function wireMedia(
       if (stopped) return
       const off = media.faces.getVideoTracks().length === 0
       // Off is announced first and on last, so friends never see the picture
-      // the camera stopped on.
+      // the camera stopped on. Each hears it separately, so that one who is
+      // slow to connect holds up nobody else.
       if (off) sendCamera()
-      await publisher.sync()
-      if (stopped) return
-      if (!off) sendCamera()
-      sendMic()
+      await publisher.sync((peerId) => {
+        if (!off && !stopped) sendCamera(peerId)
+      })
+      if (!stopped) sendMic()
     },
   })
   const setHotMic = (on: boolean) => {

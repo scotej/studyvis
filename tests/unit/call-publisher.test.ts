@@ -159,15 +159,29 @@ describe('the camera', () => {
     const done = setCamera(last)
     await settle()
     expect(connections.bo!.senders).toHaveLength(1)
-    go()
     await done
+    go()
+    await settle()
     expect(connections.bo!.senders.map(({ track }) => track)).toEqual([
       faces.getAudioTracks()[0],
       last,
     ])
   })
 
-  test('off again, or the friend gone, before its turn adds nothing', async () => {
+  test('off again before its turn adds nothing', async () => {
+    faces = new FakeStream([new FakeTrack('audio')])
+    publisher = build()
+    await publisher.connect('bo')
+    let go = () => {}
+    turn = new Promise((resolve) => (go = resolve))
+    void setCamera(new FakeTrack('video'))
+    void setCamera(null)
+    go()
+    await settle()
+    expect(connections.bo!.senders).toHaveLength(1)
+  })
+
+  test('a friend who left before its turn is sent nothing', async () => {
     faces = new FakeStream([new FakeTrack('audio')])
     connections.mei = new FakeConnection()
     publisher = build()
@@ -175,13 +189,18 @@ describe('the camera', () => {
     await publisher.connect('mei')
     let go = () => {}
     turn = new Promise((resolve) => (go = resolve))
-    void setCamera(new FakeTrack('video'))
+    const sent = vi.fn()
+    faces.addTrack(new FakeTrack('video'))
+    await publisher.sync(sent)
+    expect(sent).not.toHaveBeenCalled()
+    const { mei } = connections
     publisher.disconnect('mei')
-    void setCamera(null)
+    const before = mei.senders.length
     go()
     await settle()
-    expect(connections.bo!.senders).toHaveLength(1)
-    expect(connections.mei.senders).toHaveLength(0)
+    expect(mei.senders).toHaveLength(before)
+    expect(connections.bo!.senders).toHaveLength(2)
+    expect(sent.mock.calls).toEqual([['bo']])
   })
 
   test('fast clicks end on the last one', async () => {

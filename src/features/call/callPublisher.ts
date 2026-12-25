@@ -62,7 +62,10 @@ export type CallPublisher = {
   setCameraSize: (size: CameraSize) => void
   // False while a friend's window is hidden: they get sound and no pictures.
   setWatching: (peerId: string, watching: boolean) => void
-  sync: () => Promise<void>
+  // Sends what you have now. Settles once what was sent before is out of the
+  // way. `sent` runs for each friend when theirs is on its way, which can be
+  // later: the first picture may have to wait its turn.
+  sync: (sent?: (peerId: string) => void) => Promise<void>
   release: () => void
 }
 
@@ -146,17 +149,22 @@ export function createCallPublisher({
     return adding
   }
 
-  const syncLink = (peerId: string, link: Link): Promise<void>[] => {
+  const syncLink = (peerId: string, link: Link) => {
     const swaps: Promise<void>[] = []
+    const adds: Promise<void>[] = []
     for (const slot of ['audio', 'camera', 'screen'] as const) {
       const track = trackFor(slot, peerId, link)
       const sender = link.senders.get(slot)
       const attached =
         slot === 'screen' ? link.screenAttached : link.facesAttached
       if (sender) swaps.push(swapTrack(sender, track))
-      else if (track && attached) swaps.push(addLate(peerId, link, slot))
+      else if (track && attached) adds.push(addLate(peerId, link, slot))
     }
-    return swaps
+    return { swaps, adds }
+  }
+  const settleLink = async (peerId: string, link: Link) => {
+    const { swaps, adds } = syncLink(peerId, link)
+    await Promise.all([...swaps, ...adds])
   }
 
   const unlink = (peerId: string, link: Link) => {
@@ -208,7 +216,7 @@ export function createCallPublisher({
       if (links.get(peerId) !== link) return
       adoptAttached(link)
       link.facesAttached = true
-      await Promise.all(syncLink(peerId, link))
+      await settleLink(peerId, link)
     },
     disconnect: (peerId) => {
       notWatching.delete(peerId)
@@ -228,13 +236,13 @@ export function createCallPublisher({
       adoptAttached(link)
       link.screenAttached = true
       link.sharing = screen.getVideoTracks().length > 0
-      await Promise.all(syncLink(peerId, link))
+      await settleLink(peerId, link)
       tune(link)
     },
     unpublishScreen: () => {
       for (const [peerId, link] of links) {
         link.sharing = false
-        void Promise.all(syncLink(peerId, link))
+        void settleLink(peerId, link)
       }
     },
     setCameraSize: (size) => {
@@ -246,12 +254,20 @@ export function createCallPublisher({
       if (watching) notWatching.delete(peerId)
       else notWatching.add(peerId)
       const link = links.get(peerId)
-      if (link) void Promise.all(syncLink(peerId, link))
+      if (link) void settleLink(peerId, link)
     },
-    sync: async () => {
+    sync: async (sent) => {
       noteTracks()
       await Promise.all(
-        [...links].flatMap(([peerId, link]) => syncLink(peerId, link))
+        [...links].map(async ([peerId, link]) => {
+          const { swaps, adds } = syncLink(peerId, link)
+          await Promise.all(swaps)
+          const done = () => {
+            if (links.get(peerId) === link) sent?.(peerId)
+          }
+          if (adds.length === 0) done()
+          else void Promise.all(adds).then(done)
+        })
       )
     },
     release: () => {
