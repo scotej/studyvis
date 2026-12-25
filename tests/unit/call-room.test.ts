@@ -49,6 +49,8 @@ function fakeRoom() {
   const connections: Record<string, FakeConnection> = {}
   const sent: Sent[] = []
   let finishLeaving = () => {}
+  // Friends whose turn to be sent something new has not come yet.
+  const turns: Record<string, Promise<void>> = {}
   const room = {
     selfId: 'self',
     makeAction: (action: string) => {
@@ -75,11 +77,15 @@ function fakeRoom() {
       }
     },
     removeStream: () => {},
-    withTurn: async (_peerId: string, _kind: string, add: () => void) => add(),
+    withTurn: async (peerId: string, _kind: string, add: () => void) => {
+      await turns[peerId]
+      add()
+    },
     getPeers: () => connections,
     leave: vi.fn(() => new Promise<void>((done) => (finishLeaving = done))),
   }
   return {
+    turns,
     room: room as unknown as TopicRoom & { leave: typeof room.leave },
     handlers,
     connections,
@@ -271,6 +277,29 @@ test('camera off is announced before the picture stops, on after it starts', asy
   await media.setCamera(false)
   await media.setCamera(true)
   expect(log).toEqual(['says off', 'no picture', 'picture', 'says on'])
+})
+
+test('a friend who is slow to take your camera holds up nobody else', async () => {
+  await media.setCamera(false)
+  startCall({ media, micOn: true })
+  let go = () => {}
+  net.turns.mei = new Promise((resolve) => (go = resolve))
+  net.join('bo')
+  net.join('mei')
+  await settle()
+  const told = () =>
+    net.sent
+      .filter(
+        ({ action, data }) =>
+          action === 'camera-state' && !(data as { off: boolean }).off
+      )
+      .map(({ to }) => to)
+  await media.setCamera(true)
+  await settle()
+  expect(told()).toEqual(['bo'])
+  go()
+  await settle()
+  expect(told()).toEqual(['bo', 'mei'])
 })
 
 test('a friend whose window is hidden is sent no pictures', async () => {

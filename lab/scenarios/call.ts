@@ -148,7 +148,7 @@ scenario('call', async ({ lab, step, check, ui }) => {
     })
     await machine
       .page()
-      .getByRole('figure', { name: friend, exact: true })
+      .getByRole('figure', { name: new RegExp(`^${friend}( Speaking)?$`) })
       .waitFor({ state: 'visible', timeout: 10_000 })
     await ui.evaluate(
       machine.page(),
