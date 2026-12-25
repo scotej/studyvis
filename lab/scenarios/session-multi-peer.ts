@@ -22,13 +22,15 @@ scenario('session-multi-peer', async ({ lab, step, check, ui }) => {
     onboard(bob, { displayName: 'Bob' }),
     onboard(carol, { displayName: 'Carol' }),
   ])
-  await pairViaContactCard(alice, bob)
-  await pairViaContactCard(alice, carol)
+  // This reloads the page, so it comes before pairing. Afterwards it would leave
+  // friends holding connections to a page that is gone.
   const rollbacks = [
     await countRollbacks(alice),
     await countRollbacks(bob),
     await countRollbacks(carol),
   ]
+  await pairViaContactCard(alice, bob)
+  await pairViaContactCard(alice, carol)
   await Promise.all([alice, bob, carol].map(warmDevices))
   const bothOnline = async () =>
     (await alice
