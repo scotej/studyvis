@@ -195,6 +195,7 @@ function restoreEntry(
       session_password: sessionPassword,
       our_display_name: displayName,
       expires_at: expiresAt,
+      ...(rawPayload.kind === 'call' ? { kind: 'call' as const } : {}),
       sig: sig.toLowerCase(),
     },
   }

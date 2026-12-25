@@ -349,12 +349,20 @@ describe('trystero wrapRoom waits for its turn to add media', () => {
     ondatachannel: (() => void) | null = () => {}
     signalingState = 'stable'
     lines: string[] = []
+    ours: { currentDirection: string | null }[] = []
     getTransceivers() {
-      return this.lines.map((kind) => ({
-        sender: { track: null },
-        receiver: { track: { kind } },
-        currentDirection: null,
-      }))
+      return [
+        ...this.lines.map((kind) => ({
+          sender: { track: null as object | null },
+          receiver: { track: { kind } },
+          currentDirection: null as string | null,
+        })),
+        ...this.ours.map(({ currentDirection }) => ({
+          sender: { track: {} },
+          receiver: { track: { kind: 'video' } },
+          currentDirection,
+        })),
+      ]
     }
     // An offer with room for these.
     offer(...lines: string[]) {
@@ -424,6 +432,24 @@ describe('trystero wrapRoom waits for its turn to add media', () => {
     expect(captured.sent).not.toContainEqual(['media-turn', 'pass', 'bo'])
     attach()
     await later()
+    expect(captured.sent).toContainEqual(['media-turn', 'pass', 'bo'])
+  })
+
+  test('a track the caller adds waits as well, and holds the turn until it is through', async () => {
+    const room = join()
+    const bo = connect('bo')
+    const track = { currentDirection: null as string | null }
+    const add = vi.fn(() => void bo.ours.push(track))
+    const done = room.withTurn('bo', 'video', add)
+    await later()
+    expect(add).not.toHaveBeenCalled()
+    captured.receive('media-turn', 'go', 'bo')
+    await done
+    expect(add).toHaveBeenCalledOnce()
+    await later()
+    expect(captured.sent).not.toContainEqual(['media-turn', 'pass', 'bo'])
+    track.currentDirection = 'sendonly'
+    bo.signal('stable')
     expect(captured.sent).toContainEqual(['media-turn', 'pass', 'bo'])
   })
 

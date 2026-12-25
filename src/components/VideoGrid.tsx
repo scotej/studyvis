@@ -19,6 +19,7 @@ import { strings } from '@/strings'
 // implement; the V3 accessibility pass can revisit.
 export type VideoGridProps = {
   children: ReactNode
+  ariaLabel?: string
   className?: string
 }
 
@@ -31,7 +32,11 @@ const MIN_TILE_WIDTH = Math.round(
   tokens.sizes.videoTileMinHeight * VIDEO_TILE_ASPECT
 )
 
-export function VideoGrid({ children, className }: VideoGridProps) {
+export function VideoGrid({
+  children,
+  ariaLabel = strings.session.gridAriaLabel,
+  className,
+}: VideoGridProps) {
   // `Children.toArray` — not `Children.count` — is what makes the tile count
   // honest. SessionView passes conditional `null`s and an array of peer tiles,
   // and count scores every null as a child: sitting alone counted three and
@@ -84,7 +89,7 @@ export function VideoGrid({ children, className }: VideoGridProps) {
     <div
       ref={containerRef}
       role="group"
-      aria-label={strings.session.gridAriaLabel}
+      aria-label={ariaLabel}
       className={cn(
         'flex h-full min-h-0 flex-wrap justify-center gap-4 overflow-y-auto',
         // Reserve the scrollbar's width whether or not it is showing, so the

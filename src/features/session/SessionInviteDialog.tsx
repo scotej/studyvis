@@ -25,6 +25,25 @@ import { invitableFriends } from './invitableFriends'
 // Pure view: friends/presence/session state are injected so Storybook and
 // tests need no stores.
 
+export type SessionInviteCopy = {
+  dialogTitle: string
+  dialogDescription: string
+  full: string
+  emptyOnline: string
+  listAriaLabel: string
+  rowCta: string
+  sendingLabel: string
+  invitedLabel: string
+  rowInviteAriaLabel: (name: string) => string
+  sendingAriaLabel: (name: string) => string
+  invitedAriaLabel: (name: string) => string
+}
+
+const SESSION_COPY: SessionInviteCopy = {
+  ...strings.session.invite,
+  full: strings.session.full,
+}
+
 export type SessionInviteDialogProps = {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -40,6 +59,8 @@ export type SessionInviteDialogProps = {
   // False leaves the row available for another attempt.
   onInvite: (friend: Friend) => Promise<boolean>
   error?: string | null
+  // Its own words when the room is a call.
+  copy?: SessionInviteCopy
 }
 
 export function SessionInviteDialog({
@@ -51,6 +72,7 @@ export function SessionInviteDialog({
   full,
   onInvite,
   error,
+  copy = SESSION_COPY,
 }: SessionInviteDialogProps) {
   // Per-open invited set so a row flips to "Invited" after the click but a
   // reopened dialog starts fresh (an invite may have expired meanwhile).
@@ -59,6 +81,7 @@ export function SessionInviteDialog({
   const [sending, setSending] = useState<ReadonlySet<string>>(new Set())
   const [wasOpen, setWasOpen] = useState(open)
   const generation = useRef(0)
+  const opener = useRef<HTMLElement | null>(null)
   if (open !== wasOpen) {
     setWasOpen(open)
     if (open) {
@@ -100,11 +123,23 @@ export function SessionInviteDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent aria-describedby="session-invite-description">
+      <DialogContent
+        aria-describedby="session-invite-description"
+        // There is no trigger inside the dialog for Radix to go back to.
+        onOpenAutoFocus={() => {
+          const active = document.activeElement
+          opener.current = active instanceof HTMLElement ? active : null
+        }}
+        onCloseAutoFocus={(event) => {
+          if (!opener.current?.isConnected) return
+          event.preventDefault()
+          opener.current.focus()
+        }}
+      >
         <DialogHeader>
-          <DialogTitle>{strings.session.invite.dialogTitle}</DialogTitle>
+          <DialogTitle>{copy.dialogTitle}</DialogTitle>
           <DialogDescription id="session-invite-description">
-            {strings.session.invite.dialogDescription}
+            {copy.dialogDescription}
           </DialogDescription>
         </DialogHeader>
         {error ? (
@@ -113,16 +148,14 @@ export function SessionInviteDialog({
           </p>
         ) : null}
         {full ? (
-          <p className="text-sm text-text-primary">{strings.session.full}</p>
+          <p className="text-sm text-text-primary">{copy.full}</p>
         ) : rows.length === 0 ? (
-          <p className="text-sm text-text-primary">
-            {strings.session.invite.emptyOnline}
-          </p>
+          <p className="text-sm text-text-primary">{copy.emptyOnline}</p>
         ) : (
           <CursorScope>
             <ul
               className="flex max-h-75 flex-col overflow-y-auto pl-5 -ml-5"
-              aria-label={strings.session.invite.listAriaLabel}
+              aria-label={copy.listAriaLabel}
               onKeyDown={(event) => {
                 if (moveCursor(event)) event.preventDefault()
               }}
@@ -137,6 +170,7 @@ export function SessionInviteDialog({
                   invited={invited.has(friend.ed_pubkey_hex)}
                   sending={sending.has(friend.ed_pubkey_hex)}
                   onInvite={() => void handleInvite(friend)}
+                  copy={copy}
                 />
               ))}
             </ul>
@@ -152,11 +186,13 @@ function InviteRow({
   invited,
   sending,
   onInvite,
+  copy,
 }: {
   name: string
   invited: boolean
   sending: boolean
   onInvite: () => void
+  copy: SessionInviteCopy
 }) {
   const { rowProps } = useCursorRow()
   return (
@@ -185,18 +221,18 @@ function InviteRow({
         onClick={onInvite}
         aria-label={
           sending
-            ? strings.session.invite.sendingAriaLabel(name)
+            ? copy.sendingAriaLabel(name)
             : invited
-              ? strings.session.invite.invitedAriaLabel(name)
-              : strings.session.invite.rowInviteAriaLabel(name)
+              ? copy.invitedAriaLabel(name)
+              : copy.rowInviteAriaLabel(name)
         }
       >
         {invited ? <span aria-hidden="true" className="pixel-tick" /> : null}
         {sending
-          ? strings.session.invite.sendingLabel
+          ? copy.sendingLabel
           : invited
-            ? strings.session.invite.invitedLabel
-            : strings.session.invite.rowCta}
+            ? copy.invitedLabel
+            : copy.rowCta}
       </Button>
     </li>
   )

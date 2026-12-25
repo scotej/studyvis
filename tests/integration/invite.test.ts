@@ -118,6 +118,7 @@ import {
   generateIdentity,
   hexToBytes,
   signMessage,
+  verifyMessage,
   type Identity,
 } from '@/lib/crypto/identity'
 import { inboxPassword, inboxTopic } from '@/lib/crypto/topics'
@@ -144,6 +145,7 @@ import {
   INVITE_SESSION_PASSWORD_MAX_LENGTH,
   INVITE_SESSION_TOPIC_MAX_LENGTH,
   INVITE_TTL_MS,
+  serializePayloadForSig,
 } from '@/features/friends/envelope'
 
 beforeEach(async () => {
@@ -262,6 +264,43 @@ describe('invite envelope round-trip', () => {
     expect(invite.payload.our_display_name).toBe('Sam')
     expect(invite.payload.expires_at).toBeGreaterThan(Date.now())
     await inbox.leave()
+  })
+
+  test('an invite to a call says so, and its signature is the one older builds check', async () => {
+    const sam = makeApp('Sam')
+    const alice = makeApp('Alice')
+    const open = async (session: Parameters<typeof buildInviteEnvelope>[2]) => {
+      const envelope = await buildInviteEnvelope(
+        sam.sender,
+        { edPubkeyHex: alice.edHex, xPubkeyHex: alice.xHex },
+        session
+      )
+      return validateInviteEnvelope(
+        envelope,
+        alice.inboxCtx(() => {}, [sam])
+      )
+    }
+    const call = await open({ ...SAMPLE_SESSION, kind: 'call' })
+    expect(call?.payload.kind).toBe('call')
+    // A build from before calls rebuilds exactly these four fields.
+    const { sig, ...known } = { ...call!.payload }
+    delete known.kind
+    expect(Object.keys(known)).toEqual([
+      'session_topic',
+      'session_password',
+      'our_display_name',
+      'expires_at',
+    ])
+    expect(
+      verifyMessage(
+        sam.identity.edPub,
+        serializePayloadForSig(known),
+        hexToBytes(sig)
+      )
+    ).toBe(true)
+
+    const study = await open({ ...SAMPLE_SESSION, kind: 'study' })
+    expect(study?.payload).not.toHaveProperty('kind')
   })
 
   test('canonicalizes uppercase sender and signature hex on receipt', async () => {

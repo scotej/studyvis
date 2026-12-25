@@ -170,6 +170,34 @@ describe('pendingInvitesStore (#182)', () => {
     expect(usePendingInvitesStore.getState().pending).toHaveLength(1)
   })
 
+  test('an invite to a call is still one after a restart; an unknown kind is a study session', async () => {
+    const caller = generateIdentity()
+    const call = signedInvite('call', NOW + 60_000, { identity: caller })
+    call.payload.kind = 'call'
+    const other = signedInvite('other', NOW + 60_000, { identity: caller })
+    ;(other.payload as { kind?: string }).kind = 'karaoke'
+    const fake = new FakeStore()
+    fake.values.set(
+      PENDING_INVITES_STORE_KEY,
+      snapshot(IDENTITY_A, [persisted(call), persisted(other)])
+    )
+    __setPendingInviteStoreDeps({ storeFactory: () => fake })
+    vi.useFakeTimers({ now: NOW })
+    activate()
+    await usePendingInvitesStore
+      .getState()
+      .reconcile(IDENTITY_A, new Set([call.from_ed_pubkey]))
+    const kinds = Object.fromEntries(
+      usePendingInvitesStore
+        .getState()
+        .pending.map(({ invite: { payload } }) => [
+          payload.session_topic,
+          payload.kind,
+        ])
+    )
+    expect(kinds).toEqual({ call: 'call', other: undefined })
+  })
+
   test('a re-sent invite for the same sender+session replaces, not stacks', () => {
     activate()
     add(invite('a', 't1', NOW + 60_000))

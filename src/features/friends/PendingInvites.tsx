@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils'
 import { useIdentityStore } from '@/stores/identityStore'
 import { strings } from '@/strings'
 
+import { isCallInvite } from './envelope'
 import type { ValidInvite } from './inbox'
 import {
   usePendingInvitesStore,
@@ -119,7 +120,9 @@ function PendingInviteRow({
       <span className="flex min-w-0 flex-col">
         <span className="flex items-center gap-2.5">
           <span className="truncate text-base font-medium text-text-primary">
-            {copy.inviteBody(name)}
+            {isCallInvite(entry.invite.payload)
+              ? copy.callBody(name)
+              : copy.inviteBody(name)}
           </span>
           {sparkle ? (
             <span aria-hidden="true" className="pixel-sparkle" />

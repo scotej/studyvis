@@ -1,6 +1,18 @@
 # Changelog
 
-## Unreleased
+## 2.3.0 — 2026-12-25 — Calls
+
+### Added
+
+- Calls, a new page beside Friends: a plain video call for up to 4 people, with
+  no timer, no AI and nothing saved. See yourself before you join, then talk,
+  turn your camera off or present your screen.
+- Presenting gives the shared screen the whole window, with everyone beside it.
+- A call is light. Turning your camera off switches the camera itself off, a
+  shared screen uses your computer's video hardware where it can, and a hidden
+  window stops being sent pictures.
+- A friend on an older version can still join. For them it opens as a study
+  session.
 
 ### Fixed
 

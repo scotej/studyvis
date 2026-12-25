@@ -16,7 +16,11 @@ import {
 } from './sessionOverlayRuntime'
 
 export function useSessionOverlayBridge(): void {
-  const status = useSessionStore((state) => state.status)
+  // The overlay is a window of its own, with its own webview. A call goes
+  // without it to stay light.
+  const status = useSessionStore((state) =>
+    state.kind === 'call' ? 'idle' : state.status
+  )
   const seenPeerNames = useSessionStore((state) => state.seenPeerNames)
   const selfEdPubkey = useIdentityStore(
     (state) => state.identity?.ed_pubkey_hex ?? null

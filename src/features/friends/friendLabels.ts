@@ -25,13 +25,14 @@ export function presenceLabel(
 export function explainPresence(
   name: string,
   presence: FriendPresenceState,
-  now?: number
+  now?: number,
+  availableDetail: string = strings.friends.list.explain.availableDetail
 ): { text: string; detail: string } {
   const copy = strings.friends.list.explain
   if (presence.state === 'online') {
     return presence.limited
       ? { text: copy.limited(name), detail: copy.limitedDetail }
-      : { text: copy.available(name), detail: copy.availableDetail }
+      : { text: copy.available(name), detail: availableDetail }
   }
   const seen = seenAgo(presence.lastSeenAt, now)
   return {

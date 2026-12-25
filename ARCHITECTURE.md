@@ -698,6 +698,8 @@ Sam (host)                                                  Alice (invited frien
 19. Session begins
 ```
 
+An invite to a **call** (§7, Calls) is the same envelope with `kind: "call"` added inside the box. The field is outside the signed bytes on purpose: a build that predates it rebuilds only the four signed fields, so signing a fifth would make it drop the invite without a word. The box still authenticates it. Any other value, or none, means a study session.
+
 Multi-friend invites (1:3, 1:4): Sam runs steps 1–7 once per invitee, all using the **same** session_topic + session_password. Alice, Bob, Carol each independently arrive on the topic; trystero's mesh forms peer connections between all of them.
 
 ### Delivery failures and retry (F6)
@@ -824,6 +826,18 @@ resends retain the existing boolean wire format. The main webview config sets
 and prevents hidden/minimized document suspension there. Other platforms and
 older macOS retain their existing native scheduling behavior.
 
+
+### Calls (`features/call`)
+
+A call is a session room without the study parts. It uses the same topic and password, host admission, signed hello, `camera-state`, `ptt-state` and `screen-share` messages, and the one `sessionStore`, with `kind: 'call'`. The single store is what keeps two rooms from opening at once and makes the update, quit and identity guards apply to calls unchanged. Leaving goes straight back to `idle`: no `sessions` row, report, recovery record or "last together" date.
+
+- **Wiring is outside React.** `callRoom.ts` registers every handler in the turn that creates the room. It also registers a handler that does nothing for each session message a call ignores (`audit`, `pomodoro`, `ai-alert`, notes, images, direct messages). Without one, the 64-message limit on unknown actions would cut off a friend in the full session view after about five minutes of Pomodoro ticks.
+- **`callPublisher.ts` owns the senders.** Camera off, a repeated share and a friend's hidden window all swap the track with `replaceTrack`, which stops the encoder without renegotiating. The friend connection is shared with presence and outlives the call, so every sender is recorded and removed on leave. A sender with no track can't be found through its stream.
+- **Camera**: 640×360 at 24 fps, and 320×180 at 15 fps while anyone presents. WebKit gets the 4:3 sizes of the same width, because it captures 720p and shrinks every frame when asked for 16:9 this small. Off means the device is stopped.
+- **Screen**: at most 1920×1200 at 15 fps, `contentHint: 'text'`, `maintain-resolution`, H.264 ahead of the other codecs. Chromium's own order starts with VP8, which has no hardware encoder. Linux keeps its own order: its runtime has no H.264 and WebKitGTK renumbers payload types when an order is set.
+- **Bitrate** limits fall as viewers are added, because the mesh encodes once per viewer. All the numbers are in `callPolicy.ts`.
+- **`camera-state` gains `hidden: true`** while the sender's window has been hidden for two seconds. Friends then send that person sound only. Older builds ignore it and keep sending.
+- **Older builds** open a call invite as a study session in the same room, and see and hear everyone.
 
 ### LAN browser mirroring (#365)
 
@@ -1295,6 +1309,7 @@ studyvis/
 │  │  ├─ identity/
 │  │  ├─ friends/
 │  │  ├─ session/
+│  │  ├─ call/                    # calls: lobby, room, stage — no AI
 │  │  ├─ ai/                      # V2+ — entire dir absent in V1
 │  │  └─ settings/
 │  ├─ lib/
@@ -1329,7 +1344,7 @@ The `commands/` tree above is illustrative; the actual command modules are `iden
 - **Local data management:** `sessions_delete`, `sessions_clear_all` (each tx-scoped, deleting the session row, its `audit_events`, and its `session_timelines` row together, then unlinking that session's observation journal after the transaction commits), `audit_events_list_all` (the cross-session read backing the focus-insights view), and `system_write_text_file` (the report / audit-JSON / stats-CSV save path — no fs-plugin surface added).
 - **Written session timeline (#236):** `session_journal_append` / `session_journal_read` in `commands/session_journal.rs` own the per-session observation file (see §8), and `session_timeline_get` / `session_timeline_save` read and replace the narrative stored in `session_timelines`. The journal commands derive their path from the session topic alone and refuse anything that is not one; neither takes a caller-supplied path.
 - **Friends backup:** `friends_export` / `friends_import` (sealed-box to the user's own X25519 key, SVFB v1 format; import upserts on `ON CONFLICT(ed_pubkey_hex)`).
-- **Lifecycle:** `session_set_active` (drives the Rust `SessionActiveFlag` for the quit-confirm path) and `app_quit` (arms the quit and exits after the in-app confirm).
+- **Lifecycle:** `session_set_active` (drives the Rust `SessionActiveFlag`: the quit confirm and the push-to-talk and mic shortcuts, in sessions and calls) and `app_quit` (arms the quit and exits after the in-app confirm).
 - **Diagnostics (#98, #161):** `app_log_append` / `app_log_tail` in `commands/applog.rs` back `src/lib/log.ts`. The frontend renders and redacts each newline-delimited-JSON record; Rust appends it to `<data_dir>/logs/studyvis.log` under a process-wide mutex shared by both webviews. The live app log rolls at 2 MiB and keeps ten rolled generations. The AI engine writes `llama-server.log` under a separate process-wide mutex; each explicit engine start archives a bounded tail of the prior live file into the same ten-generation history, then truncates the live file. Snapshot-and-truncate is intentional: a just-stopped watcher can still own an open Windows handle, where renaming the live file would silently fail. Those files are deliberately called **log generations**, not sessions: benchmarks, crash recovery and deliberate restarts also start the engine, while one long app-log generation may span several study sessions.
 
   `commands/diagnostics.rs` adds the manual `diagnostics_export` path used both at the top of the fresh post-session report and in Settings → Advanced. The main window first obtains a destination from Tauri's native save dialog; the Rust command derives every source path from `<data_dir>/logs` and accepts no caller-selected source. It snapshots the app and sidecar histories under their respective writer mutexes, keeps at most the newest 1 MiB of each existing file, marks truncated tails, and writes a ZIP containing `README.txt`, `manifest.json`, and fixed relative `logs/*` entries on a blocking worker. The bounded tails keep the downloadable artifact finite even though the retained source generations may be larger. A temporary archive is completed before a no-clobber install at the selected destination; existing files and any destination equal to a source log are refused.

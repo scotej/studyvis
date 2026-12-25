@@ -85,6 +85,13 @@ export const MAX_REMOTE_PEERS = 3
 // mid-grace cannot over-count overlap.
 export const PEER_RECONNECT_GRACE_MS = 30_000
 export const SESSION_FULL_MESSAGE = strings.session.full
+
+function fullMessage(store: SessionStore): string {
+  return store.getState().kind === 'call'
+    ? strings.call.invite.full
+    : SESSION_FULL_MESSAGE
+}
+
 // V2-P8 replaces the V2-P3 session-ended splash with the post-session
 // report. The reset now runs when the user dismisses the report (via
 // Report's Close button → useSessionStore.reset()), not on a timer. The
@@ -1283,7 +1290,7 @@ export function wireSessionRoom(
     if (disposed || hooks.isHost || rejectedByAuthority) return
     rejectedByAuthority = true
     log.warn('session_admission.guest_rejected', { reason })
-    toast.error(SESSION_FULL_MESSAGE)
+    toast.error(fullMessage(store))
     store.getState().setPendingEndReason('peer')
     void hooks.leave().catch((err) => {
       log.warn('session_admission.guest_leave_failed', { reason, err })
@@ -1338,7 +1345,7 @@ export function wireSessionRoom(
       return
     }
     log.warn('session_full.received', { role: hooks.isHost ? 'host' : 'guest' })
-    toast.error(SESSION_FULL_MESSAGE)
+    toast.error(fullMessage(store))
     store.getState().setPendingEndReason('peer')
     void hooks.leave().catch((err) => {
       // Leave deliberately persists end state even if the underlying room's

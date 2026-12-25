@@ -37,6 +37,15 @@ export const QUIT_REQUESTED_EVENT = 'quit-requested'
 export function QuitConfirmListener() {
   const [open, setOpen] = useState(false)
   const isHost = useSessionStore((state) => state.isHost)
+  const inCall = useSessionStore((state) => state.kind === 'call')
+  const title = inCall
+    ? strings.call.quitConfirm.title
+    : strings.session.quitConfirm.title
+  const body = inCall
+    ? strings.call.quitConfirm.body
+    : isHost
+      ? strings.session.quitConfirm.hostBody
+      : strings.session.quitConfirm.body
 
   useEffect(() => {
     let cancelled = false
@@ -89,12 +98,8 @@ export function QuitConfirmListener() {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{strings.session.quitConfirm.title}</DialogTitle>
-          <DialogDescription>
-            {isHost
-              ? strings.session.quitConfirm.hostBody
-              : strings.session.quitConfirm.body}
-          </DialogDescription>
+          <DialogTitle>{title}</DialogTitle>
+          <DialogDescription>{body}</DialogDescription>
         </DialogHeader>
         <DialogFooter>
           <Button
