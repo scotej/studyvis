@@ -3,10 +3,12 @@
 // media from both other machines on every participant's screen.
 
 import {
+  countRollbacks,
   inviteAndAccept,
   onboard,
   pairViaContactCard,
   videoState,
+  warmDevices,
 } from '../src/flows'
 import { scenario } from '../src/scenario'
 
@@ -20,8 +22,16 @@ scenario('session-multi-peer', async ({ lab, step, check, ui }) => {
     onboard(bob, { displayName: 'Bob' }),
     onboard(carol, { displayName: 'Carol' }),
   ])
+  // This reloads the page, so it comes before pairing. Afterwards it would leave
+  // friends holding connections to a page that is gone.
+  const rollbacks = [
+    await countRollbacks(alice),
+    await countRollbacks(bob),
+    await countRollbacks(carol),
+  ]
   await pairViaContactCard(alice, bob)
   await pairViaContactCard(alice, carol)
+  await Promise.all([alice, bob, carol].map(warmDevices))
   const bothOnline = async () =>
     (await alice
       .page()
@@ -84,6 +94,13 @@ scenario('session-multi-peer', async ({ lab, step, check, ui }) => {
       (await remoteVideos()).length >= 2
     )
   }
+
+  // Every camera was on before anyone connected, so without taking turns
+  // (src/lib/webrtc/mediaTurns.ts) their offers cross.
+  check(
+    'no two offers crossed',
+    (await Promise.all(rollbacks.map((count) => count()))).every((n) => n === 0)
+  )
 
   check(
     'no page errors or unhandled IPC',
