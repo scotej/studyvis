@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- On a Mac, a friend's picture and voice could stay missing for a whole session
+  when both cameras came on at the same moment. With three or more people it
+  happened often.
+
 ## 2.2.0 — 2026-12-23 — Pixel UI
 
 ### Changed

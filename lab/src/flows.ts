@@ -219,3 +219,43 @@ export async function videoState(machine: LabMachine): Promise<
     }))`
   )
 }
+
+/** Counts offers this machine has to take back because a friend's crossed them.
+ *  Chromium recovers from that. The macOS WebKit never plays what that side
+ *  receives, so joining must not cause one (src/lib/webrtc/mediaTurns.ts).
+ *
+ *  Installed before the app loads and then reloads it, because the app keeps the
+ *  browser's own function from the moment a connection is made. Call it while
+ *  the machine is on its home screen. */
+export async function countRollbacks(
+  machine: LabMachine
+): Promise<() => Promise<number>> {
+  const page = machine.page()
+  await page.addInitScript(`
+    window.__rollbacks = 0
+    const set = RTCPeerConnection.prototype.setLocalDescription
+    RTCPeerConnection.prototype.setLocalDescription = function (description) {
+      if (description?.type === 'rollback') window.__rollbacks += 1
+      return set.apply(this, arguments)
+    }
+  `)
+  await page.reload()
+  await ui.waitForText(page, 'Friends', 30_000)
+  return () => ui.evaluate<number>(page, 'window.__rollbacks')
+}
+
+/** Opens the camera and microphone now, so that a session gets them at once. On a
+ *  real machine that is a third person joining two people whose cameras are on:
+ *  every side has something to send in the instant they connect. */
+export async function warmDevices(machine: LabMachine): Promise<void> {
+  await ui.evaluate(
+    machine.page(),
+    `(async () => {
+      const open = MediaDevices.prototype.getUserMedia
+      const warm = await open.call(navigator.mediaDevices, { audio: true, video: true })
+      MediaDevices.prototype.getUserMedia = async () =>
+        new MediaStream(warm.getTracks().map((track) => track.clone()))
+      return true
+    })()`
+  )
+}

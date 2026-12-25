@@ -33,12 +33,15 @@ import { logger } from '@/lib/log'
 import { managedTurn } from '@/lib/managedTurn'
 import { createManagedTurnPeerConnection } from '@/lib/webrtc/managedTurnPeerConnection'
 import { createResilientPeerConnection } from '@/lib/webrtc/resilientPeerConnection'
+import { createMediaTurns, type TurnMessage } from '@/lib/webrtc/mediaTurns'
 import { DEFAULT_MQTT_BROKER_URLS } from './mqttRelayUrls'
 import { DEFAULT_RELAY_URLS } from './relays'
 
 const log = logger.child('p2p.trystero')
 
 export const APP_ID = 'studyvis'
+
+export const MEDIA_TURN_ACTION = 'media-turn'
 
 // #264 — every RTCPeerConnection trystero builds gets the transient-disconnect
 // hold. It is applied here rather than per-caller because @trystero-p2p/core
@@ -141,6 +144,9 @@ export type TopicConfig = {
   // a peer keeps a single stable `selfId`/peerId across transports and the merge
   // dedups joins by peerId. See mergeRooms.
   strategies?: Strategy[]
+  // A room with cameras in it. Both sides then agree who sends an offer first
+  // (lib/webrtc/mediaTurns).
+  carriesMedia?: boolean
   // F1 — fires on a trystero room-level join error (offer/answer decrypt
   // failure under the room password, or a peer handshake error). Forwarded to
   // trystero's `onJoinError` callback. Callers that omit it stay on the prior
@@ -195,11 +201,14 @@ export type TopicRoom = {
   onPeerJoin: (fn: (peerId: string) => void) => Unsubscribe
   onPeerLeave: (fn: (peerId: string) => void) => Unsubscribe
   onPeerStream: (fn: PeerStreamHandler) => Unsubscribe
+  // Settles, and never rejects, once every targeted connection has the tracks.
+  // A caller that tunes its senders must do it in the same microtask run,
+  // before the browser queues `negotiationneeded`.
   addStream: (
     stream: MediaStream,
     targetPeers?: TargetPeers,
     metadata?: JsonValue
-  ) => void
+  ) => void | Promise<void>
   removeStream: (stream: MediaStream, targetPeers?: TargetPeers) => void
   getPeers: () => Record<string, RTCPeerConnection>
   leave: () => Promise<void>
@@ -219,6 +228,7 @@ export const joinTopic: JoinTopicFn = (
     relayConfig,
     onJoinError,
     strategies = ['nostr'],
+    carriesMedia = false,
   },
   callbacks
 ) => {
@@ -249,7 +259,7 @@ export const joinTopic: JoinTopicFn = (
         topic,
         mergedCallbacks
       )
-      return wrapRoom(mqttRoom)
+      return wrapRoom(mqttRoom, false)
     }
     const nostrRoom: Room = joinRoom(
       {
@@ -268,7 +278,7 @@ export const joinTopic: JoinTopicFn = (
       topic,
       mergedCallbacks
     )
-    return wrapRoom(nostrRoom)
+    return wrapRoom(nostrRoom, carriesMedia)
   })
 
   return rooms.length === 1 ? rooms[0] : mergeRooms(rooms)
@@ -362,9 +372,10 @@ function mergeRooms(rooms: TopicRoom[]): TopicRoom {
         for (const u of unsubs) u()
       }
     },
-    addStream: (stream, targetPeers, metadata) => {
-      for (const r of rooms) r.addStream(stream, targetPeers, metadata)
-    },
+    addStream: (stream, targetPeers, metadata) =>
+      Promise.all(
+        rooms.map((r) => r.addStream(stream, targetPeers, metadata))
+      ).then(() => {}),
     removeStream: (stream, targetPeers) => {
       for (const r of rooms) r.removeStream(stream, targetPeers)
     },
@@ -394,18 +405,65 @@ function guardedFanout<Args extends unknown[]>(
   }
 }
 
-function wrapRoom(room: Room): TopicRoom {
+function wrapRoom(room: Room, carriesMedia: boolean): TopicRoom {
   const joinSubs = new Set<(peerId: string) => void>()
   const leaveSubs = new Set<(peerId: string) => void>()
   const streamSubs = new Set<PeerStreamHandler>()
+
+  // New media waits for its turn, so that two offers never cross.
+  const turnAction = carriesMedia
+    ? room.makeAction<TurnMessage>(MEDIA_TURN_ACTION)
+    : null
+  const turns = turnAction
+    ? createMediaTurns({
+        connectionOf: (peerId) => room.getPeers()[peerId],
+        send: (message, peerId) => {
+          turnAction.send(message, { target: peerId }).catch(() => {
+            log.debug('media.turn_failed')
+          })
+        },
+      })
+    : null
+  if (turnAction) {
+    turnAction.onMessage = (message, { peerId }) =>
+      turns?.receive(message, peerId)
+  }
+  const pendingAdds = new Set<{ stream: MediaStream; peerId: string }>()
+  const forgetPeer = (peerId: string) => {
+    for (const add of pendingAdds) {
+      if (add.peerId === peerId) pendingAdds.delete(add)
+    }
+    turns?.forget(peerId)
+  }
+  const attach = (
+    stream: MediaStream,
+    target: TargetPeers | undefined,
+    metadata: JsonValue | undefined
+  ) => {
+    const peerIds = peerList(target) ?? Object.keys(room.getPeers())
+    const attached = peerIds.map((peerId) => turns?.attaching(peerId))
+    return Promise.all(
+      room.addStream(stream, { target, metadata }).map((pending) =>
+        pending.catch(() => {
+          // Native error text can contain SDP, addresses or device details.
+          log.warn('media.publish_failed')
+        })
+      )
+    ).then(() => {
+      for (const done of attached) done?.()
+    })
+  }
 
   // 0.25 turned these from registration functions into nullable properties.
   // Assigning is still last-wins underneath — which is exactly why this fan-out
   // layer exists; the single assignment here is the only one in the app.
   room.onPeerJoin = (peerId) => {
+    forgetPeer(peerId)
+    turns?.meet(peerId)
     guardedFanout(joinSubs, peerId)
   }
   room.onPeerLeave = (peerId) => {
+    forgetPeer(peerId)
     guardedFanout(leaveSubs, peerId)
   }
   room.onPeerStream = (stream, peerId, metadata) => {
@@ -456,20 +514,48 @@ function wrapRoom(room: Room): TopicRoom {
     // per-peer Promise[] in both versions. Observe failures without awaiting:
     // publishLocalStream must register its join listener in the same turn.
     addStream: (stream, targetPeers, metadata) => {
-      for (const pending of room.addStream(stream, {
-        target: targetPeers,
-        metadata,
-      })) {
-        void pending.catch(() => {
-          // Native error text can contain SDP, addresses or device details.
-          log.warn('media.publish_failed')
-        })
-      }
+      const targets = peerList(targetPeers) ?? Object.keys(room.getPeers())
+      const waits = targets.flatMap((peerId) => {
+        const turn = turns?.take(
+          peerId,
+          stream.getTracks().map((track) => track.kind)
+        )
+        return turn ? [{ peerId, turn }] : []
+      })
+      if (waits.length === 0) return attach(stream, targetPeers, metadata)
+
+      const waiting = new Set(waits.map(({ peerId }) => peerId))
+      const ready = targets.filter((peerId) => !waiting.has(peerId))
+      return Promise.all([
+        ready.length > 0 ? attach(stream, ready, metadata) : undefined,
+        ...waits.map(async ({ peerId, turn }) => {
+          const add = { stream, peerId }
+          pendingAdds.add(add)
+          await turn
+          // Gone if the stream was removed, or the peer or we left, meanwhile.
+          if (pendingAdds.delete(add)) await attach(stream, peerId, metadata)
+        }),
+      ]).then(() => {})
     },
     removeStream: (stream, targetPeers) => {
+      const targets = peerList(targetPeers)
+      for (const add of pendingAdds) {
+        if (add.stream === stream && (targets?.includes(add.peerId) ?? true)) {
+          pendingAdds.delete(add)
+        }
+      }
       room.removeStream(stream, { target: targetPeers })
     },
     getPeers: () => room.getPeers(),
-    leave: () => room.leave(),
+    leave: () => {
+      pendingAdds.clear()
+      turns?.close()
+      return room.leave()
+    },
   }
+}
+
+function peerList(targets: TargetPeers | undefined): string[] | null {
+  if (targets == null) return null
+  return typeof targets === 'string' ? [targets] : [...targets]
 }

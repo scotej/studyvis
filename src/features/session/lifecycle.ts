@@ -189,6 +189,7 @@ export function createHostRoom(): RoomInit {
     topic,
     password,
     relayConfig: userRelayConfig(),
+    carriesMedia: true,
     ...ice,
     onJoinError: logJoinError,
   })
@@ -201,6 +202,7 @@ export function createGuestRoom(topic: string, password: string): RoomInit {
     topic,
     password,
     relayConfig: userRelayConfig(),
+    carriesMedia: true,
     ...ice,
     onJoinError: logJoinError,
   })
