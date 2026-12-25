@@ -412,6 +412,21 @@ describe('trystero wrapRoom waits for its turn to add media', () => {
     expect(added()).toEqual([['camera', 'bo']])
   })
 
+  test('the turn goes back only once the stream is attached', async () => {
+    const room = join()
+    connect('bo')
+    let attach = () => {}
+    captured.mediaResults = [new Promise<void>((resolve) => (attach = resolve))]
+    void room.addStream(camera, 'bo')
+    captured.receive('media-turn', 'go', 'bo')
+    await later()
+    expect(added()).toEqual([['camera', 'bo']])
+    expect(captured.sent).not.toContainEqual(['media-turn', 'pass', 'bo'])
+    attach()
+    await later()
+    expect(captured.sent).toContainEqual(['media-turn', 'pass', 'bo'])
+  })
+
   test('friends who are ready do not wait for one who is not', async () => {
     const room = join()
     connect('bo', opened)
