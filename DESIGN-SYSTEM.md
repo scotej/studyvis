@@ -273,10 +273,10 @@ A step the person must take next gets its own screen. The title and the controls
 │ ┌────────────┐ │  Name                 Last together                 │
 │ │[■] Friends │ │ ▶■ Alice              yesterday          ┌ Invite ┐ │
 │ └────────────┘ │    Available                                        │
-│  [■] Sessions  │  ■ Bo                 4 days ago         ┌ Invite ┐ │
-│  [■] Stats     │    Available                                        │
-│  [■] Settings  │  □ Mei                2 weeks ago                   │
-│                │    Offline                                          │
+│  [■] Calls     │  ■ Bo                 4 days ago         ┌ Invite ┐ │
+│  [■] Sessions  │    Available                                        │
+│  [■] Stats     │  □ Mei                2 weeks ago                   │
+│  [■] Settings  │    Offline                                          │
 │                │                                                     │
 │                │ ╔═════════════════════════════════════════════════╗ │
 │ ┌────────────┐ │ ║ [■]  Alice is available.                        ║ │
@@ -285,7 +285,7 @@ A step the person must take next gets its own screen. The title and the controls
 └────────────────┴─────────────────────────────────────────────────────┘
 ```
 
-The dot is solid green online, solid amber on a limited connection and hollow offline, and the words under the name say the same. Invite is on every online row. Sessions, Stats and Settings open Settings at that section.
+The dot is solid green online, solid amber on a limited connection and hollow offline, and the words under the name say the same. Invite is on every online row. Calls is a page of its own with the same rows, where the button is Call and the main action is New call. Sessions, Stats and Settings open Settings at that section.
 
 ### 8.3 Session
 
@@ -354,6 +354,31 @@ This window:
 
 Eleven sections in four groups — You (Identity, Friends), Study (Sessions, Stats, AI), App (Appearance, Notifications, Shortcuts), System (Network, Advanced, About) — with a gap between groups. `/` goes to the search field from anywhere. The search filters the sections by label, group and a set of concept keywords, so "theme", "window size", "ptt" and "relay" each resolve: every word of the query must land in some searchable text. Type, `ArrowDown` into the sections, `Enter` to open the first match, `Esc` to clear the query before it bubbles up and closes Settings. No match shows "No settings match."; a polite live region announces the count. Stats is computed on this device and sends nothing.
 
+### 8.6 Calls
+
+```
+┌──────────────────────────────────────────────────────────────────────┐
+│ ┌──────────────────────────────────────────────────┐ ┌─────────────┐ │
+│ │                                                  │ │ You         │ │
+│ │                                                  │ └─────────────┘ │
+│ │                 [shared screen]                  │ ┌─────────────┐ │
+│ │                                                  │ │ Alice       │ │
+│ │                                                  │ └─────────────┘ │
+│ └──────────────────────────────────────────────────┘ ┌─────────────┐ │
+│ [■] Alice is presenting                        ┌ ⛶ ┐ │ Bo          │ │
+├──────────────────────────────────────────────────────┴─────────────┴─┤
+│ mic ⌄  speaker ⌄      ┌mic┐┌cam┐┌screen┐  ┌ Leave ┐       Add people │
+└──────────────────────────────────────────────────────────────────────┘
+```
+
+The layout follows Google Meet, in this system's parts. The lobby is an `OnboardingStep`: your own camera, the two switches under it, and one dialogue box that says who is there or which device is blocked. In the call:
+
+- **One friend** fills the window and you sit in the rail. **Three or four people** share the grid. **A shared screen** takes the stage and everyone moves to the rail (`w-52`).
+- **Nothing covers a shared screen.** Its caption and the full-screen button sit under it. While you present, you see a note instead of your own screen, or beside a friend's caption when they present as well. With two or more screens, the rail starts with one button for each.
+- **Tiles are plain rectangles.** `pixel-notch` clips the video, which about doubled the GPU work of a tile in Chromium. The frame is the figure showing around the picture, not a layer over it, and it turns `accent-default` while that person talks. The name plate is small and opaque, and carries the crossed microphone or the talking mark, so neither state rests on color.
+- **The bar** is one 64 px `bg-bg-side` strip. The middle group never changes width, so Leave stays put. On is `aria-pressed`, and the icon changes with it.
+- **Not carried over from Meet**: round or red buttons, a floating or sliding bar, and a self view over the other person's video.
+
 ## 9. Pictures
 
 - **Sprites** (`<Sprite name="…">`, `src/design/sprites.ts`) are for navigation, dialogue boxes and large prompts. They are 14 × 14 grids drawn at 28, 42, 56 or 84, so every pixel is whole. The art is ours: no Pokémon, Poké Balls or other borrowed characters. Pick the one that shows the subject, and don't show the same one twice on a screen for two different things. They are decorative, so the words beside them must make sense alone.
@@ -413,6 +438,7 @@ frame or the plain camera-off label. The desktop companion panel shows one
 preferred link, other addresses behind a disclosure, connection-problem hints,
 and a "Can't connect?" checklist.
 
+- **Calls**: the stage or the grid fills everything above the bar, with no header and no side panel. The rail is 208 wide; four faces fit in it at the window minimum.
 - **Window minimum**: 1024 × 640.
 - **Window default on first launch**: 1280 × 800.
 - **Page max width** (Home, Settings, Report, onboarding and any page of rows): 940 (`sizes.pageMaxWidth`).
@@ -476,11 +502,13 @@ Three global shortcuts are registered in the system layer via `tauri-plugin-glob
 
 | Action | macOS | Windows / Linux | Registered |
 | --- | --- | --- | --- |
-| Push to talk · friends | `⌘ [` | `Ctrl [` | Only while a session is live — registered on session start, released on end, so a tray-idle StudyVis never swallows `⌘ [` ("back" in Safari/Finder/IDEs) system-wide. |
-| Toggle always-on microphone | `⌘ \` | `Ctrl \` | Only while a session is live; defaults off, resets when leaving, and remains enabled while StudyVis is in the background. |
+| Push to talk · friends | `⌘ [` | `Ctrl [` | Only while a session or call is live — registered on its start, released on its end, so a tray-idle StudyVis never swallows `⌘ [` ("back" in Safari/Finder/IDEs) system-wide. |
+| Toggle always-on microphone | `⌘ \` | `Ctrl \` | Only while a session or call is live; resets when leaving, and remains enabled while StudyVis is in the background. Defaults off in a session. A call starts with what its lobby showed. |
 | Talk to AI | `⌘ ]` | `Ctrl ]` | For the app's lifetime, gated by the AI-features flag; opens the floating AI dialog window (V2-P7). |
 
-**Conflicts to know about.** During a session on macOS, Windows, or X11, the friends-PTT shortcut wins over app-level `⌘ [` bindings in whatever app is foreground. Native Wayland clients use the visible fallbacks above. All shortcuts are rebindable in Settings → Shortcuts (V3-P3).
+**In a call and its lobby**, `⌘ D` / `Ctrl D` switches the microphone and `⌘ E` / `Ctrl E` the camera, the keys people know from Google Meet. These two are fixed, and work only while the window has the keyboard.
+
+**Conflicts to know about.** During a session or call on macOS, Windows, or X11, the friends-PTT shortcut wins over app-level `⌘ [` bindings in whatever app is foreground. Native Wayland clients use the visible fallbacks above. All three global shortcuts are rebindable in Settings → Shortcuts (V3-P3).
 
 **Microphone controls.** The session footer has an explicit always-on microphone toggle with a visible state label and `aria-pressed`. Its tooltip shows the saved shortcut. PTT releases and the stuck-key cutoff affect held PTT only; the explicit always-on mode stays enabled until toggled off or the session ends. Switching to or from browser capture resets microphone consent. Shortcut capture suspends native actions until recording ends. On upgrade, an occupied new default falls back to an unused modified Backslash shortcut without changing existing bindings.
 

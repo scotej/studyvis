@@ -156,6 +156,7 @@ function fakeRoom(scene: Scene) {
     },
     addStream: () => {},
     removeStream: () => {},
+    withTurn: async (_peerId, _kind, add) => add(),
     leave: async () => {},
     makeAction: (namespace) => ({
       send: async () => {},

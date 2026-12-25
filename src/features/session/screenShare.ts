@@ -297,8 +297,12 @@ function removeStream(room: TopicRoom, stream: MediaStream): void {
 // getDisplayMedia must run inside live transient user activation on every call
 // in WKWebView / WebView2 (the same constraint V2-P9 hit for the AI loop), so
 // this is called synchronously from the click handler — never after an await.
+//
+// `maxSize` scales a larger display down once, at capture. A call sets it so a
+// 4K or 5K desktop is not encoded at full size for every viewer.
 export function requestScreenShareStream(
-  runtime: ScreenShareCaptureRuntime | null = defaultScreenShareCaptureRuntime()
+  runtime: ScreenShareCaptureRuntime | null = defaultScreenShareCaptureRuntime(),
+  maxSize?: { width: number; height: number }
 ): Promise<MediaStream> {
   if (!runtime) {
     return Promise.reject(
@@ -310,6 +314,12 @@ export function requestScreenShareStream(
   const request = runtime.getDisplayMedia({
     video: {
       frameRate: { max: SCREEN_SHARE_MAX_FPS },
+      ...(maxSize
+        ? {
+            width: { max: maxSize.width },
+            height: { max: maxSize.height },
+          }
+        : {}),
       ...(windows ? { displaySurface: 'monitor' } : {}),
     },
     // System audio would echo against the live mic, and PTT already owns the

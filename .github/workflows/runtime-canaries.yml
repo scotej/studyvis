@@ -22,6 +22,7 @@ on:
       - 'src-tauri/**'
       - 'src/features/friends/**'
       - 'src/features/session/**'
+      - 'src/features/call/**'
       - 'scripts/check-linux-update.py'
       - 'scripts/check-ai-inference.ts'
       - 'src-tauri/examples/*_fixture.rs'

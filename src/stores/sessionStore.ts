@@ -14,6 +14,11 @@ import { strings } from '@/strings'
 
 export type SessionStatus = 'idle' | 'active' | 'ended'
 
+// What the live room is for. A call (features/call) uses the same room, peers
+// and "one at a time" guards as a study session, but it has no topic, no AI, no
+// report and no saved row, and time in it is not time studied together.
+export type SessionKind = 'study' | 'call'
+
 // Why the local session ended. Remote membership changes never end it:
 // 'user' is an explicit local Leave and may be rejoinable; 'peer' is an
 // externally forced local termination such as admission rejection.
@@ -89,6 +94,8 @@ export type FinalizedPeerPresence = {
 }
 
 export type SessionInit = {
+  // Left out, it is a study session.
+  kind?: SessionKind
   sessionTopic: string
   sessionPassword: string
   isHost: boolean
@@ -117,6 +124,7 @@ export const DEFAULT_DECLARED_STUDY_TOPIC = 'Studying'
 
 export type SessionState = {
   status: SessionStatus
+  kind: SessionKind
   // See SessionEndReason. Set by markEnded, cleared by begin/reset.
   endedBy: SessionEndReason | null
   // One-shot reason staged before the leave handler runs; markEnded consumes
@@ -245,6 +253,7 @@ export type SessionState = {
 const INITIAL: Pick<
   SessionState,
   | 'status'
+  | 'kind'
   | 'endedBy'
   | 'pendingEndReason'
   | 'rejoinDeadline'
@@ -271,6 +280,7 @@ const INITIAL: Pick<
   | 'peerPresence'
 > = {
   status: 'idle',
+  kind: 'study',
   endedBy: null,
   pendingEndReason: null,
   rejoinDeadline: null,
@@ -394,6 +404,7 @@ const sessionStateCreator: StateCreator<SessionState> = (set, get) => ({
           : DEFAULT_DECLARED_STUDY_TOPIC
       return {
         status: 'active',
+        kind: init.kind ?? 'study',
         endedBy: null,
         pendingEndReason: null,
         rejoinDeadline: null,
@@ -507,6 +518,7 @@ const sessionStateCreator: StateCreator<SessionState> = (set, get) => ({
         lastEndedAt: null,
       }
       const shouldStart =
+        s.kind === 'study' &&
         cur.edPubkeyHex === null &&
         !identityAlreadyActive &&
         priorPresence.activeSinceWall === null &&

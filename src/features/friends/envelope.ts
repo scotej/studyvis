@@ -16,10 +16,19 @@ export type InvitePayload = {
   session_password: string
   our_display_name: string
   expires_at: number
+  // Set when the room is a call rather than a study session. It is outside the
+  // signed bytes on purpose: a build that predates it re-serializes only the
+  // four fields above, and would silently drop an invite that signed a fifth.
+  // The box still authenticates it. Anything but 'call' means a study session.
+  kind?: 'call'
   sig: string // hex(64)
 }
 
-export type InvitePayloadCore = Omit<InvitePayload, 'sig'>
+export function isCallInvite(payload: Pick<InvitePayload, 'kind'>): boolean {
+  return payload.kind === 'call'
+}
+
+export type InvitePayloadCore = Omit<InvitePayload, 'sig' | 'kind'>
 
 // CRITICAL: this serialization is the bytes-being-signed AND the bytes
 // the receiver re-serializes for verification. Both sides must round-trip

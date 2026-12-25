@@ -210,6 +210,9 @@ export type TopicRoom = {
     metadata?: JsonValue
   ) => void | Promise<void>
   removeStream: (stream: MediaStream, targetPeers?: TargetPeers) => void
+  // Runs `add` when it is our turn to add a track to this peer's connection.
+  // For a caller that adds one itself, to a stream it has already published.
+  withTurn: (peerId: string, kind: string, add: () => void) => Promise<void>
   getPeers: () => Record<string, RTCPeerConnection>
   leave: () => Promise<void>
 }
@@ -379,6 +382,7 @@ function mergeRooms(rooms: TopicRoom[]): TopicRoom {
     removeStream: (stream, targetPeers) => {
       for (const r of rooms) r.removeStream(stream, targetPeers)
     },
+    withTurn: async (_peerId, _kind, add) => add(),
     getPeers: () => Object.assign({}, ...rooms.map((r) => r.getPeers())),
     leave: () => Promise.all(rooms.map((r) => r.leave())).then(() => {}),
   }
@@ -545,6 +549,16 @@ function wrapRoom(room: Room, carriesMedia: boolean): TopicRoom {
         }
       }
       room.removeStream(stream, { target: targetPeers })
+    },
+    withTurn: async (peerId, kind, add) => {
+      const turn = turns?.take(peerId, [kind])
+      if (turn) await turn
+      const attached = turns?.attaching(peerId)
+      try {
+        add()
+      } finally {
+        attached?.()
+      }
     },
     getPeers: () => room.getPeers(),
     leave: () => {

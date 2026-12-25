@@ -387,7 +387,9 @@ export class SessionTimelineError extends Error {
 // then the sample loop owns the sidecar, and stopping it would silently end
 // that session's AI.
 async function releaseSidecar(): Promise<void> {
-  if (useSessionStore.getState().status === 'active') return
+  const { status, kind } = useSessionStore.getState()
+  // A call has no sample loop to take the engine over.
+  if (status === 'active' && kind === 'study') return
   await useSidecarStore
     .getState()
     .stop()

@@ -66,6 +66,12 @@ import { Settings, SettingsOverlay } from '@/features/settings'
 import type { SettingsCategoryId } from '@/features/settings'
 import type { Friend } from '@/lib/db/friends'
 import { boxEncryptWithKeyring } from '@/lib/db/identity'
+import { CallLobby, type CallLobbyIntent } from '@/features/call/CallLobby'
+import type { CallMedia } from '@/features/call/callMedia'
+import { callClosed, joinCall, startCall } from '@/features/call/callRoom'
+import { CallView } from '@/features/call/CallView'
+import { isCallInvite } from '@/features/friends/envelope'
+import type { FriendAction } from '@/features/friends/FriendsListView'
 import { managedTurn } from '@/lib/managedTurn'
 import { useFriendsStore } from '@/stores/friendsStore'
 import { useIdentityStore } from '@/stores/identityStore'
@@ -76,12 +82,39 @@ import {
 import { useSettingsStore } from '@/stores/settingsStore'
 import { strings } from '@/strings'
 
-import { HomeShell } from './HomeShell'
-import { joinAndRemovePendingInvite } from './pendingInviteJoin'
+import { HomeShell, type HomePlace } from './HomeShell'
+import {
+  joinAndRemovePendingInvite,
+  type PendingInviteJoinDeps,
+} from './pendingInviteJoin'
 
 const isDev = import.meta.env.DEV
 
 type View = 'main' | 'settings'
+
+// What the call lobby is getting ready for.
+type PendingCall =
+  | { kind: 'new' }
+  | { kind: 'call'; friend: Friend }
+  | { kind: 'join'; invite: ValidInvite }
+
+const CALL_ACTION: FriendAction = {
+  label: strings.call.callCta,
+  ariaLabel: strings.call.callAriaLabel,
+  availableDetail: strings.call.availableDetail,
+}
+
+// One room at a time, and the words for the one that is open.
+function rejectWhileInRoom(): boolean {
+  const { status, kind } = useSessionStore.getState()
+  if (status !== 'active') return false
+  toast.error(
+    kind === 'call'
+      ? strings.errors.leaveCallFirst
+      : strings.errors.leaveSessionFirst
+  )
+  return true
+}
 
 function rejectSessionDuringUpdate(): boolean {
   if (!isUpdateInstallReserved()) return false
@@ -158,6 +191,7 @@ export function Home() {
     }
   }, [])
   const sessionStatus = useSessionStore((s) => s.status)
+  const inCall = useSessionStore((s) => s.kind === 'call')
   const sessionTopic = useSessionStore((s) => s.sessionTopic)
   // #47 B3 / #190 — a deliberate local ending may be rejoinable until its
   // teardown-time deadline. The store retains credentials and the prior role
@@ -177,6 +211,11 @@ export function Home() {
   const [presence, setPresence] = useState<PresenceMap>({})
   const presenceRef = useRef(presence)
   const [view, setView] = useState<View>('main')
+  const [place, setPlace] = useState<HomePlace>('friends')
+  // Set while the lobby is open. The lobby owns the camera until the call
+  // takes it over.
+  const [pendingCall, setPendingCall] = useState<PendingCall | null>(null)
+  const pendingCallRef = useRef(pendingCall)
   // I74 — category the main-view Settings opens on: undefined (the Settings
   // default) from the sidebar's Settings item, its own section from Sessions,
   // Stats and the friends list's limited-connection hint. Set on every open so
@@ -200,6 +239,10 @@ export function Home() {
   useEffect(() => {
     presenceRef.current = presence
   }, [presence])
+
+  useEffect(() => {
+    pendingCallRef.current = pendingCall
+  }, [pendingCall])
 
   useEffect(() => {
     if (status === 'ready' && friendsStatus === 'idle') {
@@ -259,7 +302,9 @@ export function Home() {
             : err instanceof InviteTimeoutError
               ? friendPresence.state === 'online' && friendPresence.limited
                 ? strings.friends.inviteLimitedConnection
-                : strings.friends.inviteTimeout
+                : useSessionStore.getState().kind === 'call'
+                  ? strings.call.inviteTimeout
+                  : strings.friends.inviteTimeout
               : err instanceof InviteWhileGuestError
                 ? strings.friends.inviteWhileGuest
                 : err instanceof Error
@@ -272,70 +317,77 @@ export function Home() {
     [identity, actions.signWithKeyring]
   )
 
-  const runGuestJoin = useCallback((invite: ValidInvite) => {
-    // Joining while already in a session would tear down the existing one;
-    // refuse — the user explicitly leaves first. (Moved here from InboxBoot
-    // so the gate + guard share one decision point.) The invite stays on the
-    // #47 B1 pending surface for after they leave.
-    if (useSessionStore.getState().status === 'active') {
-      toast.error(strings.errors.leaveSessionFirst)
-      return false
-    }
-    const key = pendingInviteKey(invite)
-    const activeIdentity =
-      useIdentityStore.getState().identity?.ed_pubkey_hex.toLowerCase() ?? null
-    const pendingState = usePendingInvitesStore.getState()
-    const pendingIdentity = pendingState.identityEdPubkeyHex
-    const pendingEntry = pendingState.pending.find((entry) => entry.key === key)
-    // Invite actions can outlive the identity that created them (for example a
-    // Sonner action while Settings restores another identity). Require both the
-    // current identity scope and the still-present row before using its session
-    // credentials. InboxBoot also dismisses its toast on cleanup; this is the
-    // final defense at the irreversible join boundary.
-    if (
-      !activeIdentity ||
-      !pendingIdentity ||
-      pendingIdentity !== activeIdentity ||
-      pendingEntry?.invite.payload.sig !== invite.payload.sig
-    ) {
-      return false
-    }
-    // Removing a friend is a trust revocation. React/store reconciliation is
-    // intentionally redundant with this acceptance-time check so a click in
-    // the render-to-effect gap cannot join a removed friend's room. Only a
-    // ready roster is authoritative: during boot the inbox's database lookup
-    // has already validated a live invite while the Zustand list may be empty.
-    const sender = invite.from_ed_pubkey.toLowerCase()
-    const friendsState = useFriendsStore.getState()
-    const isCurrentFriend = friendsState.friends.some(
-      (friend) => friend.ed_pubkey_hex.toLowerCase() === sender
-    )
-    if (friendsState.status === 'ready' && !isCurrentFriend) {
-      pendingState.remove(key)
-      toast.error(strings.friends.inbox.pending.friendUnavailable)
-      return false
-    }
-    // #47 B1 — re-check expiry at accept time: the toast/banner row may be
-    // minutes old, and joining a dead session would strand the user on a
-    // waiting tile.
-    if (invite.payload.expires_at <= Date.now()) {
-      pendingState.remove(key)
-      toast.error(strings.friends.inbox.pending.expired)
-      return false
-    }
-    try {
-      joinAndRemovePendingInvite(invite, key, pendingIdentity, {
-        joinSession,
-        removePendingInviteIfCurrent: pendingState.removeIfCurrent,
-      })
-      return true
-    } catch (err) {
-      const message =
-        err instanceof Error ? err.message : strings.friends.joinErrorFallback
-      toast.error(message)
-      return false
-    }
-  }, [])
+  // `join` opens the room: a study session, or the call the lobby is ready for.
+  const runGuestJoin = useCallback(
+    (
+      invite: ValidInvite,
+      join: PendingInviteJoinDeps['joinSession'] = joinSession
+    ) => {
+      // Joining while already in a session would tear down the existing one;
+      // refuse — the user explicitly leaves first. (Moved here from InboxBoot
+      // so the gate + guard share one decision point.) The invite stays on the
+      // #47 B1 pending surface for after they leave.
+      if (rejectWhileInRoom()) return false
+      const key = pendingInviteKey(invite)
+      const activeIdentity =
+        useIdentityStore.getState().identity?.ed_pubkey_hex.toLowerCase() ??
+        null
+      const pendingState = usePendingInvitesStore.getState()
+      const pendingIdentity = pendingState.identityEdPubkeyHex
+      const pendingEntry = pendingState.pending.find(
+        (entry) => entry.key === key
+      )
+      // Invite actions can outlive the identity that created them (for example a
+      // Sonner action while Settings restores another identity). Require both the
+      // current identity scope and the still-present row before using its session
+      // credentials. InboxBoot also dismisses its toast on cleanup; this is the
+      // final defense at the irreversible join boundary.
+      if (
+        !activeIdentity ||
+        !pendingIdentity ||
+        pendingIdentity !== activeIdentity ||
+        pendingEntry?.invite.payload.sig !== invite.payload.sig
+      ) {
+        return false
+      }
+      // Removing a friend is a trust revocation. React/store reconciliation is
+      // intentionally redundant with this acceptance-time check so a click in
+      // the render-to-effect gap cannot join a removed friend's room. Only a
+      // ready roster is authoritative: during boot the inbox's database lookup
+      // has already validated a live invite while the Zustand list may be empty.
+      const sender = invite.from_ed_pubkey.toLowerCase()
+      const friendsState = useFriendsStore.getState()
+      const isCurrentFriend = friendsState.friends.some(
+        (friend) => friend.ed_pubkey_hex.toLowerCase() === sender
+      )
+      if (friendsState.status === 'ready' && !isCurrentFriend) {
+        pendingState.remove(key)
+        toast.error(strings.friends.inbox.pending.friendUnavailable)
+        return false
+      }
+      // #47 B1 — re-check expiry at accept time: the toast/banner row may be
+      // minutes old, and joining a dead session would strand the user on a
+      // waiting tile.
+      if (invite.payload.expires_at <= Date.now()) {
+        pendingState.remove(key)
+        toast.error(strings.friends.inbox.pending.expired)
+        return false
+      }
+      try {
+        joinAndRemovePendingInvite(invite, key, pendingIdentity, {
+          joinSession: join,
+          removePendingInviteIfCurrent: pendingState.removeIfCurrent,
+        })
+        return true
+      } catch (err) {
+        const message =
+          err instanceof Error ? err.message : strings.friends.joinErrorFallback
+        toast.error(message)
+        return false
+      }
+    },
+    []
+  )
 
   // F10 — an OS-delivered pairing link opens the Add-friend dialog straight on
   // the Enter-code tab with the words prefilled. We leave settings/session if
@@ -348,10 +400,8 @@ export function Home() {
     // same way as the invite/join paths — legacy live pairing needs a live
     // rendezvous with the friend anyway, so ask the user to leave first. (The
     // contact-card deep link is fine mid-session — it's a pure local import.)
-    if (useSessionStore.getState().status === 'active') {
-      toast.error(strings.errors.leaveSessionFirst)
-      return
-    }
+    if (rejectWhileInRoom()) return
+    setPendingCall(null)
     setView('main')
     setDeepLinkWords(words)
     setAddOpen(true)
@@ -391,6 +441,8 @@ export function Home() {
   if ((sessionStatus === 'active') !== wasSessionActive) {
     setWasSessionActive(sessionStatus === 'active')
     if (sessionStatus !== 'active') setSessionSettingsCategory(null)
+    // Whatever just started, the lobby is done.
+    else setPendingCall(null)
   }
 
   const openSessionSettings = useCallback((category?: SettingsCategoryId) => {
@@ -515,21 +567,60 @@ export function Home() {
     [runHostInvite]
   )
 
+  const openLobby = useCallback((call: PendingCall) => {
+    if (rejectSessionDuringUpdate() || rejectWhileInRoom()) return
+    setPendingCall(call)
+  }, [])
+
+  const handleCallStart = useCallback(
+    async (media: CallMedia, micOn: boolean): Promise<boolean> => {
+      if (!pendingCall || rejectSessionDuringUpdate() || rejectWhileInRoom()) {
+        return false
+      }
+      if (pendingCall.kind === 'join') {
+        await callClosed()
+        // Back was pressed, or a pairing link took over, while this waited.
+        if (pendingCallRef.current !== pendingCall) return false
+        const joined = runGuestJoin(
+          pendingCall.invite,
+          (topic, password, options) =>
+            joinCall({ media, micOn, topic, password, ...options })
+        )
+        // The invite ran out, or was taken back, while the lobby was open. The
+        // toast says why, and there is nothing left here to join.
+        if (!joined) setPendingCall(null)
+        return joined
+      }
+      try {
+        startCall({ media, micOn })
+      } catch (err) {
+        toast.error(
+          err instanceof Error ? err.message : strings.call.joinErrorFallback
+        )
+        return false
+      }
+      if (pendingCall.kind === 'call') void runHostInvite(pendingCall.friend)
+      return true
+    },
+    [pendingCall, runGuestJoin, runHostInvite]
+  )
+
   const handleInviteAccepted = useCallback(
     (invite: ValidInvite) => {
+      if (isCallInvite(invite.payload)) {
+        openLobby({ kind: 'join', invite })
+        return
+      }
       if (rejectSessionDuringUpdate() || rejectSessionWhileAiSupportPending())
         return
       // Enforce the "leave first" guard BEFORE the topic gate too — otherwise
       // accepting an invite mid-session (AI on) would queue pendingStart and
       // pop the topic modal even though runGuestJoin would later refuse.
-      if (useSessionStore.getState().status === 'active') {
-        toast.error(strings.errors.leaveSessionFirst)
-        return
-      }
+      if (rejectWhileInRoom()) return
       if (aiOn()) setPendingStart({ kind: 'guest', invite })
       else runGuestJoin(invite)
     },
-    [runGuestJoin]
+    [openLobby, runGuestJoin]
   )
 
   const handleTopicSubmit = useCallback(
@@ -694,6 +785,15 @@ export function Home() {
     </Fragment>
   )
 
+  if (sessionStatus === 'active' && inCall) {
+    return (
+      <>
+        <CallView presence={presence} onInviteFriend={runHostInvite} />
+        {tail}
+      </>
+    )
+  }
+
   if (sessionStatus === 'active') {
     // PR-23 — render the full tail (not just {inbox}) so PairDeepLinkBoot's
     // onOpenUrl listener and the contact-import dialog stay mounted during a
@@ -726,6 +826,20 @@ export function Home() {
             presence={presence}
           />
         ) : null}
+        {tail}
+      </>
+    )
+  }
+
+  if (pendingCall) {
+    return (
+      <>
+        <CallLobby
+          key={pendingCallKey(pendingCall)}
+          intent={callIntent(pendingCall)}
+          onStart={handleCallStart}
+          onBack={() => setPendingCall(null)}
+        />
         {tail}
       </>
     )
@@ -779,8 +893,11 @@ export function Home() {
   return (
     <>
       <HomeShell
+        place={place}
+        onOpenPlace={setPlace}
         empty={!hasFriends}
         onAddFriend={() => setAddOpen(true)}
+        onNewCall={() => openLobby({ kind: 'new' })}
         onOpenSettings={openSettings}
         banner={
           <>
@@ -808,7 +925,12 @@ export function Home() {
         <FriendsList
           presence={presence}
           onAddFriend={() => setAddOpen(true)}
-          onInvite={handleInvite}
+          onInvite={
+            place === 'calls'
+              ? (friend) => openLobby({ kind: 'call', friend })
+              : handleInvite
+          }
+          action={place === 'calls' ? CALL_ACTION : undefined}
           onOpenNetworkSettings={() => openSettings('network')}
         />
         <AddFriendDialog
@@ -825,4 +947,28 @@ export function Home() {
       {tail}
     </>
   )
+}
+
+// A new lobby for each invite, so one that is replaced starts over.
+function pendingCallKey(call: PendingCall): string {
+  if (call.kind === 'join') return pendingInviteKey(call.invite)
+  return call.kind === 'call' ? call.friend.ed_pubkey_hex : call.kind
+}
+
+function callIntent(call: PendingCall): CallLobbyIntent {
+  if (call.kind === 'new') return { kind: 'new' }
+  if (call.kind === 'call') {
+    return {
+      kind: 'call',
+      name:
+        call.friend.display_name?.trim() ||
+        strings.friends.addDialog.defaultFriendName,
+    }
+  }
+  return {
+    kind: 'join',
+    name:
+      call.invite.payload.our_display_name.trim() ||
+      strings.friends.inbox.senderFallback,
+  }
 }

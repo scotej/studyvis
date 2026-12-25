@@ -9,6 +9,7 @@ import { useSessionStore } from '@/stores/sessionStore'
 import { useSettingsStore } from '@/stores/settingsStore'
 import { strings } from '@/strings'
 
+import { isCallInvite } from './envelope'
 import {
   notifyFriendOnline,
   shouldNotifyFriendOnline,
@@ -316,7 +317,9 @@ async function handleValidInvite(
   const senderName =
     invite.payload.our_display_name?.trim() ||
     strings.friends.inbox.senderFallback
-  const message = strings.friends.inbox.inviteBody(senderName)
+  const message = isCallInvite(invite.payload)
+    ? strings.friends.inbox.callBody(senderName)
+    : strings.friends.inbox.inviteBody(senderName)
 
   // #47 B1 — hold the invite on the persistent main-view surface for its
   // full 5-minute validity; the toast below is just the immediate nudge.

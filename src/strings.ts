@@ -702,6 +702,7 @@ export const strings = {
     inbox: {
       senderFallback: 'A friend',
       inviteBody: (name: string) => `${name} invites you to study`,
+      callBody: (name: string) => `${name} invites you to a call`,
       acceptAction: 'Accept',
       // #47 B1 — persistent pending-invite rows on the main view (invites
       // are valid 5 minutes; the toast alone was missable).
@@ -2789,7 +2790,125 @@ export const strings = {
     },
   },
 
+  // A call: video, voice and shared screens, and nothing else. DESIGN-SYSTEM
+  // §8.6.
+  call: {
+    heading: 'Calls',
+    dialogueIdle:
+      'Calls are for talking and sharing screens. There is no timer, no AI and nothing to save.',
+    empty: 'Add a friend to start calling each other.',
+    newCta: 'New call',
+    callCta: 'Call',
+    callAriaLabel: (name: string) => `Call ${name}`,
+    availableDetail: 'Call them, or invite them to study from Friends.',
+    lobby: {
+      ariaLabel: 'Get ready for the call',
+      title: 'Ready to join?',
+      preview: 'Your camera',
+      cameraStarting: 'Starting your camera…',
+      cameraOff: 'Your camera is off',
+      // The dialogue box: who is there, then what happens.
+      newCall: 'This starts an empty call.',
+      newCallDetail: 'You can add up to 3 friends once you are in.',
+      callFriend: (name: string) => `This calls ${name}.`,
+      callFriendDetail: 'They get an invite as soon as you start.',
+      joinFriend: (name: string) => `${name} invited you to a call.`,
+      // What the friend gets the moment you join.
+      joinDetail: {
+        both: 'They see and hear you as soon as you join.',
+        camera: 'They see you as soon as you join. Your microphone is off.',
+        mic: 'They hear you as soon as you join. Your camera is off.',
+        neither: 'Your camera and microphone are off.',
+      },
+      startCta: 'Start call',
+      joinCta: 'Join now',
+      joining: 'Joining…',
+      backCta: 'Back',
+    },
+    srHeading: 'Call',
+    gridAriaLabel: 'People in the call',
+    controlsAriaLabel: 'Call controls',
+    // Constant names. aria-pressed says whether each one is on.
+    mic: 'Microphone',
+    camera: 'Camera',
+    present: 'Present your screen',
+    addPeople: 'Add people',
+    leaveCta: 'Leave',
+    withShortcut: (label: string, shortcut: string) => `${label} (${shortcut})`,
+    micOff: 'Mic off',
+    speaking: 'Speaking',
+    // Read out when a shortcut changes it and the button isn't focused.
+    micStatus: { on: 'Microphone on', off: 'Microphone off' },
+    you: 'You',
+    aloneTitle: "You're the only one here",
+    aloneHost: 'Add friends to get the call going.',
+    joiningTitle: 'Joining the call…',
+    joiningBody: 'If this takes a while, the call may have ended.',
+    leftTitle: 'Everyone else has left',
+    leftBody: 'Leave when you are ready.',
+    presenting: 'You are presenting your screen',
+    presentingDetail: 'Everyone in the call can see it.',
+    // Under a friend's screen, when both of you are presenting.
+    alsoPresenting: 'You are presenting too',
+    stopPresentingCta: 'Stop presenting',
+    isPresenting: (name: string) => `${name} is presenting`,
+    showScreen: (name: string) => `Show ${name}'s screen`,
+    enterFullscreen: 'Full screen',
+    exitFullscreen: 'Exit full screen',
+    invite: {
+      dialogTitle: 'Add people',
+      dialogDescription:
+        'Online friends can join this call right away. Up to 4 people fit in a call.',
+      full: 'This call is full (4 people max).',
+      emptyOnline: 'No friends online right now.',
+      listAriaLabel: 'Online friends',
+      rowCta: 'Add',
+      sendingLabel: 'Sending…',
+      invitedLabel: 'Invited',
+      rowInviteAriaLabel: (name: string) => `Add ${name} to this call`,
+      sendingAriaLabel: (name: string) => `Sending invite to ${name}`,
+      invitedAriaLabel: (name: string) => `Invited ${name} to this call`,
+    },
+    inviteTimeout:
+      "Couldn't deliver the invite yet. We'll retry if a direct connection forms while you stay in the call.",
+    // `device` is one of `devices`, or both of them. The other one still works,
+    // so these never say that nobody can see or hear you.
+    devices: {
+      camera: 'camera',
+      mic: 'microphone',
+      both: 'camera or microphone',
+    },
+    deviceErrors: {
+      denied: {
+        title: (device: string) => `StudyVis can't use your ${device}.`,
+        body: 'Allow access in your system settings, then press the button again.',
+      },
+      notFound: {
+        title: (device: string) => `No ${device} found.`,
+        body: 'Connect one, then press the button again.',
+      },
+      inUse: {
+        title: (device: string) => `Your ${device} is busy.`,
+        body: 'Close the app that is using it, then press the button again.',
+      },
+      overconstrained: {
+        title: (device: string) => `Your ${device} can't do what a call needs.`,
+        body: 'Try a different one, then press the button again.',
+      },
+      generic: {
+        title: (device: string) => `Your ${device} didn't start.`,
+        body: 'Press the button to try again.',
+      },
+    },
+    joinErrorFallback: "Couldn't join the call.",
+    quitConfirm: {
+      title: 'Leave the call and quit?',
+      body: "You're in a call. Quitting takes you out of it, and anyone else can keep talking.",
+    },
+  },
+
   errors: {
     leaveSessionFirst: 'Leave the current session before joining another.',
+    leaveCallFirst: 'Leave the call first.',
   },
 } as const
