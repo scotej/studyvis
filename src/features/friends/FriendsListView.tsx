@@ -19,6 +19,20 @@ import {
 import type { FriendPresenceState } from './presence'
 import { shortPubkey } from './shortPubkey'
 
+// What the button on an available friend does, and what the dialogue box says
+// about it. Calls shows the same rows with its own.
+export type FriendAction = {
+  label: string
+  ariaLabel: (name: string) => string
+  availableDetail: string
+}
+
+const INVITE_ACTION: FriendAction = {
+  label: strings.friends.list.inviteCta,
+  ariaLabel: strings.friends.list.inviteAriaLabel,
+  availableDetail: strings.friends.list.explain.availableDetail,
+}
+
 export type FriendsListViewProps = {
   friends: ReadonlyArray<Friend>
   // I74 — the row renders richer state than a boolean: online (direct),
@@ -27,6 +41,7 @@ export type FriendsListViewProps = {
   presenceOf: (edPubkeyHex: string) => FriendPresenceState
   onAddFriend: () => void
   onInvite: (friend: Friend) => void
+  action?: FriendAction
   // I74 — deep-link into Settings → Network from the limited-connection hint.
   // Optional so Storybook can render the hint without a live settings shell.
   onOpenNetworkSettings?: () => void
@@ -40,6 +55,7 @@ export function FriendsListView({
   presenceOf,
   onAddFriend,
   onInvite,
+  action = INVITE_ACTION,
   onOpenNetworkSettings,
   now,
 }: FriendsListViewProps) {
@@ -84,6 +100,7 @@ export function FriendsListView({
               }
               now={now}
               onInvite={() => onInvite(friend)}
+              action={action}
             />
           ))}
         </ul>
@@ -166,14 +183,21 @@ type FriendRowProps = {
   presence: FriendPresenceState
   now?: number
   onInvite: () => void
+  action: FriendAction
 }
 
-function FriendRow({ friend, presence, now, onInvite }: FriendRowProps) {
+function FriendRow({
+  friend,
+  presence,
+  now,
+  onInvite,
+  action,
+}: FriendRowProps) {
   const { slot, rowProps } = useCursorRow()
   const copy = strings.friends.list
   const name = friend.display_name?.trim() || shortPubkey(friend.ed_pubkey_hex)
   const online = presence.state === 'online'
-  const explain = explainPresence(name, presence, now)
+  const explain = explainPresence(name, presence, now, action.availableDetail)
   return (
     <li
       {...rowProps}
@@ -210,10 +234,10 @@ function FriendRow({ friend, presence, now, onInvite }: FriendRowProps) {
           variant="outline"
           size="sm"
           onClick={onInvite}
-          aria-label={copy.inviteAriaLabel(name)}
+          aria-label={action.ariaLabel(name)}
           className="justify-self-end"
         >
-          {copy.inviteCta}
+          {action.label}
         </Button>
       ) : null}
       {slot ? createPortal(<DialogueText {...explain} />, slot) : null}

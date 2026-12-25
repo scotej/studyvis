@@ -13,6 +13,10 @@ to the desktop. AI inference stays on the desktop; capture is never
 uploaded to an AI service. After the session, each of you sees a quiet
 report of how the time went.
 
+For everything else there are Calls: a plain, light video call with the same
+friends, where you can talk and present your screen. No timer, no AI and
+nothing saved.
+
 This is the 1.x release line. The current release runs on macOS and Windows;
 the next release candidate adds x86_64 Linux AppImage support. CachyOS with
 KDE on Wayland is the reference Linux desktop for its required sign-off.

@@ -5,7 +5,7 @@ import { pairingRelaysUnreachable } from '@/lib/relayDiagnostics'
 import { joinTopic } from '@/lib/trystero'
 import { buildIceOptions } from '@/lib/trystero/ice'
 import { userRelayConfig } from '@/lib/trystero/relays'
-import { useSessionStore } from '@/stores/sessionStore'
+import { useSessionStore, type SessionKind } from '@/stores/sessionStore'
 import { useSettingsStore } from '@/stores/settingsStore'
 
 import {
@@ -120,6 +120,7 @@ export type InviteSendResult = InviteDeliveryResult
 export type SessionInvite = {
   sessionTopic: string
   sessionPassword: string
+  kind?: SessionKind
 }
 
 export async function buildInvitePayload(
@@ -136,7 +137,11 @@ export async function buildInvitePayload(
     expires_at,
   }
   const sig = await sender.sign(serializePayloadForSig(core))
-  return { ...core, sig: bytesToHex(sig) }
+  return {
+    ...core,
+    ...(session.kind === 'call' ? { kind: 'call' as const } : {}),
+    sig: bytesToHex(sig),
+  }
 }
 
 export async function buildInviteEnvelope(

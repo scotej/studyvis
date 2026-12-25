@@ -5,7 +5,7 @@ import {
   type InviteSender,
 } from '@/features/friends/invite'
 import type { Friend } from '@/lib/db/friends'
-import { useSessionStore } from '@/stores/sessionStore'
+import { useSessionStore, type SessionKind } from '@/stores/sessionStore'
 
 import { hostSession } from './host'
 
@@ -36,6 +36,7 @@ export async function inviteToCurrentSession({
 }: InviteToSessionArgs): Promise<InviteSendResult> {
   let topic: string
   let password: string
+  let kind: SessionKind = 'study'
   const state = useSessionStore.getState()
   if (state.status === 'active') {
     if (!state.isHost || !state.sessionTopic || !state.sessionPassword) {
@@ -43,6 +44,7 @@ export async function inviteToCurrentSession({
     }
     topic = state.sessionTopic
     password = state.sessionPassword
+    kind = state.kind
   } else {
     const hosted = hostSession()
     topic = hosted.sessionTopic
@@ -54,7 +56,7 @@ export async function inviteToCurrentSession({
       edPubkeyHex: friend.ed_pubkey_hex,
       xPubkeyHex: friend.x_pubkey_hex,
     },
-    { sessionTopic: topic, sessionPassword: password },
+    { sessionTopic: topic, sessionPassword: password, kind },
     options
   )
 }

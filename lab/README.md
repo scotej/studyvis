@@ -69,16 +69,17 @@ CLAUDE.md stands: never put a real mnemonic into a chat with any AI service.
 
 `lab/scenarios/` — each owns its own lab, start to finish, and prints JSON.
 
-| Scenario     | What it proves                                                                           |
-| ------------ | ---------------------------------------------------------------------------------------- |
-| `onboard`    | a new machine reaches a usable home screen with a real identity                          |
-| `pair`       | two machines swap contact cards and converge on presence                                 |
-| `session`    | invite → accept → one session with live audio and video both ways                        |
-| `in-session` | a note, a synchronised pomodoro, a shared screen, hold-to-talk                           |
-| `ai`         | scripted verdicts drive streaks, thresholds, a signed peer alert, audit and session rows |
-| `recover`    | a second machine restores the same keys from the 24 words                                |
-| `dark-relay` | every Nostr relay refused, and the invite still lands over MQTT                          |
-| `exports`    | the save path is honoured, replaced not appended, and confined to the machine            |
+| Scenario     | What it proves                                                                            |
+| ------------ | ----------------------------------------------------------------------------------------- |
+| `onboard`    | a new machine reaches a usable home screen with a real identity                           |
+| `pair`       | two machines swap contact cards and converge on presence                                  |
+| `session`    | invite → accept → one session with live audio and video both ways                         |
+| `call`       | a call: lobby, camera off and on, a screen shared twice, a hidden window, what is encoded |
+| `in-session` | a note, a synchronised pomodoro, a shared screen, hold-to-talk                            |
+| `ai`         | scripted verdicts drive streaks, thresholds, a signed peer alert, audit and session rows  |
+| `recover`    | a second machine restores the same keys from the 24 words                                 |
+| `dark-relay` | every Nostr relay refused, and the invite still lands over MQTT                           |
+| `exports`    | the save path is honoured, replaced not appended, and confined to the machine             |
 
 Write a new one against `src/scenario.ts`: it hands you a lab, `step`, `check`
 and the `ui` verbs, dumps every machine's screen and log on failure, and fails

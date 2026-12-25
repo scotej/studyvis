@@ -577,6 +577,40 @@ describe('sidecar ownership', () => {
     expect(stops).toBe(1)
   })
 
+  // A study session's sample loop takes the engine over. A call has none, so an
+  // engine left to it would keep the model in memory until the app quits.
+  test.each([
+    { kind: 'study' as const, stopped: 0 },
+    { kind: 'call' as const, stopped: 1 },
+  ])(
+    'an engine whose write-up ends during a $kind is stopped $stopped times',
+    async ({ kind, stopped }) => {
+      useSidecarStore.setState({ status: 'idle', port: null })
+      let stops = 0
+      stubSidecarRuntime(() => {
+        stops += 1
+      })
+      __setSessionJournalRuntime(journalOf([observation(0)]))
+      const runtime = erroredReadinessRuntime()
+      __setAiAgentRuntime({
+        ...runtime,
+        getSidecarStatus: async () => {
+          useSessionStore.setState({ status: 'active', kind })
+          return runtime.getSidecarStatus()
+        },
+      })
+
+      await generateSessionTimeline({
+        sessionId: SESSION,
+        modelId: 'gemma',
+        declaredTopic: 'Maths',
+      })
+      useSessionStore.getState().reset()
+
+      expect(stops).toBe(stopped)
+    }
+  )
+
   test('an engine somebody else was already running is left alone', async () => {
     useSidecarStore.setState({ status: 'running', port: PORT })
     let stops = 0
