@@ -275,7 +275,7 @@ jobs:
           package-manager-cache: false
 
       - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@e2a55d2ffb04f378e9626c28d38b36d230d1e12f # v1
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
         with:
           # With a commit pin the ref no longer selects the toolchain; this
           # input does.
@@ -374,7 +374,7 @@ jobs:
           rm -f "$appimage" "${appimage}.sig"
 
       - name: Build & publish via tauri-action
-        uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f # v1.0.0
+        uses: tauri-apps/tauri-action@2bdb93444bec41549fade7826d20ae1631b599eb # v1.0.1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # X6 — the minisign keypair that signs update artifacts. This is
